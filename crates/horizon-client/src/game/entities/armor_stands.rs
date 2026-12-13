@@ -1588,11 +1588,16 @@ impl Game<'_> {
         self.armor_stands[i].stick_in_blocks(&self.world, self.res.facts());
         let a = &self.armor_stands[i];
         if !a.marker && !a.no_gravity {
+            // `Entity.getKnownMovement`: the move this tick made. The
+            // stand's velocity is zeroed by the stuck move powder snow
+            // sets, so it would gate the snowflake away while the stand
+            // still travels sideways.
+            let known = a.position.subtract(a.previous);
             self.entity_powder_snow_particles(
                 a.previous,
                 a.position,
                 a.bounds(),
-                a.velocity,
+                known,
                 true,
             );
         }
