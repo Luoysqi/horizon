@@ -455,15 +455,15 @@ impl Game<'_> {
     /// each timeline on the clock it names. A dimension whose data sets no
     /// sampled value (no timeline track) keeps the default false.
     pub(super) fn creaking_active_at(&self, pos: BlockPos) -> bool {
-        let biomes = self.res.biomes();
+        let (environment, weather, _) = self.level_environment_in(&self.world, self.dim);
+        let biomes = world_biomes!(self);
         let noise = self
             .world
             .chunks
             .get(&(pos.x >> 4, pos.z >> 4))
             .map(|c| &biomes.get(c.biome(pos.x, pos.y, pos.z)).attributes);
         let clock = |name: &str| self.named_clock_time(name);
-        let weather = self.weather_levels(1.0);
-        match self.dim_environment().value_at(
+        match environment.value_at(
             "gameplay/creaking_active",
             &clock,
             weather,
@@ -471,12 +471,7 @@ impl Game<'_> {
             None,
         ) {
             Some(horizon_world::environment_attributes::Value::Bool(active)) => active,
-            // The built-in day timeline's window, for a dimension with no
-            // sampled value of its own.
-            _ => {
-                self.dimension_type().has_timeline("minecraft:day")
-                    && (12600..23401).contains(&self.world.day_time.rem_euclid(24000))
-            }
+            _ => false,
         }
     }
 

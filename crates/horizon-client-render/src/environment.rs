@@ -1476,9 +1476,16 @@ mod tests {
                     r#"{"clock":"minecraft:overworld","period_ticks":24000,"tracks":{"minecraft:gameplay/creaking_active":{"modifier":"or","keyframes":[{"ticks":0,"value":true},{"ticks":6000,"value":false}]}}}"#,
                 ),
             ),
+            // A custom dimension type's timeline: on from 12000 to 18000 only.
+            (
+                "data/test/timeline/custom_cycle.json".into(),
+                file(
+                    r#"{"clock":"minecraft:overworld","period_ticks":24000,"tracks":{"minecraft:gameplay/creaking_active":{"modifier":"or","keyframes":[{"ticks":12000,"value":true},{"ticks":18001,"value":false}]}}}"#,
+                ),
+            ),
         ]));
         let environment = Environment::load(&source).unwrap();
-        let at = |ticks: i64| {
+        let at = |environment: &Environment, ticks: i64| {
             environment.value_at(
                 "gameplay/creaking_active",
                 &|_| ticks,
@@ -1488,11 +1495,25 @@ mod tests {
             )
         };
         assert_eq!(
-            at(1000),
+            at(&environment, 1000),
             Some(Value::Bool(true)),
             "active outside the day window"
         );
-        assert_eq!(at(14_000), Some(Value::Bool(false)), "inactive inside it");
+        assert_eq!(
+            at(&environment, 14_000),
+            Some(Value::Bool(false)),
+            "inactive inside it"
+        );
+        // The same heart in a custom dimension samples that dimension's own
+        // stack, not the overworld's: inactive at 1000, active at 14000.
+        Environment::set_level_attributes(vec![(
+            "test:creaking_custom".to_owned(),
+            serde_json::json!({"timelines": ["test:custom_cycle"]}),
+        )]);
+        let custom = Environment::for_level("test:creaking_custom", &environment);
+        assert_eq!(at(custom, 1000), Some(Value::Bool(false)));
+        assert_eq!(at(custom, 14_000), Some(Value::Bool(true)));
+        Environment::set_level_attributes(Vec::new());
     }
 
     fn overworld() -> Option<Environment> {

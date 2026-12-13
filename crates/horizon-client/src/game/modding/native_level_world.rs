@@ -94,7 +94,7 @@ impl LevelAccess for RainView<'_> {
 impl Game<'_> {
     /// The attribute stack a level reads (`Level.environmentAttributes`): its environment, its
     /// rain and thunder levels and its day clock's time.
-    fn level_environment_in(
+    pub(super) fn level_environment_in(
         &self,
         world: &World,
         dimension: Dim,
