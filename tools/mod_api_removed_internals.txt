@@ -225,3 +225,5 @@ horizon_client::game::commands::Game<'_>::clone_levels  #22896
 horizon_client::game::commands::Game<'_>::clone_loaded  #22896
 horizon_client::game::commands::Game<'_>::cmd_clone  #22896
 horizon_client::game::commands::Game<'_>::item_display_name  #22896
+horizon_client::game::remote_camera::CameraEntities<'_>::holds  #23269
+horizon_client::game::lightning::Game<'_>::tick_thunder  #11375
