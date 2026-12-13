@@ -181,9 +181,14 @@ fn a_cactus_flower_follows_a_shulker_boxs_live_support_shape() {
 fn honeycomb_passes_an_unwaxed_statue_but_turns_a_waxed_one() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
-    let pose = |w: &World<'_>| w.b().table.int(w.get(pos), w.b().props.copper_golem_pose);
+    let pose = |w: &World<'_>| w.prop(pos, "copper_golem_pose");
 
-    let unwaxed = w.id("copper_golem_statue", &[]);
+    let standing = [
+        ("facing", "north"),
+        ("copper_golem_pose", "standing"),
+        ("waterlogged", "false"),
+    ];
+    let unwaxed = w.id("copper_golem_statue", &standing);
     w.put(pos, unwaxed);
     assert_eq!(
         w.use_item(pos, "minecraft:honeycomb"),
@@ -191,7 +196,7 @@ fn honeycomb_passes_an_unwaxed_statue_but_turns_a_waxed_one() {
     );
     assert_eq!(w.get(pos), unwaxed, "the pose does not turn");
 
-    let waxed = w.id("waxed_copper_golem_statue", &[]);
+    let waxed = w.id("waxed_copper_golem_statue", &standing);
     w.put(pos, waxed);
     let before = pose(&w);
     assert_eq!(
