@@ -459,7 +459,7 @@ fn a_spectator_move_up_off_the_ground_jumps() {
     );
 }
 
-/// The packet's `horizontalCollision` claim (flags bit 2) reaches the server
+/// The packet's `horizontalCollision` claim (flags bit 1) reaches the server
 /// body's `setOnGroundWithMovement`, kept on the committed move.
 #[test]
 fn the_packet_horizontal_collision_claim_is_kept_on_the_move() {
