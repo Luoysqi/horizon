@@ -483,6 +483,12 @@ impl MobData {
                     if f.fluid == Fluid::None && !dangerous && !signal && !prevent {
                         flags |= VALID_EMPTY_SPAWN;
                     }
+                    // The exported signal-source bit (#21848) is what the
+                    // empty-spawn slow path refuses on, so the fallback must
+                    // carry it too, not just withhold `VALID_EMPTY_SPAWN`.
+                    if signal {
+                        flags |= SIGNAL_SOURCE;
+                    }
                 }
                 if f.fluid == Fluid::Water {
                     flags |= WATER;
@@ -728,6 +734,18 @@ mod adjacent_flags_tests {
                 "fallback empty-spawn bit for state index {i}"
             );
         }
+        // The redstone torch (14) carries the exported signal-source bit the
+        // slow path refuses on; plain air (0) does not.
+        assert_ne!(
+            data.states[14].flags & SIGNAL_SOURCE,
+            0,
+            "fallback signal-source bit for the redstone torch"
+        );
+        assert_eq!(
+            data.states[0].flags & SIGNAL_SOURCE,
+            0,
+            "fallback signal-source bit for air"
+        );
         let table = data.resolved_states(&facts);
         assert_eq!(table.len(), expected_flags.len());
         for (i, &want) in expected_flags.iter().enumerate() {
