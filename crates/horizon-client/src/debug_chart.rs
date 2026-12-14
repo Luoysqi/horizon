@@ -52,6 +52,10 @@ impl SampleLogger {
     pub fn latest(&self) -> Option<i64> {
         self.samples.back().map(|sample| sample[0])
     }
+    /// The newest full sample, if any.
+    pub fn latest_sample(&self) -> Option<[i64; 4]> {
+        self.samples.back().copied()
+    }
     fn get(&self, index: usize, dimension: usize) -> i64 {
         self.samples[index][dimension]
     }
@@ -136,6 +140,18 @@ impl DebugCharts {
         self.previous_tick = Some(started);
         self.tick_times.log_full([full, method, 0, full - method]);
         self.smoothed_tick_ms = self.smoothed_tick_ms * 0.8 + method as f32 / 1e6 * 0.199_999_99;
+    }
+    /// `DebugScreenOverlay.logRemoteSample`: a remote server's sample for
+    /// a `RemoteDebugSampleType`, logged in full into that type's logger.
+    /// The only type is tick time, whose logger is the tick-time one the
+    /// right-hand chart draws; dimensions past the sample read as 0, as
+    /// `LocalSampleLogger.logFullSample`'s copy into its four slots does.
+    pub fn log_remote_sample(&mut self, sample: &[i64], kind: i32) {
+        if kind == horizon_protocol::packets::play::remote_debug_sample_type::TICK_TIME {
+            let mut full = [0i64; 4];
+            full[..sample.len().min(4)].copy_from_slice(&sample[..sample.len().min(4)]);
+            self.tick_times.log_full(full);
+        }
     }
     /// `BandwidthDebugMonitor.tick`: the bytes received since the last
     /// tick, from the connection's running total.
@@ -625,6 +641,27 @@ mod tests {
         // 1 MiB/s at the top; 52 bytes per tick is 1 KiB/s.
         assert_eq!(bandwidth_height(MEGABYTE), 60);
         assert_eq!(Chart::Bandwidth.height(51.2), 30);
+    }
+
+    #[test]
+    fn remote_tick_samples_log_in_full_into_the_tick_chart() {
+        use horizon_protocol::packets::play::remote_debug_sample_type;
+        let mut c = DebugCharts::default();
+        // A short sample pads with zeroes; a long one truncates to four.
+        c.log_remote_sample(
+            &[50_000_000, 7_000_000],
+            remote_debug_sample_type::TICK_TIME,
+        );
+        assert_eq!(
+            c.tick_times.latest_sample(),
+            Some([50_000_000, 7_000_000, 0, 0])
+        );
+        c.log_remote_sample(&[1, 2, 3, 4, 5], remote_debug_sample_type::TICK_TIME);
+        assert_eq!(c.tick_times.latest_sample(), Some([1, 2, 3, 4]));
+        // An unknown sample type has no supporting logger: nothing logs.
+        c.log_remote_sample(&[9], 1);
+        assert_eq!(c.tick_times.latest_sample(), Some([1, 2, 3, 4]));
+        assert_eq!(c.tick_times.len(), 2);
     }
 
     #[test]

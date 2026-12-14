@@ -948,6 +948,30 @@ impl Game<'_> {
                         on_cpu.map(|(end, start)| (end - start).as_secs_f32() * 1000.0),
                     );
                     self.debug_charts.log_tick(started, started.elapsed());
+                    // DedicatedServer's RemoteSampleLogger.useSample (the
+                    // integrated server's logger is the local one, above):
+                    // the tick sample goes to the connections subscribed to
+                    // dedicated_server_tick_time, permission gate included.
+                    if self.is_dedicated_server()
+                        && let Some(sample) = self.debug_charts.tick_times.latest_sample()
+                        && let Some(host) = self.lan.as_ref()
+                    {
+                        let conns = host.hub.debug_subscriber_conns(
+                            horizon_protocol::packets::play::debug_subscription::DEDICATED_SERVER_TICK_TIME,
+                        );
+                        if !conns.is_empty() {
+                            let packet =
+                                horizon_protocol::packets::play::Clientbound::DebugSample(
+                                    horizon_protocol::packets::play::DebugSample {
+                                        sample: sample.to_vec(),
+                                        kind: horizon_protocol::packets::play::remote_debug_sample_type::TICK_TIME,
+                                    },
+                                );
+                            for conn in conns {
+                                host.hub.send_to(conn, &packet);
+                            }
+                        }
+                    }
                     flags.smoothed_tick_ms.store(
                         self.debug_charts.smoothed_tick_ms.to_bits(),
                         Ordering::Relaxed,
