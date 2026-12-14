@@ -174,20 +174,37 @@ impl Game<'_> {
         if p.from == EYES {
             from[1] += f64::from(player.dimensions.eye_height);
         }
+        // `ClientboundPlayerLookAtPacket.getPosition`: the named entity's
+        // live anchor (`Anchor.apply`) while this client tracks it — a mob,
+        // boat, cart, display, item or any other kind — else the point the
+        // packet carries.
         let to = p
             .entity
             .as_ref()
             .and_then(|e| {
-                let m = self.mobs.iter().find(|m| m.id == e.id as u32)?;
+                let view = self.camera_entities().view(e.id as u32)?;
                 let y = if e.anchor == EYES {
-                    m.eye_y()
+                    view.position[1] + f64::from(view.eye_height)
                 } else {
-                    m.position.y
+                    view.position[1]
                 };
-                Some([m.position.x, y, m.position.z])
+                Some([view.position[0], y, view.position[2]])
             })
             .unwrap_or(p.target);
-        (self.yaw, self.pitch) = look_at_rotation(from, to);
+        let (yaw, pitch) = look_at_rotation(from, to);
+        self.yaw = yaw;
+        self.pitch = pitch;
+        // `Entity.lookAt`: `yHeadRot` and `yRotO` take the new yaw with
+        // `yRot`, and `xRotO` the new pitch with `xRot`, so the model's
+        // head and the held lead's old look snap instead of easing.
+        self.rope_rot_old = (yaw, pitch);
+        if let Some(m) = self.player_model.as_mut() {
+            m.previous_yaw = yaw;
+            m.yaw = yaw;
+            m.head_yaw = yaw;
+            m.previous_head_pitch = pitch;
+            m.head_pitch = pitch;
+        }
     }
     /// ClientPacketListener.handleMovePlayer.
     pub(super) fn remote_teleport_body(&mut self, p: &play::PlayerPosition) -> Result<()> {

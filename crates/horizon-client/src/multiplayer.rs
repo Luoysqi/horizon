@@ -522,11 +522,40 @@ fn save_icon(file: &Path, address: &str, icon: Option<String>) {
     }
 }
 
-/// `ClientPacketListener.handleServerData`: a valid icon the joined server
-/// sends replaces the one its list entries keep.
-pub fn save_server_icon(saves: &Path, address: &str, png: &[u8]) {
-    if valid_icon(png) {
-        save_icon(&servers_file(saves), address, Some(crate::lan::base64(png)));
+/// `ServerList.saveSingleServer`, behind `handleServerData`: the joined
+/// server's entry — the first shown entry whose name and address match the
+/// joined row's (`ServerList.set`), else the first hidden one — takes the
+/// packet's icon, validated like `ServerData.validateIcon` (an icon the
+/// packet carries but validation refuses clears the stored one; a packet
+/// with no icon leaves it). `server_name` is the joined row's name; without
+/// one (a direct join) the address alone matches, as the pack setting's
+/// save does. The packet's MOTD is not saved: `ServerData.write` keeps no
+/// MOTD in `servers.dat`.
+pub fn save_server_icon(
+    saves: &Path,
+    address: &str,
+    server_name: Option<&str>,
+    png: Option<&[u8]>,
+) {
+    let Some(icon) = png.map(|png| valid_icon(png).then(|| crate::lan::base64(png))) else {
+        return;
+    };
+    let file = servers_file(saves);
+    let _guard = servers::lock();
+    let (mut shown, mut hidden) = servers::load_all(&file);
+    let matches = |entry: &ServerEntry| {
+        entry.ip == address && server_name.is_none_or(|name| entry.name == name)
+    };
+    let entry = match shown.iter_mut().find(|e| matches(e)) {
+        Some(entry) => entry,
+        None => match hidden.iter_mut().find(|e| matches(e)) {
+            Some(entry) => entry,
+            None => return,
+        },
+    };
+    if entry.icon != icon {
+        entry.icon = icon;
+        let _ = servers::save_all(&file, &shown, &hidden);
     }
 }
 
@@ -2897,6 +2926,56 @@ mod tests {
             .unwrap();
         writer.finish().unwrap();
         out
+    }
+
+    /// `ServerList.saveSingleServer`: only the joined row's entry (first by
+    /// name and address, else a hidden one by address) takes the joined
+    /// server's icon; a packet icon validation refuses clears it, and a
+    /// packet with no icon leaves it.
+    #[test]
+    fn a_joined_servers_icon_replaces_only_its_entrys_icon() {
+        let dir =
+            std::env::temp_dir().join(format!("horizon-mp-server-data-{}", std::process::id()));
+        let saves = dir.join("saves");
+        std::fs::create_dir_all(&saves).unwrap();
+        let file = servers_file(&saves);
+        let shown = vec![
+            ServerEntry {
+                icon: Some("first".into()),
+                ..ServerEntry::new("First", "example.org")
+            },
+            ServerEntry {
+                icon: Some("second".into()),
+                ..ServerEntry::new("Second", "example.org")
+            },
+        ];
+        let hidden = vec![ServerEntry {
+            icon: Some("hidden".into()),
+            ..ServerEntry::new("Minecraft Server", "direct.example")
+        }];
+        servers::save_all(&file, &shown, &hidden).unwrap();
+        let icon = png(64);
+        save_server_icon(&saves, "example.org", Some("Second"), Some(&icon));
+        let (shown, hidden) = servers::load_all(&file);
+        let encoded = crate::lan::base64(&icon);
+        assert_eq!(shown[0].icon.as_deref(), Some("first"));
+        assert_eq!(shown[1].icon.as_deref(), Some(encoded.as_str()));
+        assert_eq!(hidden[0].icon.as_deref(), Some("hidden"));
+
+        // No icon in the packet: nothing changes. An icon validation
+        // refuses: the joined entry's is cleared.
+        save_server_icon(&saves, "example.org", Some("Second"), None);
+        let (shown, _) = servers::load_all(&file);
+        assert_eq!(shown[1].icon.as_deref(), Some(encoded.as_str()));
+        save_server_icon(&saves, "example.org", Some("Second"), Some(b"not a png"));
+        let (shown, _) = servers::load_all(&file);
+        assert_eq!(shown[1].icon, None);
+
+        // A direct join (no row name) reaches the hidden entry by address.
+        save_server_icon(&saves, "direct.example", None, Some(&icon));
+        let (_, hidden) = servers::load_all(&file);
+        assert_eq!(hidden[0].icon.as_deref(), Some(encoded.as_str()));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// `ServerData.validateIcon`: a PNG up to 1024x1024 is kept for

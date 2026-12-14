@@ -666,6 +666,73 @@ impl Game<'_> {
         ]
     }
 
+    /// `Entity.getRootVehicle` of this player: the vehicles from the one
+    /// it rides (`self.riding`) up to the root, direct vehicle first. A
+    /// mob's vehicle is its mount; any tracked kind's is the vehicle
+    /// `SetPassengers` seated it on.
+    fn riding_chain(&self) -> Vec<u32> {
+        let mut chain = Vec::new();
+        let mut next = self.riding;
+        while let Some(id) = next {
+            if chain.contains(&id) {
+                break;
+            }
+            chain.push(id);
+            next = self
+                .mobs
+                .iter()
+                .find(|m| m.id == id)
+                .and_then(|m| m.extra.mount)
+                .or_else(|| {
+                    self.remote
+                        .as_ref()
+                        .and_then(|r| r.entities.get(&(id as i32)))
+                        .and_then(|t| t.vehicle)
+                });
+        }
+        chain
+    }
+
+    /// `Entity.isLocalInstanceAuthoritative` of the root of `chain`
+    /// (direct vehicle first), as the controlling-passenger recursion
+    /// resolves it (`Entity.isLocalClientAuthoritative`): each vehicle's
+    /// controller is the player (the direct vehicle: its mount or boat
+    /// checks) or the vehicle below it. Above the direct vehicle a mob's
+    /// controller is the mob below it when the fallback
+    /// `Mob.getControllingPassenger` gives one — this vehicle not NoAI,
+    /// the rider a mob not tagged `#non_controlling_rider` — while a boat
+    /// takes only a player as controller, so nothing above a boat (or a
+    /// boat above anything) qualifies.
+    fn root_vehicle_authoritative(&self, chain: &[u32]) -> bool {
+        let mut authoritative = true;
+        for (i, &id) in chain.iter().enumerate() {
+            let controller_is_player = i == 0;
+            if let Some(m) = self.mobs.iter().find(|m| m.id == id) {
+                authoritative = if controller_is_player {
+                    self.drives(m)
+                } else {
+                    let rider = chain[i - 1];
+                    authoritative
+                        && !m.no_ai
+                        && self.mobs.iter().find(|r| r.id == rider).is_some_and(|r| {
+                            !self
+                                .res
+                                .mob_data()
+                                .entity_has("minecraft:non_controlling_rider", &r.kind.id)
+                        })
+                };
+            } else if self.boats.iter().any(|b| b.id == id) {
+                authoritative = controller_is_player && self.controls_boat(id);
+            } else {
+                authoritative = false;
+            }
+            if !authoritative {
+                return false;
+            }
+        }
+        authoritative
+    }
+
     /// `ClientPacketListener.handleMoveVehicle`: the server put the boat or
     /// the mount the player drives back. The vehicle is snapped there
     /// (`absSnapTo`, which keeps its motion) unless it is already within
@@ -673,7 +740,18 @@ impl Game<'_> {
     /// is (`ServerboundMoveVehiclePacket.fromEntity`), outside its tick's own.
     pub(super) fn remote_move_vehicle(&mut self, position: [f64; 3], yaw: f32, pitch: f32) {
         let at = Vec3::new(position[0], position[1], position[2]);
-        let reply = if let Some(id) = self.driven_mount().map(|m| m.id) {
+        // `player.getRootVehicle()`: the correction names the root of the
+        // player's stack, and only answers when that root is this client's
+        // to move (`isLocalInstanceAuthoritative`).
+        let chain = self.riding_chain();
+        let Some(&root) = chain.last() else {
+            return;
+        };
+        if !self.root_vehicle_authoritative(&chain) {
+            return;
+        }
+        let reply = if self.mobs.iter().any(|m| m.id == root) {
+            let id = root;
             if let Some(r) = self.remote.as_mut() {
                 // `getInterpolation().cancel()`: no steps of the server's are
                 // left for the mount.
@@ -690,11 +768,7 @@ impl Game<'_> {
                 mount_move(m)
             })
         } else {
-            let Some(i) = self
-                .riding
-                .filter(|&id| self.controls_boat(id))
-                .and_then(|id| self.boats.iter().position(|b| b.id == id))
-            else {
+            let Some(i) = self.boats.iter().position(|b| b.id == root) else {
                 return;
             };
             self.boats.update(i, |b| {
@@ -746,6 +820,21 @@ impl Game<'_> {
         );
         let yaw = rel(Y_ROT, f64::from(m.yaw), f64::from(p.yaw)) as f32;
         let pitch = rel(X_ROT, f64::from(m.head_pitch), f64::from(p.pitch)) as f32;
+        // `setValuesFromPositionPacket`: the old position and rotations go
+        // through `calculateAbsolute` with the packet too, so a relative
+        // axis advances the old values by the same change and an absolute
+        // one snaps them to the target.
+        let previous = Vec3::new(
+            rel(X, m.previous.x, p.position[0]),
+            rel(Y, m.previous.y, p.position[1]),
+            rel(Z, m.previous.z, p.position[2]),
+        );
+        let previous_yaw = rel(Y_ROT, f64::from(m.previous_yaw), f64::from(p.yaw)) as f32;
+        let previous_pitch = super::remote::position_packet_pitch(
+            m.previous_head_pitch,
+            p.pitch,
+            p.relatives & X_ROT != 0,
+        );
         let far = m.position.distance_squared(at) > 4096.0;
         m.velocity = horizon_client::player_sync::relative_velocity(
             m.velocity,
@@ -754,10 +843,10 @@ impl Game<'_> {
             p.relatives,
             p.delta,
         );
-        m.previous = at;
+        m.previous = previous;
         m.position = at;
-        (m.yaw, m.previous_yaw) = (yaw, yaw);
-        (m.head_pitch, m.previous_head_pitch) = (pitch, pitch);
+        (m.yaw, m.previous_yaw) = (yaw, previous_yaw);
+        (m.head_pitch, m.previous_head_pitch) = (pitch, previous_pitch);
         m.on_ground = p.on_ground;
         let reply = far.then(|| mount_move(m));
         if let Some(r) = self.remote.as_mut() {
