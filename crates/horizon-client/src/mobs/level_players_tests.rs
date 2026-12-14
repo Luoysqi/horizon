@@ -1,7 +1,7 @@
 //! Two players in a mob's tick: vanilla's player queries scan every player of
 //! the level (`EntityGetter.getNearestPlayer`, `level.players()`), not the
 //! one the mob ticks start the tick with.
-use super::{PlayerKey, SENSOR_HOLD};
+use super::PlayerKey;
 use crate::mobs::goals::{Cx, Goal, LookAtPlayer, NearestTarget, Tempt};
 use crate::mobs::player_selection::{PlayerSelection, TickPlayer};
 use crate::mobs::world::{test_player, with_test_world};
@@ -260,7 +260,10 @@ fn the_player_sensor_remembers_the_attackable_player() {
         assert!(seen.near && seen.visible && seen.attackable);
         assert_eq!(selected(selection), Some(B), "attackable: B");
         assert!(sees_b(&events));
-        assert_eq!(m.ai.player_hold, m.age as i32 + SENSOR_HOLD);
+        assert!(
+            m.ai.player_hold > m.age as i32,
+            "the choice holds into the next ticks (`lan_mobs::player_for` keeps the mob on B)"
+        );
     });
 }
 

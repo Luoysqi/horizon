@@ -128,11 +128,6 @@ impl PlayerSelection {
         self.players.iter().find(|player| player.entity_id == id)
     }
 
-    /// Every player in this tick's level, in level order.
-    pub fn players(&self) -> impl Iterator<Item = &TickPlayer> {
-        self.players.iter()
-    }
-
     /// Find a real player in this tick's level by UUID, selected or not.
     pub fn by_uuid(&self, uuid: [i32; 4]) -> Option<&TickPlayer> {
         self.players.iter().find(|player| player.view.uuid == uuid)
@@ -211,7 +206,7 @@ mod tests {
         assert_eq!(players.selected().unwrap().entity_id, 1);
         assert_eq!(players.by_uuid([7, 0, 0, 0]).unwrap().entity_id, 2);
         assert!(players.by_uuid([9, 0, 0, 0]).is_none());
-        assert_eq!(players.players().count(), 2);
+        assert_eq!(players.players().len(), 2);
     }
 
     #[test]

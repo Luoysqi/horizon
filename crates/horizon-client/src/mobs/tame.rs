@@ -270,6 +270,7 @@ fn owner_view<'a>(m: &Mob, w: &'a MobWorld) -> Option<&'a PlayerView> {
     if let Some(selection) = w.player_selection
         && let Some(p) = selection
             .players()
+            .iter()
             .find(|p| owned_by(Some(owner), p.view.uuid))
     {
         return Some(&p.view);

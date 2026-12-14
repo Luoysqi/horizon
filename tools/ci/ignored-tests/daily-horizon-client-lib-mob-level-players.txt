@@ -12,3 +12,4 @@ horizon-client-lib mobs::level_players::tests::the_nearest_player_is_tested_as_t
 horizon-client-lib mobs::level_players::tests::the_player_sensor_remembers_the_attackable_player lib daily resources
 horizon-client-lib mobs::tame::cat_tempt_tests::a_cat_picked_tempter_is_not_scared_off_when_they_move lib daily resources
 horizon-client-lib mobs::tame::tests::a_wolf_begs_at_any_player_holding_a_bone lib daily resources
+horizon-client-lib mobs::piglin::target_priority_tests::the_sensor_remembers_the_goldless_player_past_a_gold_wearer lib daily resources
