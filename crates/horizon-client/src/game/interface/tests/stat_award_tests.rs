@@ -6,6 +6,18 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 
+/// An objective on the board: an award queues its criteria event only while one could read it.
+fn with_objective(game: &mut Game<'_>) {
+    assert!(game.score.board.add_objective(
+        "stats_test",
+        "minecraft.custom:minecraft.jump",
+        serde_json::json!("stats_test"),
+        horizon_client::scoreboard::RenderType::Integer,
+        false,
+        None,
+    ));
+}
+
 struct Rewrite(Arc<AtomicUsize>);
 #[mod_api::__subscriptions]
 impl Hooks for Rewrite {
@@ -63,6 +75,7 @@ fn rewritten_awards_update_counts_criteria_and_dirty_values_atomically() {
     mod_platform::testing::with_mods(mods, || {
         crate::game::native_entity_refs::tests::with_game(|game| {
             game.build_registries();
+            with_objective(game);
             assert!(
                 game.ui
                     .registries
@@ -111,6 +124,29 @@ fn rewritten_awards_update_counts_criteria_and_dirty_values_atomically() {
             game.award_stat("custom", "minecraft:jump", 1);
             assert_eq!(game.stats.get("custom", "minecraft:jump"), 3);
         });
+    });
+}
+
+/// With no objective on the board an award still counts (and is dirty for the client's next
+/// request) but queues no criteria event; with one, the event queues as before.
+#[test]
+#[ignore = "daily"]
+fn an_award_without_objectives_counts_without_queueing_a_criteria_event() {
+    crate::game::native_entity_refs::tests::with_game(|game| {
+        game.award_stat("mined", "minecraft:stone", 3);
+        assert_eq!(game.stats.get("mined", "minecraft:stone"), 3);
+        assert!(game.stats.events.is_empty());
+        assert_eq!(
+            game.stats.take_dirty(),
+            [("minecraft:mined".into(), "minecraft:stone".into(), 3)]
+        );
+        with_objective(game);
+        game.award_stat("mined", "minecraft:stone", 2);
+        assert_eq!(game.stats.get("mined", "minecraft:stone"), 5);
+        assert_eq!(
+            game.stats.events.pop(),
+            Some(("minecraft:mined".into(), "minecraft:stone".into(), Some(2)))
+        );
     });
 }
 
@@ -468,6 +504,7 @@ fn lan_noncanonical_rewrite_keeps_the_entire_original_award() {
                 .unwrap()
                 .play
                 .insert(12, Default::default());
+            with_objective(game);
             for case in [6, 7] {
                 mode.store(case, Ordering::Relaxed);
                 game.as_guest(12, |game| {

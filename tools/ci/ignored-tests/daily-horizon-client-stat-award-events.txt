@@ -1,0 +1,3 @@
+# An award without objectives counts without queueing a criteria event: prepared resources.
+# PACKAGE TEST TARGET daily REASON, sorted.
+horizon-client game::stats::stat_award_tests::an_award_without_objectives_counts_without_queueing_a_criteria_event lib daily resources
