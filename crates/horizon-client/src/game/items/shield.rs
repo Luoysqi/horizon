@@ -401,6 +401,7 @@ mod durability_tests {
                     knockback: false,
                     canceled: false,
                     dealt: 0.0,
+                    shoulders_to_remove: false,
                 },
                 (None, false),
                 HurtSource {
@@ -438,6 +439,7 @@ mod durability_tests {
                         knockback: false,
                         canceled: false,
                         dealt: 0.0,
+                        shoulders_to_remove: false,
                     },
                     (None, false),
                     HurtSource {
@@ -491,6 +493,7 @@ mod blocked_hit_use_tests {
             knockback: false,
             canceled: false,
             dealt: 0.0,
+            shoulders_to_remove: false,
         };
         assert_eq!(game.stats.get("used", "minecraft:shield"), 0);
         game.after_block(

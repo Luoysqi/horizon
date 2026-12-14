@@ -1103,6 +1103,11 @@ impl Game<'_> {
                 }
             }
         }
+        // The blast's `hurtServer` attempt reached `removeEntitiesOnShoulder`
+        // (offset 48) before any refusal, peaceful scaling included.
+        if outcome.shoulders_to_remove {
+            self.remove_entities_on_shoulder();
+        }
         if !spectator {
             let mut push = [dir[0] * power, dir[1] * power, dir[2] * power];
             self.native_explosion_knockback(self.dim.id(), center, blocks, None, &mut push);

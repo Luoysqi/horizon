@@ -289,6 +289,7 @@ impl FoodWorld for TickWorld<'_> {
             totem_fired: false,
             canceled: false,
             dealt: 0.0,
+            shoulders_to_remove: false,
         };
         if ServerPlayerCombat::new(self.attributes, self.data, food, self.ids, &mut environment)?
             .hurt(self.hurt, amount)?

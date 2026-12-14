@@ -1284,6 +1284,7 @@ impl Game<'_> {
             self.combat.forget_noted(false);
             return;
         };
+        let mut shoulders_to_remove = false;
         match action {
             EffectAction::Heal(amount) => {
                 let max = p.attribute("minecraft:max_health").unwrap_or(20.0) as f32;
@@ -1305,6 +1306,7 @@ impl Game<'_> {
                     )
                 {
                     canceled = o.canceled;
+                    shoulders_to_remove = o.shoulders_to_remove;
                 }
 
                 self.combat.forget_noted(canceled);
@@ -1312,14 +1314,16 @@ impl Game<'_> {
             EffectAction::Poison => {
                 if p.health.health() > 1.0
                     && let Some(id) = self.health_resources.damage.id("minecraft:magic")
-                {
-                    let _ = p.hurt(
+                    && let Ok(o) = p.hurt_blocking(
                         crate::game::entity::damage_level_of!(self, scoped),
                         &self.motion.health,
                         rules,
                         id,
                         1.0,
-                    );
+                        None,
+                    )
+                {
+                    shoulders_to_remove = o.shoulders_to_remove;
                 }
             }
             EffectAction::Exhaust(amount) => {
@@ -1331,6 +1335,11 @@ impl Game<'_> {
                 food.saturation = (food.saturation + nutrition as f32 * saturation * 2.0)
                     .clamp(0.0, food.food as f32);
             }
+        }
+        // The effect's `hurtServer` attempt reached `removeEntitiesOnShoulder`
+        // (offset 48) before any refusal.
+        if shoulders_to_remove {
+            self.remove_entities_on_shoulder();
         }
     }
     /// The local player's effects (`tick_mob_effects`), then the potions
