@@ -115,6 +115,7 @@ fn player_damage_post_preserves_source_position_and_direct_entity() {
             totem_fired: false,
             canceled: false,
             dealt: 0.0,
+            shoulders_to_remove: false,
         };
         HurtWorld::damage_post(&mut env, &mut state, &container).unwrap();
     }
@@ -166,6 +167,7 @@ fn player_damage_post_preserves_source_position_and_direct_entity() {
             totem_fired: false,
             canceled: false,
             dealt: 0.0,
+            shoulders_to_remove: false,
         };
         HurtWorld::damage_post(&mut env, &mut state, &container).unwrap();
     }
