@@ -1270,6 +1270,10 @@ impl Game<'_> {
             knockback,
             flying_knockback,
         };
+        // Captured before the player hurts: a parrot released from a
+        // shoulder inside a hurt is a new entity and must not be hit by
+        // this same blast (vanilla gathers the affected list first).
+        let mut cursor = self.entity_id_cursor();
         let own = if self
             .lan_acting_entity
             .is_some_and(|id| !self.combat.visits(id))
@@ -1375,7 +1379,6 @@ impl Game<'_> {
         // outside the storages (players, frames, paintings, cushions,
         // crystals, the dragon, hooks) answer no handle here: the player walk
         // and their own passes read the list for them.
-        let mut cursor = self.entity_id_cursor();
         let mut listed_at = 0;
         loop {
             let next = if let Some(list) = self.combat.blast_hit_list.as_ref() {
