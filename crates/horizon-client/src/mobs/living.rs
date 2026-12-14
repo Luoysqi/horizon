@@ -908,8 +908,12 @@ impl Mob {
             // grounded standstill: gravity is reapplied after the move)
             // bounces by zero come what may, and no bounce event fires. Then
             // the block is never asked, so it is not read here either.
-            let needs_block = self.entity_bounciness() != 0.0
-                || (collision_below && !(-self.velocity.y <= self.effective_gravity()));
+            let below_faster_than_gravity = collision_below
+                && matches!(
+                    (-self.velocity.y).partial_cmp(&self.effective_gravity()),
+                    Some(std::cmp::Ordering::Greater) | None
+                );
+            let needs_block = self.entity_bounciness() != 0.0 || below_faster_than_gravity;
             // Entity.getOnPos(0.2F): the block whose bounce this move sees, the supporting
             // block's column where one holds the mob (a fence or wall's own position).
             let (block, on) = if needs_block {
@@ -1979,14 +1983,13 @@ impl Mob {
         // and no fall is accumulated, `handleOnClimbable` would only rewrite
         // the same values, so the block at the feet is not read at all.
         let clamped = Self::climbable_velocity(self.velocity);
-        if self.fall_distance.to_bits() != 0
+        if (self.fall_distance.to_bits() != 0
             || clamped.components().map(f64::to_bits)
-                != self.velocity.components().map(f64::to_bits)
+                != self.velocity.components().map(f64::to_bits))
+            && self.on_climbable(w)
         {
-            if self.on_climbable(w) {
-                self.fall_distance = 0.0;
-                self.velocity = clamped;
-            }
+            self.fall_distance = 0.0;
+            self.velocity = clamped;
         }
         self.do_move(w, level, events, &mut MoveGate::new());
         let mut movement = self.velocity;
