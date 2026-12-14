@@ -1035,6 +1035,9 @@ impl Game<'_> {
                             p.owner_uuid = fresh.owner_uuid;
                         }
                         p.needs_sync = true;
+                        // `Projectile.readAdditionalSaveData`'s `can_break`
+                        // (on the projectile itself, not the arrow state).
+                        p.can_break = fresh.can_break.clone();
                         if let (Some(a), Some(fa)) = (p.arrow.as_mut(), fresh.arrow.as_deref()) {
                             // `AbstractArrow.readAdditionalSaveData` (+ the
                             // spectral `Duration`): every saved arrow field.
@@ -1059,7 +1062,6 @@ impl Game<'_> {
                             a.fire_ticks = fa.fire_ticks;
                             a.fall_distance = fa.fall_distance;
                             a.has_been_shot = fa.has_been_shot;
-                            a.can_break = fa.can_break.clone();
                         }
                     });
                 } else {

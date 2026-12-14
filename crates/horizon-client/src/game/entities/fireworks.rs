@@ -192,7 +192,7 @@ impl Game<'_> {
             stuck: Vec3::ZERO,
             was_touching_water: false,
             first_tick: true,
-<            // `FireworkRocketEntity`'s constructor applies no components.
+            // `FireworkRocketEntity`'s constructor applies no components.
             can_break: None,
             fire_ticks: 0,
         }

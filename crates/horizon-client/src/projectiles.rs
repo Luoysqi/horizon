@@ -1377,7 +1377,7 @@ impl Projectile {
         self.pitch = (pitch % 360.0).clamp(-90.0, 90.0);
         self
     }
-<    /// `AbstractArrow(type, mob, level, pickupItemStack, ...)`: the stack the
+    /// `AbstractArrow(type, mob, level, pickupItemStack, ...)`: the stack the
     /// arrow (or a mob's trident) was shot as, with the implicit components it
     /// carries applied (`Projectile.canBreak` from `minecraft:can_break`).
     /// Only an arrow-family projectile applies them, as vanilla's

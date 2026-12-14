@@ -148,6 +148,7 @@ fn non_arrow_can_break_survives_load_and_save() {
             left_owner: n.left_owner,
             on_ground: n.on_ground,
             has_been_shot: n.has_been_shot,
+            fire_ticks: n.fire_ticks,
             fall_distance: n.fall_distance,
             can_break: n.can_break.as_ref(),
         },
