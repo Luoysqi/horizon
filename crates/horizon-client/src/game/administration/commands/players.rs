@@ -127,6 +127,10 @@ impl Game<'_> {
         match self.command_source {
             Some(source) => match source.entity {
                 Some(target) => self.target_name(target),
+                // A command another region sent is from the player who typed it there.
+                None if self.regions.remote_source.is_some() => self
+                    .remote_source_name()
+                    .unwrap_or_else(|| self.server_name()),
                 None => self
                     .source_block_name(&source)
                     .or_else(|| {
