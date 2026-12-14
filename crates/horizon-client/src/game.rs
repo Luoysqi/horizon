@@ -5256,6 +5256,15 @@ impl Game<'_> {
     fn title_input_active(&self) -> bool {
         self.title.is_some() && self.screen != Screen::DebugOptions
     }
+    /// `EditBox.keyPressed` on the title screens' caret fields: Backspace,
+    /// Delete, the arrows, Home and End, word-stepping on
+    /// `hasControlDownWithQuirk`.
+    fn title_caret_key(&mut self, key: KeyCode) {
+        let (ctrl, shift) = (self.has_control_down_with_quirk(), self.has_shift_down());
+        if let Some(t) = self.title.as_mut() {
+            t.field_key(key, ctrl, shift);
+        }
+    }
     fn gui_metrics(size: [u32; 2], inputs: horizon_client_render::hud::GuiScale) -> GuiMetrics {
         let gui =
             horizon_client_input::window::GuiSize::new(size, inputs.requested, inputs.unicode);
@@ -11100,14 +11109,7 @@ impl Game<'_> {
                     } else if let Some(shortcut) = self.edit_shortcut(&event) {
                         self.creative_search_shortcut(shortcut);
                     } else if let PhysicalKey::Code(key) = event.physical_key {
-                        // EditBox.keyPressed: arrows, Home, End, Delete and Backspace.
-                        let before = self.creative_screen.search.value.clone();
-                        let (ctrl, shift) = (self.has_control_down(), self.has_shift_down());
-                        if self.creative_screen.search.key(key, ctrl, shift) {
-                            if self.creative_screen.search.value != before {
-                                self.creative_screen.scroll = 0.0;
-                            }
-                        } else {
+                        if !self.creative_search_key(key) {
                             self.creative_search_edit(event.text.as_deref());
                         }
                     } else {
@@ -11249,11 +11251,7 @@ impl Game<'_> {
                                 | KeyCode::Home
                                 | KeyCode::End),
                             ) if self.title.as_mut().is_some_and(|t| t.has_caret_field()) => {
-                                let (ctrl, shift) =
-                                    (self.has_control_down(), self.has_shift_down());
-                                if let Some(t) = self.title.as_mut() {
-                                    t.field_key(key, ctrl, shift);
-                                }
+                                self.title_caret_key(key);
                             }
                             PhysicalKey::Code(
                                 key @ (KeyCode::ArrowLeft
@@ -12982,6 +12980,10 @@ mod sign_chain_tests;
 #[cfg(test)]
 #[path = "game/interface/tests/sign_use_tests.rs"]
 mod sign_use_tests;
+
+#[cfg(test)]
+#[path = "game/interface/tests/editbox_quirk_tests.rs"]
+mod editbox_quirk_tests;
 
 #[cfg(test)]
 #[path = "game/interface/tests/camera_roll_tests.rs"]
