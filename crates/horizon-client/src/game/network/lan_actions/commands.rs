@@ -68,10 +68,10 @@ impl Game<'_> {
                     || host.hub.split_players.contains(&g.uuid)
                     || admin_feedback::is_op(&host.hub, g.uuid)
             }) || if host.hub.config.integrated {
-                    host.hub.config.guest_commands
-                } else {
-                    host.settings.guest_commands && allowed
-                };
+                host.hub.config.guest_commands
+            } else {
+                host.settings.guest_commands && allowed
+            };
             if !guest_commands {
                 host.hub.send_to(
                     conn,
@@ -377,6 +377,8 @@ impl Game<'_> {
             self.ui.registries.players.clone()
         };
         players.extend(host.hub.online_players().map(|g| g.name.clone()));
+        // The players in the server's other regions are online too.
+        players.extend(host.hub.roster_player_names(permission));
         let (ops, banned_players, banned_ips, whitelisted) = match &self.server_lists {
             Some(lists) => {
                 let l = lists.lock().unwrap();

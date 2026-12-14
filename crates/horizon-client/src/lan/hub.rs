@@ -1407,6 +1407,17 @@ impl Hub {
             e.sender.send(body.to_vec());
         }
     }
+    /// The names of the players in other hubs that a player of `permission` may see, for command completion: the
+    /// server's players are all of them, not only those this hub holds.
+    pub fn roster_player_names(&self, permission: u8) -> Vec<String> {
+        self.lan
+            .shared
+            .roster_others(|c| self.guest(c).is_some())
+            .into_iter()
+            .filter(|e| self.sees(permission, e.uuid))
+            .filter_map(|e| e.info.name)
+            .collect()
+    }
     /// The roster entries of the players in other hubs, as list entries for a newcomer (those it may see).
     fn roster_infos(&self, permission: u8, except_uuid: u128) -> Vec<play::PlayerInfo> {
         self.lan
