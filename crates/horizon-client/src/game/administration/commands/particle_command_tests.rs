@@ -126,7 +126,8 @@ fn block_crumble_draws_the_block_it_names() {
 #[test]
 #[ignore = "daily"]
 fn elder_guardian_particle_command_spawns_the_apparition() {
-    let mut game = game();
+    let mut resources = None;
+    let mut game = game(&mut resources);
     game.particles.created_requests = None;
     game.particles.clear();
     assert!(game.run_command(
