@@ -1,41 +1,28 @@
-//! Behaviour tests over an in-memory level. They need the prepared client
-//! resources (`HORIZON_RESOURCES`, or `.local/horizon-client/<version>` at the
-//! repository root) and are skipped when those are absent.
+//! Behaviour tests over an in-memory level. Those that go through [`fixture`]
+//! need the prepared client resources and panic naming the missing path when
+//! they are absent, so they are `#[ignore = "daily"]`.
 use super::*;
 use crate::chunk::BlockState;
 use horizon_core::random::RandomSource;
 use std::{
     collections::{HashMap, HashSet},
-    path::PathBuf,
     sync::OnceLock,
 };
 pub(super) struct Fixture {
     pub(super) registry: BlockRegistry,
     pub(super) behaviours: Behaviours,
 }
-pub(super) fn fixture() -> Option<&'static Fixture> {
-    static FIXTURE: OnceLock<Option<Fixture>> = OnceLock::new();
-    FIXTURE
-        .get_or_init(|| {
-            let root = std::env::var_os("HORIZON_RESOURCES")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| {
-                    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                        .join("../../.local/horizon-client")
-                        .join(horizon_core::VANILLA_VERSION)
-                });
-            if !root.join("block-behaviours.json").exists() {
-                eprintln!("skipping level tests: no resources at {}", root.display());
-                return None;
-            }
-            let registry = data::load_registry(&root).expect("registry");
-            let behaviours = Behaviours::load(&registry, &root).expect("behaviours");
-            Some(Fixture {
-                registry,
-                behaviours,
-            })
-        })
-        .as_ref()
+pub(super) fn fixture() -> &'static Fixture {
+    static FIXTURE: OnceLock<Fixture> = OnceLock::new();
+    FIXTURE.get_or_init(|| {
+        let root = crate::test_prepared::mandatory_prepared_root("block-behaviours.json");
+        let registry = data::load_registry(&root).expect("registry");
+        let behaviours = Behaviours::load(&registry, &root).expect("behaviours");
+        Fixture {
+            registry,
+            behaviours,
+        }
+    })
 }
 pub(crate) struct TestLevel {
     blocks: HashMap<BlockPos, BlockStateId>,
@@ -57,6 +44,8 @@ pub(crate) struct TestLevel {
     pub guarded: HashSet<BlockPos>,
     /// The states `template_suppressed` names: blocks of a mod that is off.
     pub suppressed: HashSet<BlockStateId>,
+    /// Positions passed to `send_block_updated`.
+    pub sent_block_updates: Vec<BlockPos>,
     /// How many times `allow_fluid_tick` was asked.
     pub fluid_asks: std::cell::Cell<u32>,
     /// What `adjust_signal` answers at a position: the weak and direct signal,
@@ -144,6 +133,7 @@ impl TestLevel {
             block_events_ready: true,
             guarded: HashSet::new(),
             suppressed: HashSet::new(),
+            sent_block_updates: Vec::new(),
             fluid_asks: Default::default(),
             fire_asks: Default::default(),
             source_asks: Default::default(),
@@ -296,6 +286,9 @@ impl LevelAccess for TestLevel {
     }
     fn set_raw(&mut self, pos: BlockPos, state: BlockStateId) -> Option<BlockStateId> {
         Some(self.blocks.insert(pos, state).unwrap_or(self.air))
+    }
+    fn send_block_updated(&mut self, pos: BlockPos) {
+        self.sent_block_updates.push(pos);
     }
     fn is_loaded(&self, _pos: BlockPos) -> bool {
         true
@@ -525,13 +518,12 @@ impl<'f> World<'f> {
 }
 macro_rules! world {
     () => {{
-        let Some(f) = fixture() else {
-            return;
-        };
+        let f = fixture();
         World::new(f)
     }};
 }
 #[test]
+#[ignore = "daily"]
 fn block_observation_follows_successful_commits_only() {
     use std::cell::RefCell;
     #[derive(Debug, PartialEq)]
@@ -578,7 +570,7 @@ fn block_observation_follows_successful_commits_only() {
             self.seen.borrow_mut().push(Observation::Neighbor);
         }
     }
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let b = &f.behaviours;
     let mut level = Observer {
         inner: TestLevel::new(b),
@@ -617,10 +609,9 @@ fn block_observation_follows_successful_commits_only() {
 /// where no chunk is there to answer, and the raw brightness inside it. With
 /// the sky light at 0 the two answers differ, so the gate is what is measured.
 #[test]
+#[ignore = "daily"]
 fn max_local_raw_brightness_is_full_outside_the_gate() {
-    let Some(f) = fixture() else {
-        return;
-    };
+    let f = fixture();
     let b = &f.behaviours;
     let mut level = TestLevel::new(b);
     level.sky_light = Some(0);
@@ -635,6 +626,7 @@ fn max_local_raw_brightness_is_full_outside_the_gate() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn neighbor_observation_follows_dispatch_order() {
     use std::cell::RefCell;
     struct Observer {
@@ -670,7 +662,7 @@ fn neighbor_observation_follows_dispatch_order() {
             self.seen.borrow_mut().push((pos, state, changed, moved));
         }
     }
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let b = &f.behaviours;
     let mut level = Observer {
         inner: TestLevel::new(b),
@@ -765,8 +757,9 @@ fn removal_notices(f: &Fixture, state: BlockStateId, asks: bool) -> Vec<BlockPos
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_part_asks_for_neighbour_updates_in_the_order_it_asked() {
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let stone = f.registry.default_state("minecraft:stone").unwrap();
     let at = |x, y, z| BlockPos::new(x, y, z);
     // Stone has no updates of its own: five neighbours without the one above, no comparator to
@@ -790,8 +783,9 @@ fn a_part_asks_for_neighbour_updates_in_the_order_it_asked() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_parts_updates_follow_the_blocks_own_as_an_override_calling_super() {
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     // A powered lever tells its neighbours when removed: those come first, the part's after.
     let lever = f
         .registry
@@ -818,6 +812,7 @@ fn a_parts_updates_follow_the_blocks_own_as_an_override_calling_super() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn block_update_notifications_follow_client_and_invisible_flags() {
     struct Level {
         inner: TestLevel,
@@ -848,7 +843,7 @@ fn block_update_notifications_follow_client_and_invisible_flags() {
             self.notifications += 1;
         }
     }
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let stone = f.registry.default_state("minecraft:stone").unwrap();
     let pos = BlockPos::new(0, 1, 0);
     for (client, flags, expected) in [
@@ -902,8 +897,9 @@ fn wires_broken_by_updates(f: &Fixture, max: Option<i32>) -> (bool, bool) {
 /// lets the first notification through and drops what it sets off, a negative
 /// value is no limit.
 #[test]
+#[ignore = "daily"]
 fn max_chained_neighbor_updates_limits_a_chain_and_a_negative_value_lifts_it() {
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     assert_eq!(wires_broken_by_updates(f, None), (true, true), "default");
     assert_eq!(wires_broken_by_updates(f, Some(-1)), (true, true), "-1");
     assert_eq!(wires_broken_by_updates(f, Some(1)), (true, false), "1");
@@ -921,8 +917,9 @@ fn max_chained_neighbor_updates_limits_a_chain_and_a_negative_value_lifts_it() {
 /// order, the one below first: that, at (1, 63, 0), is the first update dropped;
 /// the ones after it are dropped without a line.
 #[test]
+#[ignore = "daily"]
 fn passing_max_chained_neighbor_updates_logs_one_error_with_the_first_skipped_position() {
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     // The crate's one test logger: this thread's errors only, as the tests run side by side.
     crate::test_log::capture();
     wires_broken_by_updates(f, Some(1));
@@ -942,8 +939,9 @@ fn passing_max_chained_neighbor_updates_logs_one_error_with_the_first_skipped_po
 /// `WeatheringCopperChestBlock.randomTick`: a copper chest someone has open
 /// skips `changeOverTime` and its draws; a closed one draws (#11378).
 #[test]
+#[ignore = "daily"]
 fn a_viewed_copper_chest_does_not_weather() {
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let mut w = World::new(f);
     let pos = BlockPos::new(0, 64, 0);
     let chest = w.id("copper_chest", &[("type", "single")]);
@@ -959,6 +957,7 @@ fn a_viewed_copper_chest_does_not_weather() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn random_tick_hook_can_change_the_block_and_skip_its_own_tick() {
     use std::cell::Cell;
 
@@ -1026,7 +1025,7 @@ fn random_tick_hook_can_change_the_block_and_skip_its_own_tick() {
             }
         }
     }
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let b = &f.behaviours;
     let wheat = f.registry.default_state("minecraft:wheat").unwrap();
     let grown = b.table.set_int(wheat, b.props.age, 3);
@@ -1092,6 +1091,7 @@ fn random_tick_hook_can_change_the_block_and_skip_its_own_tick() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn tick_block_hook_can_change_the_block_and_skip_its_own_tick() {
     use horizon_core::ticks::TickPriority;
 
@@ -1147,7 +1147,7 @@ fn tick_block_hook_can_change_the_block_and_skip_its_own_tick() {
             }
         }
     }
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let b = &f.behaviours;
     let target = f.registry.default_state("minecraft:target").unwrap();
     let powered = b.table.set_int(target, b.props.power, 15);
@@ -1231,10 +1231,9 @@ fn tick_block_hook_can_change_the_block_and_skip_its_own_tick() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn state_table_matches_registry() {
-    let Some(f) = fixture() else {
-        return;
-    };
+    let f = fixture();
     let t = &f.behaviours.table;
     assert_eq!(t.state_count(), f.registry.len());
     let stairs = f.registry.default_state("minecraft:oak_stairs").unwrap();
@@ -1246,6 +1245,7 @@ fn state_table_matches_registry() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn fences_connect_and_disconnect() {
     let mut w = world!();
     let fence = w.id("oak_fence", &[]);
@@ -1264,6 +1264,7 @@ fn fences_connect_and_disconnect() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_barrel_recounts_its_openers_on_its_scheduled_tick() {
     use horizon_core::ticks::TickPriority;
     let mut w = world!();
@@ -1355,6 +1356,7 @@ fn a_barrel_recounts_its_openers_on_its_scheduled_tick() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn walls_and_panes_connect() {
     let mut w = world!();
     let wall = w.id("cobblestone_wall", &[]);
@@ -1378,6 +1380,7 @@ fn walls_and_panes_connect() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn stairs_form_corners() {
     let mut w = world!();
     let north = w.id("oak_stairs", &[("facing", "north")]);
@@ -1389,6 +1392,7 @@ fn stairs_form_corners() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn torch_and_door_halves_break_with_support() {
     let mut w = world!();
     w.floor(0, 3, "stone");
@@ -1420,6 +1424,7 @@ fn torch_and_door_halves_break_with_support() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn snowy_grass_and_chests_pair() {
     let mut w = world!();
     let grass = w.id("grass_block", &[]);
@@ -1439,6 +1444,7 @@ fn snowy_grass_and_chests_pair() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn sand_falls_and_concrete_solidifies() {
     let mut w = world!();
     let sand = w.id("sand", &[]);
@@ -1471,6 +1477,7 @@ fn sand_falls_and_concrete_solidifies() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn water_keeps_spreading_over_waterlogged_scaffolding() {
     // `FlowingFluid.canPassThroughWall` reads `getCollisionShape(level, pos)`,
     // where scaffolding is the stable shape: a full top face, so the water above
@@ -1505,6 +1512,7 @@ fn water_keeps_spreading_over_waterlogged_scaffolding() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn refused_spread_keeps_water_out_of_a_guarded_block() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -1521,6 +1529,7 @@ fn refused_spread_keeps_water_out_of_a_guarded_block() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn bucket_source_removal_drains_spread_water() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -1562,6 +1571,7 @@ fn bucket_source_removal_drains_spread_water() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn water_falls_and_makes_sources() {
     let mut w = world!();
     w.floor(0, 4, "stone");
@@ -1599,6 +1609,7 @@ fn water_falls_and_makes_sources() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn lava_meets_water() {
     let mut w = world!();
     w.floor(0, 4, "stone");
@@ -1626,6 +1637,7 @@ fn lava_meets_water() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn waterlogged_blocks_schedule_water() {
     let mut w = world!();
     w.floor(0, 4, "stone");
@@ -1641,6 +1653,7 @@ fn waterlogged_blocks_schedule_water() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn redstone_lever_wire_and_lamp() {
     let mut w = world!();
     w.floor(0, 20, "stone");
@@ -1670,6 +1683,7 @@ fn redstone_lever_wire_and_lamp() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn weak_power_hook_controls_indirect_signal_at_its_block() {
     let mut w = world!();
     let glass = w.id("glass", &[]);
@@ -1698,6 +1712,7 @@ fn weak_power_hook_controls_indirect_signal_at_its_block() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn wire_connects_only_to_the_block_that_answers_should_redstone_wire_connect_to() {
     let mut w = world!();
     w.floor(0, 20, "stone");
@@ -1728,6 +1743,7 @@ fn wire_connects_only_to_the_block_that_answers_should_redstone_wire_connect_to(
 }
 
 #[test]
+#[ignore = "daily"]
 fn connections_follow_connects_to_both_ways() {
     // Each kind with its block and the side values for connected and not.
     for (kind, block, yes, no) in [
@@ -1793,6 +1809,7 @@ fn connections_follow_connects_to_both_ways() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn repeater_delays_and_torch_inverts() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -1839,6 +1856,7 @@ fn repeater_delays_and_torch_inverts() {
 /// that read it (`FenceGateBlock.useWithoutItem`, `neighborChanged` and
 /// `onExplosionHit`), once each.
 #[test]
+#[ignore = "daily"]
 fn a_fence_gate_plays_the_open_and_close_sound_of_its_data() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -1896,6 +1914,7 @@ fn a_fence_gate_plays_the_open_and_close_sound_of_its_data() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn crops_grow_and_leaves_decay() {
     let mut w = world!();
     let farmland = w.id("farmland", &[("moisture", "7")]);
@@ -2055,6 +2074,7 @@ impl World<'_> {
 }
 
 #[test]
+#[ignore = "daily"]
 fn use_on_a_block_says_which_branch_answered() {
     // ServerPlayerGameMode.useItemOn: ITEM_USED_ON_BLOCK when useItemOn
     // consumes the click, DEFAULT_BLOCK_USE when useWithoutItem does.
@@ -2093,6 +2113,7 @@ fn use_on_a_block_says_which_branch_answered() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn mining_lights_redstone_ore_until_its_random_tick() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -2114,6 +2135,7 @@ fn mining_lights_redstone_ore_until_its_random_tick() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn placement_orients_blocks() {
     let mut w = world!();
     w.floor(0, 6, "stone");
@@ -2173,6 +2195,7 @@ fn placement_orients_blocks() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn placement_merges_slabs_and_stacks() {
     let mut w = world!();
     w.floor(0, 4, "stone");
@@ -2235,6 +2258,7 @@ fn placement_merges_slabs_and_stacks() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn doors_beds_and_plants_place_both_halves() {
     let mut w = world!();
     w.floor(0, 6, "grass_block");
@@ -2296,6 +2320,7 @@ fn doors_beds_and_plants_place_both_halves() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn levers_power_wire_through_interaction() {
     let mut w = world!();
     w.floor(0, 8, "stone");
@@ -2361,6 +2386,7 @@ fn game_event_sources(w: &World) -> Vec<(&'static str, BlockPos, bool)> {
 }
 
 #[test]
+#[ignore = "daily"]
 fn neighbour_updates_post_game_events_without_a_source() {
     // #20789: `LeverBlock.pull` posts `gameEvent(player, BLOCK_ACTIVATE)`, but the note
     // block its wire powers plays `playNote(null, …)` from `NoteBlock.neighborChanged`, and
@@ -2438,6 +2464,7 @@ fn neighbour_updates_post_game_events_without_a_source() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn pistons_push_and_sticky_pistons_pull() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -2472,6 +2499,7 @@ fn pistons_push_and_sticky_pistons_pull() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn refused_spread_keeps_fire_off_a_guarded_block() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -2497,6 +2525,7 @@ fn refused_spread_keeps_fire_off_a_guarded_block() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn refused_piston_move_leaves_the_piston_retracted() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -2517,6 +2546,7 @@ fn refused_piston_move_leaves_the_piston_retracted() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn refused_sticky_pull_keeps_the_block_and_sends_no_event() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -2550,6 +2580,7 @@ fn refused_sticky_pull_keeps_the_block_and_sends_no_event() {
 /// TntBlock.prime returns false on a client: neither the entity, the removal,
 /// nor its random push may be predicted while replaying a piston update.
 #[test]
+#[ignore = "daily"]
 fn tnt_duper_3856_client_neighbor_does_not_prime_or_remove_tnt() {
     let mut w = world!();
     let f = w.f;
@@ -2580,6 +2611,7 @@ fn tnt_duper_3856_client_neighbor_does_not_prime_or_remove_tnt() {
 /// event it replays) turned the wire off itself, a tick before the server, so
 /// a piston clock's wire never showed lit (#16864). The server still does.
 #[test]
+#[ignore = "daily"]
 fn a_client_wire_keeps_the_servers_power_when_a_neighbour_changes() {
     for client in [true, false] {
         let mut w = world!();
@@ -2605,6 +2637,7 @@ fn a_client_wire_keeps_the_servers_power_when_a_neighbour_changes() {
 /// A client's (a wire a replayed piston destroys) leaves the wire beside it at
 /// the power the server sent and notifies nothing (#16864).
 #[test]
+#[ignore = "daily"]
 fn a_client_wire_removed_leaves_its_neighbours_alone() {
     use std::cell::RefCell;
     struct Heard {
@@ -2674,6 +2707,7 @@ fn a_client_wire_removed_leaves_its_neighbours_alone() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn tnt_duper_3856_client_placement_does_not_prime_tnt() {
     let mut w = world!();
     w.level.client_side = true;
@@ -2692,6 +2726,7 @@ fn tnt_duper_3856_client_placement_does_not_prime_tnt() {
 /// waits for the server's own block events. Shape updates, which both sides
 /// run, still keep it consistent.
 #[test]
+#[ignore = "daily"]
 fn a_client_placement_runs_no_on_place_and_no_neighbour_report() {
     let mut w = world!();
     w.level.client_side = true;
@@ -2724,6 +2759,7 @@ fn a_client_placement_runs_no_on_place_and_no_neighbour_report() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn tnt_duper_3856_server_still_primes_each_powered_tnt() {
     let mut w = world!();
     let tnt = w.id("tnt", &[]);
@@ -2750,6 +2786,7 @@ fn tnt_duper_3856_server_still_primes_each_powered_tnt() {
 /// TNT is gone (`playerWillDestroy`, then the break). No prime is announced,
 /// so nothing puts the burnt or broken TNT back.
 #[test]
+#[ignore = "daily"]
 fn with_tnt_explodes_off_only_a_powered_tnt_stays() {
     let mut w = world!();
     w.level.rules.tnt_explodes = false;
@@ -2802,10 +2839,9 @@ fn with_tnt_explodes_off_only_a_powered_tnt_stays() {
 /// the piston already holds its saved state. This vanilla duplication must
 /// continue to work on the server, without a second TNT from the client.
 #[test]
+#[ignore = "daily"]
 fn tnt_duper_3856_piston_keeps_original_and_primes_one_tnt() {
-    let Some(f) = fixture() else {
-        return;
-    };
+    let f = fixture();
     for client in [false, true] {
         let mut w = World::new(f);
         w.level.client_side = client;
@@ -2881,6 +2917,7 @@ fn tnt_duper_3856_piston_keeps_original_and_primes_one_tnt() {
 /// the `tnt_explodes` rule has accepted the prime: with the rule off, vanilla
 /// leaves the level random untouched.
 #[test]
+#[ignore = "daily"]
 fn a_refused_tnt_prime_does_not_draw_the_level_random() {
     let mut w = world!();
     let mut control = world!();
@@ -2900,6 +2937,7 @@ fn a_refused_tnt_prime_does_not_draw_the_level_random() {
 /// An accepted prime draws the push angle as it happens (`new PrimedTnt`), so
 /// a block update after it in the same tick sees the random one draw on.
 #[test]
+#[ignore = "daily"]
 fn an_accepted_tnt_prime_draws_the_push_angle_as_it_primes() {
     let mut w = world!();
     let mut control = world!();
@@ -2924,6 +2962,7 @@ fn an_accepted_tnt_prime_draws_the_push_angle_as_it_primes() {
 /// `ServerLevel.runBlockEvents` reports a handled event for the clients
 /// (`ClientboundBlockEventPacket`), carrying the block the event named.
 #[test]
+#[ignore = "daily"]
 fn a_handled_block_event_reaches_the_clients() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -2948,6 +2987,7 @@ fn a_handled_block_event_reaches_the_clients() {
 /// level, which builds the moving block entities a piston's `moveBlocks`
 /// makes, and ticks them to the placed block.
 #[test]
+#[ignore = "daily"]
 fn a_client_replays_a_pistons_block_event() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -2988,6 +3028,7 @@ fn a_client_replays_a_pistons_block_event() {
 /// base without shape updates. The head it pushed can't survive there, but
 /// `Block.updateOrDestroy` destroys nothing on a client, so it stays.
 #[test]
+#[ignore = "daily"]
 fn a_client_keeps_the_head_of_a_piston_the_server_turned() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -3022,6 +3063,7 @@ fn a_client_keeps_the_head_of_a_piston_the_server_turned() {
 /// powers (`checkIfExtend` is server-only): their own block events come from
 /// the server.
 #[test]
+#[ignore = "daily"]
 fn a_client_replay_starts_no_other_piston() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -3051,6 +3093,7 @@ fn a_client_replay_starts_no_other_piston() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn dripstone_fills_cauldrons() {
     let mut w = world!();
     let block = w.id("dripstone_block", &[]);
@@ -3078,6 +3121,7 @@ fn dripstone_fills_cauldrons() {
 /// water AND a source (`FluidState.is(Fluids.WATER)` and `isSource`), so
 /// flowing and falling water, which are other fluids of the family, grow nothing.
 #[test]
+#[ignore = "daily"]
 fn a_dripstone_tip_grows_only_under_a_water_source() {
     let mut w = world!();
     let block = w.id("dripstone_block", &[]);
@@ -3112,6 +3156,7 @@ fn a_dripstone_tip_grows_only_under_a_water_source() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_level_can_answer_for_a_blocks_signal() {
     let mut w = world!();
     let source = BlockPos::new(0, 1, 0);
@@ -3154,6 +3199,7 @@ fn a_level_can_answer_for_a_blocks_signal() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_level_can_answer_for_a_blocks_comparator_output() {
     let mut w = world!();
     w.floor(0, 4, "stone");
@@ -3198,6 +3244,7 @@ fn a_level_can_answer_for_a_blocks_comparator_output() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn sculk_sensor_phases_and_signal() {
     let mut w = world!();
     w.floor(0, 6, "stone");
@@ -3231,6 +3278,7 @@ fn sculk_sensor_phases_and_signal() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn calibrated_sensor_is_active_for_ten_ticks() {
     let mut w = world!();
     w.floor(0, 6, "stone");
@@ -3256,6 +3304,7 @@ fn calibrated_sensor_is_active_for_ten_ticks() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn sculk_charge_spreads_veins_and_sculk() {
     let mut w = world!();
     w.floor(0, 12, "stone");
@@ -3291,6 +3340,7 @@ fn sculk_charge_spreads_veins_and_sculk() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn shrieker_responds_when_the_shriek_ends() {
     let mut w = world!();
     w.floor(0, 6, "stone");
@@ -3316,6 +3366,7 @@ fn shrieker_responds_when_the_shriek_ends() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn catalyst_bloom_lasts_eight_ticks() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3333,6 +3384,7 @@ fn catalyst_bloom_lasts_eight_ticks() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_supplied_pulse_length_replaces_the_vanilla_one() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3348,6 +3400,7 @@ fn a_supplied_pulse_length_replaces_the_vanilla_one() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn placing_and_breaking_report_the_affected_state() {
     let mut w = world!();
     w.floor(0, 4, "stone");
@@ -3375,6 +3428,7 @@ fn placing_and_breaking_report_the_affected_state() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn an_opening_eyeblossom_reports_the_state_it_left() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3395,6 +3449,7 @@ fn an_opening_eyeblossom_reports_the_state_it_left() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_dried_ghast_reports_the_hydration_it_left() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3419,6 +3474,7 @@ fn a_dried_ghast_reports_the_hydration_it_left() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_hatching_turtle_egg_reports_its_states() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3454,6 +3510,7 @@ fn a_hatching_turtle_egg_reports_its_states() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn turning_farmland_to_its_base_reports_the_base_state() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3473,6 +3530,7 @@ fn turning_farmland_to_its_base_reports_the_base_state() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn extracting_a_composter_reports_the_emptied_state() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3490,6 +3548,7 @@ fn extracting_a_composter_reports_the_emptied_state() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn dripstone_turning_mud_to_clay_reports_the_clay_state() {
     let mut w = world!();
     let mud = BlockPos::new(0, 11, 0);
@@ -3520,6 +3579,7 @@ fn dripstone_turning_mud_to_clay_reports_the_clay_state() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn dispenser_buckets_pick_up_and_empty() {
     let mut w = world!();
     let at = BlockPos::new(0, 10, 0);
@@ -3609,6 +3669,7 @@ fn dispenser_buckets_pick_up_and_empty() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_bucket_replaces_a_bubble_column_and_breaks_a_flower() {
     let mut w = world!();
     let at = BlockPos::new(0, 10, 0);
@@ -3652,6 +3713,7 @@ fn a_bucket_replaces_a_bubble_column_and_breaks_a_flower() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn clicked_bucket_pours_beside_a_refusing_block() {
     let mut w = world!();
     let at = BlockPos::new(0, 10, 0);
@@ -3693,6 +3755,7 @@ fn clicked_bucket_pours_beside_a_refusing_block() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn creaking_heart_follows_its_logs_and_the_night() {
     let mut w = world!();
     let heart_at = BlockPos::new(0, 10, 0);
@@ -3738,6 +3801,7 @@ fn creaking_heart_follows_its_logs_and_the_night() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn composter_fill_event_has_no_excluded_player() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3753,6 +3817,7 @@ fn composter_fill_event_has_no_excluded_player() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn composter_extract_posts_the_emptied_state() {
     // `ComposterBlock.extractProduce` (the hand's and the villager's path)
     // posts `gameEvent(BLOCK_CHANGE, pos, Context.of(<the level-0 state>))`,
@@ -3777,6 +3842,7 @@ fn composter_extract_posts_the_emptied_state() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn player_breaks_fire_with_extinguish_not_generic_break_event() {
     for name in ["fire", "soul_fire", "white_wool"] {
         let mut w = world!();
@@ -3823,6 +3889,7 @@ fn player_breaks_fire_with_extinguish_not_generic_break_event() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn big_dripleaf_tilts_under_an_entity_standing_on_it() {
     let mut w = world!();
     w.floor(0, 2, "clay");
@@ -3864,6 +3931,7 @@ fn big_dripleaf_tilts_under_an_entity_standing_on_it() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn using_storage_and_interactable_blocks_succeeds() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3902,6 +3970,7 @@ fn using_storage_and_interactable_blocks_succeeds() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn open_shulker_box_supports_only_through_its_base_plate() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -3966,6 +4035,7 @@ fn open_shulker_box_supports_only_through_its_base_plate() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_shulker_box_stops_conducting_redstone_when_its_lid_moves() {
     let mut w = world!();
     let box_pos = BlockPos::new(0, 1, 0);
@@ -4000,6 +4070,7 @@ fn a_shulker_box_stops_conducting_redstone_when_its_lid_moves() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn torch_survives_on_a_box_opening_down_but_not_on_an_open_lid() {
     let mut w = world!();
     let box_pos = BlockPos::new(0, 1, 0);
@@ -4032,6 +4103,7 @@ fn torch_survives_on_a_box_opening_down_but_not_on_an_open_lid() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn creative_breaking_piston_head_does_not_drop_piston() {
     for (piston_name, head_type) in [("piston", "normal"), ("sticky_piston", "sticky")] {
         let mut w = world!();
@@ -4068,6 +4140,7 @@ fn creative_breaking_piston_head_does_not_drop_piston() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn survival_breaking_piston_head_drops_piston() {
     for (piston_name, head_type) in [("piston", "normal"), ("sticky_piston", "sticky")] {
         let mut w = world!();
@@ -4112,6 +4185,7 @@ fn survival_breaking_piston_head_drops_piston() {
 
 /// A lever on the back of a piston stays through extend and retract.
 #[test]
+#[ignore = "daily"]
 fn lever_on_piston_back_survives_extend_and_retract() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -4149,6 +4223,7 @@ fn lever_on_piston_back_survives_extend_and_retract() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn dust_on_a_downward_piston_survives_extend_and_retract() {
     // PistonBaseBlock.triggerEvent writes the retracting base as a
     // `moving_piston` and still updates the neighbours around it, so the wire
@@ -4193,6 +4268,124 @@ fn dust_on_a_downward_piston_survives_extend_and_retract() {
 }
 
 #[test]
+#[ignore = "daily"]
+fn wire_uses_the_positioned_face_of_an_open_shulker_beside_it() {
+    // `RedstoneWireBlock.getConnectionState` asks the positioned neighbour
+    // whether the face toward the wire is sturdy, not its exported facts:
+    // an open shulker box's facts are a closed full cube, but only its base
+    // plate supports. Facing down, the plate is its top face, which holds
+    // the wire above it, while its west face is the open lid side.
+    let mut w = world!();
+    let wire_pos = BlockPos::new(0, 3, 0);
+    let relative = BlockPos::new(1, 3, 0);
+    let wire = w.id("redstone_wire", &[]);
+    w.put(wire_pos, wire);
+    w.put(BlockPos::new(1, 4, 0), wire);
+    w.put(BlockPos::new(1, 2, 0), w.id("stone", &[]));
+    let east = |w: &mut World<'_>| {
+        let connected =
+            w.f.behaviours
+                .sim(&mut w.level, &mut w.ticks)
+                .wire_connection_state(wire, wire_pos);
+        w.f.registry.state(connected).unwrap().properties["east"].clone()
+    };
+    w.put(relative, w.id("shulker_box", &[("facing", "down")]));
+    w.level.shulker_closed.insert(relative, false);
+    assert_eq!(east(&mut w), "side", "open box: the lid side is not sturdy");
+    w.level.shulker_closed.remove(&relative);
+    assert_eq!(east(&mut w), "up", "a shut box is a full cube");
+    w.put(relative, w.id("stone", &[]));
+    assert_eq!(east(&mut w), "up", "a plain neighbour is unchanged");
+}
+
+#[test]
+#[ignore = "daily"]
+fn wire_climbs_beside_a_finishing_piston_base() {
+    // A retracting base is a `moving_piston` until it lands; a wire beside
+    // it asks the positioned block, whose shape while retracting is the
+    // extended base (no full top face here), and once progress reaches 1.0
+    // the finished base supports like the retracted full cube it is about
+    // to place. An extending head at 1.0 likewise sits in its cell, its
+    // front plate face full where the raw `moving_piston` facts say none.
+    let mut w = world!();
+    let relative = BlockPos::new(1, 3, 0);
+    let west_wire = BlockPos::new(0, 3, 0);
+    let east_wire = BlockPos::new(2, 3, 0);
+    let wire = w.id("redstone_wire", &[]);
+    let moving = w.id("moving_piston", &[("facing", "east"), ("type", "normal")]);
+    for pos in [west_wire, east_wire, BlockPos::new(1, 4, 0)] {
+        w.put(pos, wire);
+    }
+    w.put(BlockPos::new(1, 2, 0), w.id("stone", &[]));
+    w.put(relative, moving);
+    let side = |w: &mut World<'_>, pos: BlockPos, direction: &str| {
+        let connected =
+            w.f.behaviours
+                .sim(&mut w.level, &mut w.ticks)
+                .wire_connection_state(wire, pos);
+        w.f.registry.state(connected).unwrap().properties[direction].clone()
+    };
+    let base = w.id("piston", &[("facing", "east"), ("extended", "false")]);
+    for (progress, expected) in [(0.5, "none"), (1.0, "up")] {
+        w.ticks.add_moving_piston(
+            relative,
+            super::pistons::MovingPiston {
+                moved_state: base,
+                direction: Direction::East,
+                extending: false,
+                source: true,
+                progress,
+                progress_o: 0.0,
+                last_ticked: 0,
+                death_ticks: 0,
+                id: 0,
+            },
+        );
+        assert_eq!(
+            side(&mut w, west_wire, "east"),
+            expected,
+            "west wire at progress {progress}"
+        );
+        assert_eq!(
+            side(&mut w, east_wire, "west"),
+            expected,
+            "east wire at progress {progress}"
+        );
+        w.ticks.take_moving_piston(relative);
+    }
+    let head = w.id(
+        "piston_head",
+        &[("facing", "east"), ("short", "false"), ("type", "normal")],
+    );
+    for (progress, sturdy) in [(0.5, false), (1.0, true)] {
+        w.ticks.add_moving_piston(
+            relative,
+            super::pistons::MovingPiston {
+                moved_state: head,
+                direction: Direction::East,
+                extending: true,
+                source: true,
+                progress,
+                progress_o: 0.0,
+                last_ticked: 0,
+                death_ticks: 0,
+                id: 0,
+            },
+        );
+        {
+            let sim = w.b().sim(&mut w.level, &mut w.ticks);
+            assert_eq!(
+                sim.sturdy(relative, Direction::East),
+                sturdy,
+                "extending head at progress {progress}"
+            );
+        }
+        w.ticks.take_moving_piston(relative);
+    }
+}
+
+#[test]
+#[ignore = "daily"]
 fn diodes_on_downward_pistons_survive_retraction() {
     // DiodeBlock.canSurviveOn asks `isFaceSturdy(level, pos, UP, RIGID)` of
     // the block below, both in canSurvive and in updateShape with the
@@ -4228,6 +4421,7 @@ fn diodes_on_downward_pistons_survive_retraction() {
 mod cake_tests;
 
 #[test]
+#[ignore = "daily"]
 fn water_douses_a_lit_campfire_with_the_extinguish_sound() {
     // CampfireBlock.placeLiquid: a lit campfire that takes water goes out
     // and plays GENERIC_EXTINGUISH_FIRE, `entity.generic.extinguish_fire`.
@@ -4272,6 +4466,7 @@ fn water_douses_a_lit_campfire_with_the_extinguish_sound() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn water_douses_a_lit_candle_with_the_candle_sound() {
     // CandleBlock.placeLiquid: a lit candle that takes water runs
     // `AbstractCandleBlock.extinguish` with the new waterlogged state, which
@@ -4334,6 +4529,7 @@ fn water_douses_a_lit_candle_with_the_candle_sound() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn an_empty_hand_snuffs_a_lit_candle() {
     // CandleBlock.useItemOn: an empty hand on a lit candle (`mayBuild`) runs
     // AbstractCandleBlock.extinguish: unlit, the wick smoke, the extinguish
@@ -4389,6 +4585,7 @@ fn an_empty_hand_snuffs_a_lit_candle() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn an_empty_hand_on_a_lit_candle_cake_eats_it_or_snuffs_its_candle() {
     // CandleCakeBlock.useWithoutItem below the candle eats the cake body
     // (CakeBlock.eat on a plain cake), so one bite is gone and the candle with
@@ -4421,6 +4618,7 @@ fn an_empty_hand_on_a_lit_candle_cake_eats_it_or_snuffs_its_candle() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn flowers_and_saplings_can_be_placed_in_flower_pots() {
     // FlowerPotBlock.useItemOn: placing a plant in an empty pot pots it.
     // Clicking a potted plant with another plant CONSUMEs without change.
@@ -4470,6 +4668,7 @@ fn flowers_and_saplings_can_be_placed_in_flower_pots() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn update_shape_hook_can_answer_for_the_block() {
     use horizon_core::ticks::TickPriority;
     use std::cell::RefCell;
@@ -4527,7 +4726,7 @@ fn update_shape_hook_can_answer_for_the_block() {
             }
         }
     }
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let b = &f.behaviours;
     let fence = f.registry.default_state("minecraft:oak_fence").unwrap();
     let with = |key: &str| {
@@ -4619,6 +4818,7 @@ fn update_shape_hook_can_answer_for_the_block() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn the_level_chooses_the_state_a_block_is_placed_in() {
     use crate::fluid::{FluidKind, FluidState};
     use horizon_core::geometry::Vec3;
@@ -4712,7 +4912,7 @@ fn the_level_chooses_the_state_a_block_is_placed_in() {
             first.fluid,
         )
     }
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let b = &f.behaviours;
     let stone = f.registry.default_state("minecraft:stone").unwrap();
     let furnace = f.registry.default_state("minecraft:furnace").unwrap();
@@ -4849,6 +5049,7 @@ fn the_level_chooses_the_state_a_block_is_placed_in() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn survive_hooks_answer_for_the_block() {
     use std::cell::Cell;
 
@@ -4908,7 +5109,7 @@ fn survive_hooks_answer_for_the_block() {
             }
         }
     }
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let b = &f.behaviours;
     let state = |name: &str| f.registry.default_state(name).unwrap();
     let (dandelion, stone, cobblestone) = (
@@ -4990,6 +5191,7 @@ fn survive_hooks_answer_for_the_block() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_level_can_answer_what_makes_a_campfire_signal() {
     let mut w = world!();
     let (stone, hay) = (w.id("stone", &[]), w.id("hay_block", &[]));
@@ -5065,6 +5267,7 @@ fn play_note(w: &mut World) -> (Vec<(std::sync::Arc<str>, f32)>, Vec<BlockStateI
 }
 
 #[test]
+#[ignore = "daily"]
 fn note_events_accept_arbitrary_parameters() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -5099,6 +5302,7 @@ fn note_events_accept_arbitrary_parameters() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_note_plays_the_instrument_and_note_the_level_chose() {
     let mut w = world!();
     let bell = data::INSTRUMENTS.iter().position(|n| *n == "bell").unwrap() as u8;
@@ -5117,6 +5321,7 @@ fn a_note_plays_the_instrument_and_note_the_level_chose() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_stopped_note_still_tunes_the_block() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
@@ -5141,6 +5346,7 @@ fn a_stopped_note_still_tunes_the_block() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_stopped_note_makes_no_sound_or_game_event() {
     let mut w = world!();
     let (sounds, _, game_event) = play_note(&mut w);
@@ -5161,6 +5367,7 @@ fn a_stopped_note_makes_no_sound_or_game_event() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_refused_portal_leaves_the_fire_in_its_frame() {
     for refuse in [false, true] {
         let mut w = world!();
@@ -5206,6 +5413,7 @@ fn a_refused_portal_leaves_the_fire_in_its_frame() {
 /// #8490 carpet duplication machine: four slime blocks, a sticky piston, a dead
 /// wall coral fan and three carpets on the slime column's far side.
 #[test]
+#[ignore = "daily"]
 fn carpet_duplication_machine_8490() {
     let mut w = world!();
     w.floor(0, 10, "stone");
@@ -5259,6 +5467,7 @@ fn carpet_duplication_machine_8490() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_rail_on_a_block_a_piston_pushes_pops_off() {
     // PistonBaseBlock.moveBlocks writes the arriving blocks as `moving_piston`
     // and then updates the neighbours of every source cell. The rail on the
@@ -5289,6 +5498,7 @@ fn a_rail_on_a_block_a_piston_pushes_pops_off() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn a_rail_riding_on_slime_stays_on_it() {
     // #8111: the slime block carries the rail on top of it. The rail's block
     // entity can finish while the slime's still holds `moving_piston` at
@@ -5324,6 +5534,7 @@ fn a_rail_riding_on_slime_stays_on_it() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn fresh_chunk_block_events_do_not_wait_for_ticking_readiness() {
     for (ticketed, ready) in [(true, false), (false, true), (true, true), (false, false)] {
         let mut w = world!();
@@ -5364,6 +5575,7 @@ fn fresh_chunk_block_events_do_not_wait_for_ticking_readiness() {
 }
 
 #[test]
+#[ignore = "daily"]
 fn fresh_chunk_sculk_charge_does_not_wait_for_ticking_readiness() {
     for (ticketed, ready) in [(true, false), (false, true), (true, true), (false, false)] {
         let mut w = world!();
@@ -5405,6 +5617,7 @@ mod respawn_anchor;
 /// (flag 3) and then their `neighborChanged`, at the four points in
 /// `ShulkerBoxBlockEntity.tick` where a lid starts or finishes moving.
 #[test]
+#[ignore = "daily"]
 fn a_shulker_lid_updates_the_shapes_and_redstone_of_its_neighbours() {
     use std::cell::RefCell;
 
@@ -5441,7 +5654,7 @@ fn a_shulker_lid_updates_the_shapes_and_redstone_of_its_neighbours() {
             self.seen.borrow_mut().push((pos, state, changed, moved));
         }
     }
-    let Some(f) = fixture() else { return };
+    let f = fixture();
     let b = &f.behaviours;
     let mut level = Observer {
         inner: TestLevel::new(b),
