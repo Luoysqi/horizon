@@ -218,6 +218,7 @@ fn phantoms_spawn_where_vanilla_empty_spawn_block_allows_the_cell() {
         "minecraft:redstone_torch",
         "minecraft:water",
         "minecraft:fire",
+        "minecraft:rail",
     ] {
         let phantoms = attempt_in_filled_box(&mut game, block);
         assert!(
