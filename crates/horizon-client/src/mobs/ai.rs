@@ -3064,7 +3064,32 @@ pub(super) fn push_entities(
 /// adds or removes types), burns in daylight. It runs with or without AI
 /// (`NoAI` only skips `serverAiStep`).
 fn burn_undead(m: &mut Mob, w: &MobWorld, events: &mut Vec<MobEvent>) {
-    if m.alive()
+    // `sun_burn_tick` refuses at once when monsters do not burn (night, a
+    // fixed-time dimension), so the tag lookup below is too.
+    if !m.alive() || !w.monsters_burn {
+        return;
+    }
+    // The tag lookup is two string hashes per mob per tick. A data pack's
+    // tags (`entity_tags`) are always consulted exactly. Against the game's
+    // own tag, whose members are the ten vanilla types below, a mob of any
+    // other species cannot be a member, so it skips the lookup; a mob of one
+    // of these species (vanilla or a content type shadowing one) still takes
+    // the exact lookup.
+    let consult_tag = w.entity_tags.is_some()
+        || matches!(
+            m.species(),
+            Species::Skeleton
+                | Species::Stray
+                | Species::WitherSkeleton
+                | Species::Bogged
+                | Species::Zombie
+                | Species::ZombieHorse
+                | Species::ZombieVillager
+                | Species::Drowned
+                | Species::ZombieNautilus
+                | Species::Phantom
+        );
+    if consult_tag
         && w.entity_type_is("minecraft:burn_in_daylight", &m.kind.id)
         && sun_burn_tick(m, w)
     {
@@ -3085,9 +3110,19 @@ fn sun_burn_tick(m: &mut Mob, w: &MobWorld) -> bool {
         m.eye_y().floor_i32(),
         m.position.z.floor_i32(),
     );
-    let br = w.brightness(x, y, z);
+    let (br, sees_sky) = w.brightness_and_can_see_sky(x, y, z);
+    if br <= 0.5 {
+        return false;
+    }
+    // The draw vanilla makes exactly when the light is bright enough. The
+    // wet tests after it are pure world reads (rain probes, the powder-snow
+    // block scan) with no draws of their own, so asking them only when the
+    // light and the draw pass changes no observable result.
+    if m.random.next_float() * 30.0 >= (br - 0.4) * 2.0 {
+        return false;
+    }
     let wet = m.fluids.in_water || in_rain(m, w) || in_powder_snow(m, w) || m.was_in_powder_snow;
-    br > 0.5 && m.random.next_float() * 30.0 < (br - 0.4) * 2.0 && !wet && w.can_see_sky(x, y, z)
+    !wet && sees_sky
 }
 // Keep the actual selectors (including partially updated goal state) attached to
 // their mob even when a goal callback unwinds. Drop does not invoke goal code.
