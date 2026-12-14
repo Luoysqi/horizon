@@ -1837,5 +1837,10 @@
   "{version}, with your mods": "{version}, with your mods",
   "~/.claude.json (or .mcp.json in a project)": "~/.claude.json (or .mcp.json in a project)",
   "← All servers": "← All servers",
+  "Next": "Next",
+  "Page {page}": "Page {page}",
+  "Page {page} of {pages}": "Page {page} of {pages}",
+  "Page {page} of {pages} ({total})": "Page {page} of {pages} ({total})",
+  "Previous": "Previous",
   "← Newer": "← Newer"
 }
