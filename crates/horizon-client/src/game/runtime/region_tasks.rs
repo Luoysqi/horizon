@@ -764,7 +764,7 @@ impl Game<'_> {
             )
             .unwrap_or(false);
         if !moved {
-            self.teleport_to(target, arrival.position, rotation, true);
+            self.teleport_to(target, arrival.position, rotation, true, false);
         }
     }
 }
