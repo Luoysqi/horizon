@@ -89,6 +89,24 @@ impl Game<'_> {
         // layer is inside. The host, LAN guests, mobs, dropped items, boats,
         // minecarts and other entities feed it; fishing hooks are still separate.
         scratch.standing.clear();
+        // Only a big dripleaf under an entity's feet and an entity-sensing
+        // block under an entity's box act below, so with none in any loaded
+        // palette (the usual overworld) both sweeps read nothing: the
+        // answers are kept per chunk (`sensing_sections`/`dripleaf_sections`)
+        // and re-read only for chunks touched since. A global palette asks
+        // about state ids no registry holds, which `state_count` turns away.
+        let behaviours = self.res.behaviours();
+        let state_count = behaviours.table.state_count();
+        let any_dripleaf = scratch.dripleaf_sections.any(&self.world.chunks, |v| {
+            (v as usize) < state_count
+                && behaviours
+                    .data(BlockStateId(v))
+                    .is(horizon_world::level::classes::Class::BigDripleaf)
+        });
+        let any_sensing = scratch.sensing_sections.any(&self.world.chunks, |v| {
+            (v as usize) < state_count && behaviours.senses_entities(BlockStateId(v))
+        });
+        if any_dripleaf {
         for p in self.player.iter().filter(|_| !self.spectator()) {
             standing_feet(
                 &mut scratch.standing,
@@ -147,6 +165,7 @@ impl Game<'_> {
                 standing_feet(&mut scratch.standing, [at.x, at.y, at.z], c.on_ground, 0.49);
             }
         }
+        }
         let first_contact_drop = self.next_entity + 1;
         self.with_level(|b, level, ticks| {
             // LilyPadBlock.entityInside: a boat inside a lily pad breaks it.
@@ -165,7 +184,10 @@ impl Game<'_> {
                 b.boat_inside(level, ticks, pos);
             }
             // The mobs and the other entities (items, orbs, projectiles...) too.
+            // With no entity-sensing block in any loaded palette nothing they
+            // touch can act, so the boxes are not walked at all.
             scratch.touched.clear();
+            if any_sensing {
             use entity::{Entity as _, for_each_entity};
             let mut touch = |bounds: Aabb| {
                 let (lo, hi) = (bounds.min_position(), bounds.max_position());
@@ -196,6 +218,7 @@ impl Game<'_> {
             for &bounds in &level.trigger_extras {
                 touch(bounds);
             }
+            }
             for pos in scratch.inside.drain(..) {
                 b.entity_inside(level, ticks, pos);
             }
@@ -208,8 +231,24 @@ impl Game<'_> {
             let key = |p: &BlockPos| (p.x, p.y, p.z);
             scratch.sensing.clear();
             scratch.rest.clear();
+            let bottom_y = level.world.bottom_y();
+            let top_section = level.world.layout().sections() as i32 - 1;
+            let state_count = b.table.state_count();
+            let mut memo = None;
             for pos in scratch.touched.drain(..) {
-                if b.senses_entities(level.world.block(pos.x, pos.y, pos.z)) {
+                // A section whose palette holds no sensing block holds none at
+                // `pos`: it is a rest block without reading the block. The
+                // memo asks once per chunk; the reads above changed nothing.
+                if block_may_hold(
+                    &mut scratch.sensing_sections,
+                    &level.world.chunks,
+                    bottom_y,
+                    top_section,
+                    &mut memo,
+                    pos,
+                    |v| (v as usize) < state_count && b.senses_entities(BlockStateId(v)),
+                ) && b.senses_entities(level.world.block(pos.x, pos.y, pos.z))
+                {
                     scratch.sensing.push(pos);
                 } else {
                     scratch.rest.push(pos);
@@ -243,8 +282,24 @@ impl Game<'_> {
                     break;
                 }
             }
+            let mut memo = None;
             for (pos, on_ground, feet_y) in scratch.standing.drain(..) {
-                b.entity_on_big_dripleaf(level, ticks, pos, on_ground, feet_y);
+                // As above: no big dripleaf in the section, no tilt to ask for.
+                if block_may_hold(
+                    &mut scratch.dripleaf_sections,
+                    &level.world.chunks,
+                    bottom_y,
+                    top_section,
+                    &mut memo,
+                    pos,
+                    |v| {
+                        (v as usize) < state_count
+                            && b.data(BlockStateId(v))
+                                .is(horizon_world::level::classes::Class::BigDripleaf)
+                    },
+                ) {
+                    b.entity_on_big_dripleaf(level, ticks, pos, on_ground, feet_y);
+                }
             }
         });
         self.process_level_events()?;
@@ -593,6 +648,40 @@ impl Game<'_> {
             }
         }
     }
+}
+
+/// Whether the section holding `pos` may hold a state `pred` matches, by its
+/// palette (unused entries included). `memo` keeps the last chunk's mask:
+/// the sweeps ask about neighbouring blocks of one entity after another, and
+/// nothing is written between the asks of one sweep, so a memoised chunk
+/// cannot have changed under it.
+#[allow(clippy::too_many_arguments)]
+fn block_may_hold(
+    cache: &mut horizon_client::portal_sections::PortalSections,
+    chunks: &horizon_client::chunk_map::ChunkMap,
+    bottom_y: i32,
+    top_section: i32,
+    memo: &mut Option<((i32, i32), horizon_client::section_mask::SectionMask)>,
+    pos: BlockPos,
+    mut pred: impl FnMut(u32) -> bool,
+) -> bool {
+    let section = (pos.y - bottom_y) >> 4;
+    if !(0..=top_section).contains(&section) {
+        return false;
+    }
+    let key = (pos.x >> 4, pos.z >> 4);
+    let mask = match *memo {
+        Some((held, mask)) if held == key => mask,
+        _ => {
+            let mask = chunks.get(&key).map_or(
+                horizon_client::section_mask::SectionMask::EMPTY,
+                |chunk| cache.get(key, chunk, &mut pred),
+            );
+            *memo = Some((key, mask));
+            mask
+        }
+    };
+    mask.contains(section as usize)
 }
 
 /// The blocks the feet layer of an entity centred at `at` and `w` wide is
