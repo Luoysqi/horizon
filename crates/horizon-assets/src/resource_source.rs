@@ -160,6 +160,7 @@ struct Root {
     source: ResourceSource,
     data: ResourceSource,
     data_changes: ResourceSource,
+    block_source: Option<ResourceSource>,
     runtime_block_sprites: Vec<String>,
     packs_override_leaves: bool,
 }
@@ -175,6 +176,7 @@ impl ResourceRoot {
             source,
             data,
             data_changes: ResourceSource::default(),
+            block_source: None,
             runtime_block_sprites: Vec::new(),
             packs_override_leaves: false,
         }))
@@ -187,6 +189,7 @@ impl ResourceRoot {
             source: self.0.source.clone(),
             data,
             data_changes,
+            block_source: self.0.block_source.clone(),
             runtime_block_sprites: self.0.runtime_block_sprites.clone(),
             packs_override_leaves: self.0.packs_override_leaves,
         }))
@@ -203,11 +206,24 @@ impl ResourceRoot {
     /// Add generated client textures as the highest asset layer, keeping the
     /// prepared tables and passive server data on their original sources.
     pub fn with_runtime_textures(
-        mut self,
+        self,
         textures: BTreeMap<String, Resource>,
         block_sprites: Vec<String>,
     ) -> Self {
-        if textures.is_empty() {
+        self.with_runtime_texture_changes(textures, &BTreeSet::new(), block_sprites)
+    }
+    /// Apply generated client texture additions and removals as the highest asset layer, keeping
+    /// the prepared tables and passive server data on their original sources.
+    pub fn with_runtime_texture_changes(
+        mut self,
+        textures: BTreeMap<String, Resource>,
+        removed: &BTreeSet<String>,
+        block_sprites: Vec<String>,
+    ) -> Self {
+        if textures.is_empty()
+            && removed.is_empty()
+            && block_sprites == self.0.runtime_block_sprites
+        {
             return self;
         }
         let root = Arc::make_mut(&mut self.0);
@@ -215,15 +231,32 @@ impl ResourceRoot {
         let mut files: BTreeMap<_, _> = source
             .list("")
             .into_iter()
+            .filter(|name| !removed.contains(name))
             .map(|name| (name.clone(), Resource::file(source.clone(), name)))
             .collect();
         // The generated layer sits over the same resolved files, whose own
         // underlay stays what a file they replace shadows.
         let underlay = source.underlay().unwrap_or(source).clone();
-        files.extend(textures);
+        files.extend(
+            textures
+                .into_iter()
+                .filter(|(name, _)| !removed.contains(name)),
+        );
         root.source = ResourceSource::layered(files, underlay);
         root.runtime_block_sprites = block_sprites;
         self
+    }
+    /// The block atlas may omit a texture that items still use, or vice versa.
+    pub fn with_block_source(mut self, source: ResourceSource) -> Self {
+        Arc::make_mut(&mut self.0).block_source = Some(source);
+        self
+    }
+    /// Resource view for block-model textures, including atlas-specific removals.
+    pub fn block_source(&self) -> &ResourceSource {
+        self.0
+            .block_source
+            .as_ref()
+            .unwrap_or_else(|| self.source())
     }
     /// Runtime block sprites to stitch even when no baked model names them.
     pub fn runtime_block_sprites(&self) -> &[String] {
@@ -656,8 +689,17 @@ impl ResourceSource {
         }
         Ok(bytes)
     }
+    fn forwards_to(&self, name: &str, base: &ResourceSource) -> bool {
+        self.same_generation(base)
+            || matches!(self.0.as_ref(), Storage::Index { files, .. }
+                if matches!(files.get(name), Some(Resource(ResourceStorage::File { source, name: inner }))
+                    if inner == name && source.forwards_to(name, base)))
+    }
     fn read_stack_into(&self, name: &str, max: u64, out: &mut Vec<Vec<u8>>) {
         match self.0.as_ref() {
+            Storage::Prefix { source, prefix } => {
+                source.read_stack_into(&format!("{prefix}{name}"), max, out);
+            }
             Storage::Index {
                 files,
                 shadowed,
@@ -670,7 +712,7 @@ impl ResourceSource {
                     matches!(
                         &winner.0,
                         ResourceStorage::File { source, name: inner }
-                            if source.same_generation(base) && inner == name
+                            if inner == name && source.forwards_to(name, base)
                     )
                 });
                 if is_underlay_passthrough && !shadowed.contains_key(name) {
@@ -1257,5 +1299,52 @@ mod tests {
         assert!(before.list("data/").is_empty());
         assert_eq!(after.list("data/"), ["data/demo/new.json"]);
         assert!(!fixture.0.join("assets").exists());
+    }
+
+    #[test]
+    fn read_stack_handles_prefix_nested_passthrough_and_multi_pack_layers() {
+        let base = ResourceSource::indexed(BTreeMap::from([(
+            "p/x.txt".to_owned(),
+            Resource::bytes(b"base".to_vec()),
+        )]));
+        // Pass-through through two nested runtime wrappers does not duplicate base bytes.
+        let wrap1 = ResourceSource::layered(
+            BTreeMap::from([(
+                "p/x.txt".to_owned(),
+                Resource::file(base.clone(), "p/x.txt".to_owned()),
+            )]),
+            base.clone(),
+        );
+        let wrap2 = ResourceSource::layered(
+            BTreeMap::from([
+                (
+                    "p/x.txt".to_owned(),
+                    Resource::file(wrap1.clone(), "p/x.txt".to_owned()),
+                ),
+                ("p/other.txt".to_owned(), Resource::bytes(b"other".to_vec())),
+            ]),
+            base.clone(),
+        );
+        assert_eq!(
+            read_resource_stack(&[&wrap2], "p/x.txt", 64),
+            vec![b"base".to_vec()]
+        );
+
+        // Multi-pack stack preserves every intermediate pack copy in priority order, including
+        // through `subdirectory("p")`.
+        let multi = ResourceSource::layered_stack(
+            BTreeMap::from([("p/x.txt".to_owned(), Resource::bytes(b"pack2".to_vec()))]),
+            BTreeMap::from([(
+                "p/x.txt".to_owned(),
+                vec![Resource::bytes(b"pack1".to_vec())],
+            )]),
+            base,
+        );
+        let expected = vec![b"base".to_vec(), b"pack1".to_vec(), b"pack2".to_vec()];
+        assert_eq!(read_resource_stack(&[&multi], "p/x.txt", 64), expected);
+        assert_eq!(
+            read_resource_stack(&[&multi.subdirectory("p").unwrap()], "x.txt", 64),
+            expected
+        );
     }
 }

@@ -650,7 +650,7 @@ impl Sprites {
     /// cache file in `root`.
     pub fn with_disk_cache(root: &ResourceRoot) -> Self {
         Self {
-            source: root.source().clone(),
+            source: root.block_source().clone(),
             disk: crate::sprite_cache::SpriteCache::open(root),
             ..Self::default()
         }
