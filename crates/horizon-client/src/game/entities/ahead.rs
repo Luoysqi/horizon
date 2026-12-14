@@ -16,6 +16,7 @@ use horizon_client::{
     world::World,
 };
 use horizon_core::geometry::{Aabb, Vec3, border::BorderGeometry};
+use horizon_core::position::BlockPos;
 use horizon_world::{block_collision::BlockCollisionRegistry, registry::BlockRegistry};
 
 /// From this many items their moves go to the helper threads.
@@ -107,6 +108,7 @@ impl ItemTables<'_> {
         no_physics: bool,
         step: ItemStep,
         splash: &mut impl FnMut(ItemSplash),
+        bubble_surfaces: &mut Vec<BlockPos>,
     ) -> bool {
         item.finish_move_block_effects(
             self.world,
@@ -116,7 +118,12 @@ impl ItemTables<'_> {
             step,
             self.context,
         );
-        item.push_by_bubble_column(self.world, self.registry, self.facts, self.collision);
+        // The surface columns this push passes are the ones the item tick
+        // reports after the move, at the same box: handed back instead of
+        // scanning the same blocks again there.
+        item.push_by_bubble_column_over(self.world, self.registry, self.facts, self.collision, |pos| {
+            bubble_surfaces.push(pos);
+        });
         let alive = item.tick_settle(self.world, self.facts, no_physics, step, self.context);
         // ItemEntity.tick refreshes immersion and splashes on water entry.
         let before = item.velocity;
@@ -135,8 +142,17 @@ pub(super) fn reach(item: &ItemEntity) -> Aabb {
 }
 
 /// An item's move as its turn makes it: without physics (inside a block), alive, discarded, its
-/// splashes, where it landed, and the original displacement of a physics move.
-pub(super) type Moved = (bool, bool, bool, Vec<ItemSplash>, Landed, Option<Vec3>);
+/// splashes, where it landed, the original displacement of a physics move, and the bubble
+/// column surfaces its settle passed.
+pub(super) type Moved = (
+    bool,
+    bool,
+    bool,
+    Vec<ItemSplash>,
+    Landed,
+    Option<Vec3>,
+    Vec<BlockPos>,
+);
 
 /// `Entity.checkFallDamage`'s landing: the fall, the item's position and box, and how many of the
 /// tick's splashes came before it (`Entity.baseTick`'s; the water entry after the move comes
@@ -178,9 +194,11 @@ fn move_alone(
             splashes,
             landed,
             step.original_movement(),
+            Vec::new(),
         );
     }
-    let alive = tables.settle_item(item, no_physics, step, &mut |s| splashes.push(s));
+    let mut bubble_surfaces = Vec::new();
+    let alive = tables.settle_item(item, no_physics, step, &mut |s| splashes.push(s), &mut bubble_surfaces);
     (
         no_physics,
         alive,
@@ -188,6 +206,7 @@ fn move_alone(
         splashes,
         landed,
         step.original_movement(),
+        bubble_surfaces,
     )
 }
 

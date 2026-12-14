@@ -907,65 +907,45 @@ impl ItemEntity {
     }
 }
 
-/// `LavaCauldronBlock.getEntityInsideCollisionShape`: the cauldron's solid
-/// shape plus its contents (12 pixels wide, from 4 through 15 pixels high).
-/// In particular, the rim and feet count too, but air above the contents does not.
-pub(crate) fn lava_cauldron_contacts(
-    world: &World,
-    registry: &horizon_world::registry::BlockRegistry,
-    bounds: Aabb,
-) -> usize {
+/// Whether `bounds` contacts the inside shape of the lava cauldron at
+/// `(x, y, z)`: `LavaCauldronBlock.getEntityInsideCollisionShape`, the
+/// cauldron's solid shape plus its contents (12 pixels wide, from 4 through
+/// 15 pixels high). In particular, the rim and feet count too, but air above
+/// the contents does not.
+pub(crate) fn lava_cauldron_contact(bounds: Aabb, x: i32, y: i32, z: i32) -> bool {
     use horizon_core::geometry::ShapeOp;
     static SHAPE: std::sync::OnceLock<VoxelShape> = std::sync::OnceLock::new();
-    let epsilon = f64::from(1e-5_f32);
-    let mut contacts = 0;
-    let candidates = bounds.deflate(Vec3::new(epsilon, epsilon, epsilon));
-    for x in candidates.min_position().x.floor_i32()..=candidates.max_position().x.floor_i32() {
-        for y in candidates.min_position().y.floor_i32()..=candidates.max_position().y.floor_i32() {
-            for z in
-                candidates.min_position().z.floor_i32()..=candidates.max_position().z.floor_i32()
-            {
-                if !registry
-                    .state(world.block(x, y, z))
-                    .is_some_and(|s| s.name == "minecraft:lava_cauldron")
-                {
-                    continue;
-                }
-                let shape = SHAPE.get_or_init(|| {
-                    let cuboid = |x0, y0, z0, x1, y1, z1| {
-                        VoxelShape::from_box(Aabb::new(
-                            Vec3::new(x0 / 16.0, y0 / 16.0, z0 / 16.0),
-                            Vec3::new(x1 / 16.0, y1 / 16.0, z1 / 16.0),
-                        ))
-                        .expect("valid cauldron box")
-                    };
-                    let mut solid = VoxelShape::block();
-                    // AbstractCauldronBlock.SHAPE: the openings under its feet
-                    // and its hollow centre are cut out of the unit block.
-                    for hole in [
-                        cuboid(0.0, 0.0, 4.0, 16.0, 3.0, 12.0),
-                        cuboid(4.0, 0.0, 0.0, 12.0, 3.0, 16.0),
-                        cuboid(2.0, 0.0, 2.0, 14.0, 3.0, 14.0),
-                        cuboid(2.0, 4.0, 2.0, 14.0, 16.0, 14.0),
-                    ] {
-                        solid = solid
-                            .join(&hole, ShapeOp::ONLY_FIRST)
-                            .expect("valid cauldron cutout");
-                    }
-                    solid
-                        .join(&cuboid(2.0, 4.0, 2.0, 14.0, 15.0, 14.0), ShapeOp::OR)
-                        .expect("valid filled cauldron")
-                });
-                let local = bounds.move_by(Vec3::new(-f64::from(x), -f64::from(y), -f64::from(z)));
-                // Only block enumeration uses the deflated box. The actual
-                // shape contact follows Entity.collidedWithShapeMovingFrom.
-                if local.collided_along_vector(Vec3::ZERO, shape.boxes()) {
-                    contacts += 1;
-                }
+    {
+        let shape = SHAPE.get_or_init(|| {
+            let cuboid = |x0, y0, z0, x1, y1, z1| {
+                VoxelShape::from_box(Aabb::new(
+                    Vec3::new(x0 / 16.0, y0 / 16.0, z0 / 16.0),
+                    Vec3::new(x1 / 16.0, y1 / 16.0, z1 / 16.0),
+                ))
+                .expect("valid cauldron box")
+            };
+            let mut solid = VoxelShape::block();
+            // AbstractCauldronBlock.SHAPE: the openings under its feet
+            // and its hollow centre are cut out of the unit block.
+            for hole in [
+                cuboid(0.0, 0.0, 4.0, 16.0, 3.0, 12.0),
+                cuboid(4.0, 0.0, 0.0, 12.0, 3.0, 16.0),
+                cuboid(2.0, 0.0, 2.0, 14.0, 3.0, 14.0),
+                cuboid(2.0, 4.0, 2.0, 14.0, 16.0, 14.0),
+            ] {
+                solid = solid
+                    .join(&hole, ShapeOp::ONLY_FIRST)
+                    .expect("valid cauldron cutout");
             }
-        }
+            solid
+                .join(&cuboid(2.0, 4.0, 2.0, 14.0, 15.0, 14.0), ShapeOp::OR)
+                .expect("valid filled cauldron")
+        });
+        let local = bounds.move_by(Vec3::new(-f64::from(x), -f64::from(y), -f64::from(z)));
+        // Only block enumeration uses the deflated box. The actual
+        // shape contact follows Entity.collidedWithShapeMovingFrom.
+        local.collided_along_vector(Vec3::ZERO, shape.boxes())
     }
-    contacts
 }
 /// `ExperienceOrbRenderer.submit`'s billboard before its 0.3 scale, in the
 /// order of its four `vertex` calls (bottom left, bottom right, top right, top
