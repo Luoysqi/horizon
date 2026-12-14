@@ -117,26 +117,45 @@ fn edition_rect(w: f32) -> [f32; 4] {
     [(w / 2.0).floor() - 64.0, 30.0 + 44.0 - 7.0, 128.0, 14.0]
 }
 
-fn draw_minecraft_logo(atlas: &HudAtlas, batch: &mut HudBatch, w: f32) {
-    batch.texture_blit(
+fn draw_minecraft_logo(atlas: &HudAtlas, batch: &mut HudBatch, w: f32, tint: u32) {
+    batch.texture_blit_tinted(
         atlas,
         "gui/title/minecraft",
         [(w / 2.0).floor() - 128.0, 30.0, 256.0, 44.0],
         [0.0; 2],
         [256.0, 64.0],
+        tint,
     );
 }
 
-fn draw_static_edition(atlas: &HudAtlas, batch: &mut HudBatch, rect: [f32; 4]) {
+fn draw_static_edition(atlas: &HudAtlas, batch: &mut HudBatch, rect: [f32; 4], tint: u32) {
     // The edition banner is generated in the atlas for Horizon's branding.
-    batch.sprite_region(atlas, crate::title_edition::SPRITE, rect, 128.0, 16.0);
+    batch.sprite_region_tinted(atlas, crate::title_edition::SPRITE, rect, 128.0, 16.0, tint);
 }
 
 /// `LogoRenderer.extractRenderState`: the logo's top 44 of 64 rows, then the
-/// edition banner's top 14 of 16 rows overlapping its bottom by 7.
-fn draw_logo(atlas: &HudAtlas, batch: &mut HudBatch, w: f32) {
-    draw_minecraft_logo(atlas, batch, w);
-    draw_static_edition(atlas, batch, edition_rect(w));
+/// edition banner's top 14 of 16 rows overlapping its bottom by 7, both
+/// tinted `ARGB.white(alpha)`.
+fn draw_logo(atlas: &HudAtlas, batch: &mut HudBatch, w: f32, tint: u32) {
+    draw_minecraft_logo(atlas, batch, w, tint);
+    draw_static_edition(atlas, batch, edition_rect(w), tint);
+}
+
+/// `ARGB.white(float)`: the alpha byte is `floor(alpha * 255)`, white RGB.
+fn argb_white(alpha: f32) -> u32 {
+    (((alpha * 255.0).floor() as u32) << 24) | 0x00FF_FFFF
+}
+
+/// Multiplies the alpha of every vertex drawn since `from` by `alpha`
+/// (`Screen.fadeWidgets`' per-widget alpha, applied to the drawn quads).
+fn fade_vertices_since(batch: &mut HudBatch, from: usize, alpha: f32) {
+    if alpha >= 1.0 {
+        return;
+    }
+    for vertex in &mut batch.vertices[from..] {
+        let a = (f32::from((vertex.color >> 24) as u8) * alpha).round() as u32;
+        vertex.color = vertex.color & 0x00FF_FFFF | a << 24;
+    }
 }
 
 #[derive(Default)]
@@ -482,6 +501,15 @@ pub struct Title {
     /// Game supplies this when screen hooks are available, even with no mod data.
     preset_data: Option<std::sync::Arc<crate::datapack::DataPack>>,
     pub started: std::time::Instant,
+    /// `TitleScreen.fading`: the cold-start fade-in is still running. Only
+    /// the initial screens set it (`Gui.lambda$buildInitialScreens$0` builds
+    /// `TitleScreen(true, …)`); every later `new TitleScreen()` is unfaded.
+    fading: Cell<bool>,
+    /// `TitleScreen.fadeInStart`, set on the main title's first draw.
+    fade_in_start: Cell<Option<std::time::Instant>>,
+    /// `LogoRenderer.keepLogoThroughFade`: the logo stays opaque through the
+    /// fade (true when `Gui.addInitialScreens` queued the onboarding screen).
+    keep_logo_through_fade: bool,
     search: String,
     search_focused: bool,
     /// The focused text field's cursor, selection and scroll.
@@ -939,6 +967,12 @@ impl Title {
         } else {
             self.requested = None;
             self.mode = mode;
+            if !matches!(self.mode, Mode::Main | Mode::Onboarding(_)) {
+                // Leaving the title (the onboarding prefix still precedes it)
+                // discards this TitleScreen: vanilla returns with a fresh,
+                // unfaded `new TitleScreen()`.
+                self.fading.set(false);
+            }
         }
     }
     /// The screen `set_mode` left for the game to announce and apply.
@@ -968,6 +1002,48 @@ impl Title {
         }
         self.rule_registry = registry;
     }
+    /// `new TitleScreen(true, new LogoRenderer(keep))` in
+    /// `Gui.lambda$buildInitialScreens$0`: the cold-start title fades in.
+    /// `keep_logo_through_fade` is `Gui.addInitialScreens`' return — true
+    /// when it queued the onboarding screen (which precedes this title).
+    /// Every later title is a plain `new TitleScreen()` and never calls this.
+    pub fn start_title_fade(&mut self, keep_logo_through_fade: bool) {
+        self.fading.set(true);
+        self.fade_in_start.set(None);
+        self.keep_logo_through_fade = keep_logo_through_fade;
+    }
+
+    /// `TitleScreen.extractRenderState`'s fade at `now`: 1 once unfaded or
+    /// done, else `Mth.clampedMap(progress, 0.5, 1, 0, 1)` over 2000 ms from
+    /// the first main-title draw. Past 100% the fade switches itself off.
+    fn title_fade(&self, now: std::time::Instant) -> f32 {
+        if self.fade_in_start.get().is_none() && self.fading.get() {
+            self.fade_in_start.set(Some(now));
+        }
+        let mut fade = 1.0;
+        if self.fading.get()
+            && let Some(start) = self.fade_in_start.get()
+        {
+            let progress = now.saturating_duration_since(start).as_secs_f32() / 2.0;
+            if progress > 1.0 {
+                self.fading.set(false);
+            } else {
+                fade = onboarding::Onboarding::widget_alpha(progress.clamp(0.0, 1.0));
+            }
+        }
+        fade
+    }
+
+    /// The logo's tint for `fade`: opaque when the logo is kept through the
+    /// fade, else `ARGB.white(fade)` (`LogoRenderer.extractRenderState`).
+    fn logo_tint(&self, fade: f32) -> u32 {
+        argb_white(if self.keep_logo_through_fade {
+            1.0
+        } else {
+            fade
+        })
+    }
+
     /// Names the player for the `<NAME> IS YOU` splash; `name` is only asked for when that splash was rolled.
     pub fn with_user(mut self, name: impl FnOnce() -> String) -> Self {
         if self.splash_you {
@@ -1022,6 +1098,9 @@ impl Title {
             additional_data_packs: std::sync::Arc::from([]),
             preset_data: None,
             started: now,
+            fading: Cell::new(false),
+            fade_in_start: Cell::new(None),
+            keep_logo_through_fade: false,
             search: String::new(),
             search_focused: false,
             caret: RefCell::default(),
@@ -1079,8 +1158,9 @@ impl Title {
         w: f32,
         h: f32,
         cursor: (f32, f32),
+        tint: u32,
     ) {
-        draw_minecraft_logo(atlas, batch, w);
+        draw_minecraft_logo(atlas, batch, w, tint);
         let rect = edition_rect(w);
         let Some((palette, live_rect)) = atlas.edition_palette.zip(
             atlas
@@ -1088,7 +1168,7 @@ impl Title {
                 .get(crate::title_edition::LIVE_SPRITE)
                 .copied(),
         ) else {
-            draw_static_edition(atlas, batch, rect);
+            draw_static_edition(atlas, batch, rect, tint);
             return;
         };
         let mut state = self.edition_3d.borrow_mut();
@@ -1122,7 +1202,7 @@ impl Title {
             state.pitch_deg = 0.0;
         }
         if state.yaw_deg.abs() < 0.002 && state.pitch_deg.abs() < 0.002 {
-            draw_static_edition(atlas, batch, rect);
+            draw_static_edition(atlas, batch, rect, tint);
             return;
         }
         let epoch = crate::title_edition::live_upload_epoch();
@@ -1161,7 +1241,7 @@ impl Title {
             rect[1] - pad_gui,
             crate::title_edition::LIVE_WIDTH as f32 / 4.0,
             crate::title_edition::LIVE_HEIGHT as f32 / 4.0,
-            u32::MAX,
+            tint,
         );
     }
 
@@ -4803,6 +4883,133 @@ mod classic_tests {
                     .any(|v| v.color == rgba(255, 255, 0, 255))
             );
         }
+    }
+
+    #[test]
+    fn title_fade_runs_two_seconds_from_the_first_main_draw() {
+        let mut title = Title::new(
+            PathBuf::new(),
+            Path::new("/nonexistent/horizon-test-resources"),
+            "",
+        );
+        let t0 = std::time::Instant::now();
+        let at = |s: f32| t0 + std::time::Duration::from_secs_f32(s);
+        // A plain `new TitleScreen()` never fades.
+        assert_eq!(title.title_fade(t0), 1.0);
+        assert_eq!(title.logo_tint(1.0), u32::MAX);
+
+        title.start_title_fade(false);
+        assert_eq!(title.title_fade(t0), 0.0);
+        assert_eq!(title.logo_tint(title.title_fade(at(0.5))), 0x00FF_FFFF);
+        assert_eq!(title.title_fade(at(1.0)), 0.0);
+        assert!((title.title_fade(at(1.5)) - 0.5).abs() < 1e-3);
+        assert_eq!(title.logo_tint(title.title_fade(at(1.5))), 0x7FFF_FFFF);
+        assert_eq!(title.title_fade(at(2.0)), 1.0);
+        assert_eq!(title.title_fade(at(3.0)), 1.0);
+        assert!(!title.fading.get());
+
+        // Kept through the fade (onboarding queued): the logo is opaque
+        // while the widgets still fade.
+        title.start_title_fade(true);
+        assert_eq!(title.title_fade(at(3.0)), 0.0);
+        assert_eq!(title.logo_tint(title.title_fade(at(3.5))), u32::MAX);
+        assert!((title.title_fade(at(4.5)) - 0.5).abs() < 1e-3);
+
+        // Leaving the title discards it: the return is unfaded.
+        title.set_mode(Mode::Select {
+            worlds: Vec::new(),
+            selected: None,
+        });
+        assert!(!title.fading.get());
+        assert_eq!(title.title_fade(at(5.0)), 1.0);
+    }
+
+    #[test]
+    fn initial_title_logo_and_widgets_fade_in_from_transparent() {
+        let root = Path::new("/nonexistent/horizon-test-resources");
+        let mut atlas = HudAtlas::build(
+            &horizon_assets::resource_source::ResourceSource::directory(root.to_path_buf()),
+        )
+        .unwrap();
+        let r = crate::hud::Rect {
+            u0: 0.0,
+            v0: 0.0,
+            u1: 1.0,
+            v1: 1.0,
+            w: 1024,
+            h: 256,
+        };
+        atlas.sprites.insert("gui/title/minecraft".into(), r);
+        atlas.sprites.insert(
+            "gui/title/edition".into(),
+            crate::hud::Rect { w: 128, h: 16, ..r },
+        );
+        let mut title = Title::new(PathBuf::new(), root, "");
+        title.splash = Some("Fade splash!".into());
+        title.start_title_fade(false);
+        // First draw: logo and edition transparent, splash faded out.
+        let mut fresh = HudBatch::scratch([854, 480]);
+        title.draw(&atlas, &mut fresh, (0.0, 0.0), false, &mut |_, _| {});
+        assert_eq!(fresh.vertices[0].color, 0x00FF_FFFF);
+        assert!(fresh.vertices[6..12].iter().all(|v| v.color == 0x00FF_FFFF));
+        assert!(
+            fresh
+                .vertices
+                .iter()
+                .any(|v| v.color == rgba(255, 255, 0, 0))
+        );
+
+        // Halfway (1.5 s of 2 s): the logo is half-transparent white and the
+        // splash (a widget) is at half alpha.
+        title.fade_in_start.set(Some(
+            std::time::Instant::now() - std::time::Duration::from_millis(1500),
+        ));
+        let mut halfway = HudBatch::scratch([854, 480]);
+        title.draw(&atlas, &mut halfway, (0.0, 0.0), false, &mut |_, _| {});
+        assert_eq!(halfway.vertices[0].color, 0x7FFF_FFFF);
+        let splash_rgb = rgba(255, 255, 0, 255) & 0x00FF_FFFF;
+        let splash_alpha = halfway
+            .vertices
+            .iter()
+            .filter(|v| v.color & 0x00FF_FFFF == splash_rgb)
+            .map(|v| v.color >> 24)
+            .next()
+            .unwrap();
+        assert!((120..=135).contains(&splash_alpha), "{splash_alpha}");
+
+        // Done (past 2 s): logo opaque again, splash at full alpha.
+        title.fade_in_start.set(Some(
+            std::time::Instant::now() - std::time::Duration::from_secs(3),
+        ));
+        let mut done = HudBatch::scratch([854, 480]);
+        title.draw(&atlas, &mut done, (0.0, 0.0), false, &mut |_, _| {});
+        assert_eq!(done.vertices[0].color, u32::MAX);
+        assert!(
+            done.vertices
+                .iter()
+                .any(|v| v.color == rgba(255, 255, 0, 255))
+        );
+
+        // Kept through the fade (onboarding queued): the logo is opaque on
+        // the first draw while the splash still fades in.
+        let mut kept = Title::new(PathBuf::new(), root, "");
+        kept.splash = Some("Fade splash!".into());
+        kept.start_title_fade(true);
+        let mut kept_batch = HudBatch::scratch([854, 480]);
+        kept.draw(&atlas, &mut kept_batch, (0.0, 0.0), false, &mut |_, _| {});
+        assert_eq!(kept_batch.vertices[0].color, u32::MAX);
+        assert!(
+            kept_batch
+                .vertices
+                .iter()
+                .any(|v| v.color == rgba(255, 255, 0, 0))
+        );
+
+        // A later title (no initial fade) draws the logo opaque at once.
+        let plain = Title::new(PathBuf::new(), root, "");
+        let mut plain_batch = HudBatch::scratch([854, 480]);
+        plain.draw(&atlas, &mut plain_batch, (0.0, 0.0), false, &mut |_, _| {});
+        assert_eq!(plain_batch.vertices[0].color, u32::MAX);
     }
 
     #[test]
