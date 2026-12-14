@@ -1705,9 +1705,9 @@ fn an_aborted_respawn_leaves_the_surviving_portal_crystals_beams_on() {
 }
 
 /// `DragonDeathPhase.doClientTick` on the integrated (single-player) dragon:
-/// `++time` first, so an explosion puff at dying times 10 and 20 through
-/// the flight (none on the first tick), while the health-1 server tick
-/// keeps it flying.
+/// `time++ % 10` (old time tested), so an explosion puff on the first dying
+/// tick and every ten after (old times 0, 10, 20), while the health-1 server
+/// tick keeps it flying.
 #[test]
 #[ignore = "daily"]
 fn a_dying_integrated_dragon_puffs_every_ten_ticks() {
@@ -1730,30 +1730,36 @@ fn a_dying_integrated_dragon_puffs_every_ten_ticks() {
                 .count()
         };
         game.particles.created_requests = Some(Vec::new());
+        game.tick_dragon();
+        assert_eq!(puffs(game), 1, "the first tick puffs (old time 0)");
+        game.particles.created_requests = Some(Vec::new());
         for _ in 0..9 {
             game.tick_dragon();
         }
-        assert_eq!(puffs(game), 0, "no puff before dying time 10");
+        assert_eq!(puffs(game), 0, "no puff on old times 1..=9");
         game.particles.created_requests = Some(Vec::new());
         game.tick_dragon();
-        assert_eq!(puffs(game), 1, "the tenth tick puffs");
+        assert_eq!(puffs(game), 1, "the eleventh tick puffs (old time 10)");
         game.particles.created_requests = Some(Vec::new());
-        for _ in 0..10 {
+        for _ in 0..9 {
             game.tick_dragon();
         }
-        assert_eq!(puffs(game), 1, "puffs again at dying time 20");
+        assert_eq!(puffs(game), 0, "no puff on old times 11..=19");
         game.particles.created_requests = Some(Vec::new());
         game.tick_dragon();
-        assert_eq!(puffs(game), 0, "the twenty-first tick does not puff");
+        assert_eq!(puffs(game), 1, "puffs again at old time 20");
+        game.particles.created_requests = Some(Vec::new());
+        game.tick_dragon();
+        assert_eq!(puffs(game), 0, "the twenty-second tick does not puff");
         let d = game.dragon.as_ref().expect("dragon");
         assert_eq!(d.health, 1.0, "still in the dying flight");
-        assert!(matches!(d.phase, Phase::Dying { time: 21, .. }));
+        assert!(matches!(d.phase, Phase::Dying { time: 22, .. }));
     });
 }
 
 /// `DragonDeathPhase.doClientTick` on a remote (multiplayer) dragon: the
-/// same `++time` cadence as the integrated dragon — a puff at dying times
-/// 10 and 20, none on the first tick.
+/// same `time++ % 10` cadence as the integrated dragon — a puff on the
+/// first dying tick and every ten after (old times 0, 10, 20).
 #[test]
 #[ignore = "daily"]
 fn a_dying_remote_dragon_puffs_every_ten_ticks() {
@@ -1776,25 +1782,45 @@ fn a_dying_remote_dragon_puffs_every_ten_ticks() {
                 .count()
         };
         game.particles.created_requests = Some(Vec::new());
-        for _ in 0..9 {
-            game.tick_remote_dragon(None);
-        }
-        assert_eq!(puffs(game), 0, "no puff before dying time 10");
-        game.particles.created_requests = Some(Vec::new());
         game.tick_remote_dragon(None);
-        assert_eq!(puffs(game), 1, "the tenth tick puffs");
+        assert_eq!(puffs(game), 1, "the first tick puffs (old time 0)");
         game.particles.created_requests = Some(Vec::new());
         for _ in 0..9 {
             game.tick_remote_dragon(None);
         }
-        assert_eq!(puffs(game), 0, "no puff before dying time 20");
+        assert_eq!(puffs(game), 0, "no puff on old times 1..=9");
         game.particles.created_requests = Some(Vec::new());
         game.tick_remote_dragon(None);
-        assert_eq!(puffs(game), 1, "puffs again at dying time 20");
+        assert_eq!(puffs(game), 1, "the eleventh tick puffs (old time 10)");
+        game.particles.created_requests = Some(Vec::new());
+        for _ in 0..9 {
+            game.tick_remote_dragon(None);
+        }
+        assert_eq!(puffs(game), 0, "no puff on old times 11..=19");
         game.particles.created_requests = Some(Vec::new());
         game.tick_remote_dragon(None);
-        assert_eq!(puffs(game), 0, "the twenty-first tick does not puff");
+        assert_eq!(puffs(game), 1, "puffs again at old time 20");
+        game.particles.created_requests = Some(Vec::new());
+        game.tick_remote_dragon(None);
+        assert_eq!(puffs(game), 0, "the twenty-second tick does not puff");
         let d = game.dragon.as_ref().expect("dragon");
-        assert!(matches!(d.phase, Phase::Dying { time: 21, .. }));
+        assert!(matches!(d.phase, Phase::Dying { time: 22, .. }));
     });
+}
+
+/// `EntityHitboxDebugRenderer.showHitboxes` draws each `EnderDragonPart` at
+/// `getPosition(partialTick)`, the lerp from where the part stood last tick
+/// to where it stands now: a quarter of the way from (10, 64, -4) to
+/// (14, 66, -2) puts the 5-by-3 body around (11, 64.5, -3.5), not at its
+/// tick position.
+#[test]
+fn a_dragon_parts_debug_box_follows_the_partial_tick() {
+    let mut d = Dragon::new(Vec3::new(0.0, 64.0, 0.0), 0.0, 0);
+    d.parts[2].1 = Vec3::new(10.0, 64.0, -4.0);
+    d.parts[2].0 = Vec3::new(14.0, 66.0, -2.0);
+    let body = d.part_boxes_at(0.25)[2];
+    assert_eq!(
+        (body.min_position(), body.max_position()),
+        (Vec3::new(8.5, 64.5, -6.0), Vec3::new(13.5, 67.5, -1.0))
+    );
 }
