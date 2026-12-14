@@ -1407,15 +1407,25 @@ impl Hub {
             e.sender.send(body.to_vec());
         }
     }
-    /// The names of the players in other hubs that a player of `permission` may see, for command completion: the
-    /// server's players are all of them, not only those this hub holds.
-    pub fn roster_player_names(&self, permission: u8) -> Vec<String> {
+    /// The names of the players in other hubs that `viewer` may see, for command completion: the server's players
+    /// are all of them, not only those this hub holds.
+    pub fn roster_player_names(&self, viewer: &Guest) -> Vec<String> {
         self.lan
             .shared
             .roster_others(|c| self.guest(c).is_some())
             .into_iter()
-            .filter(|e| self.sees(permission, e.uuid))
+            .filter(|e| self.sees_from(viewer, e.uuid))
             .filter_map(|e| e.info.name)
+            .collect()
+    }
+    /// The players in other hubs: the receivers of a line that this hub's players said, which `chat_recipient`
+    /// is asked about as it is for this hub's own.
+    pub fn roster_other_uuids(&self) -> Vec<u128> {
+        self.lan
+            .shared
+            .roster_others(|c| self.guest(c).is_some())
+            .into_iter()
+            .map(|e| e.uuid)
             .collect()
     }
     /// The roster entries of the players in other hubs, as list entries for a newcomer (those it may see).

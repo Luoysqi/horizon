@@ -378,7 +378,9 @@ impl Game<'_> {
         };
         players.extend(host.hub.online_players().map(|g| g.name.clone()));
         // The players in the server's other regions are online too.
-        players.extend(host.hub.roster_player_names(permission));
+        if let Some(viewer) = host.hub.guest(conn) {
+            players.extend(host.hub.roster_player_names(viewer));
+        }
         let (ops, banned_players, banned_ips, whitelisted) = match &self.server_lists {
             Some(lists) => {
                 let l = lists.lock().unwrap();
