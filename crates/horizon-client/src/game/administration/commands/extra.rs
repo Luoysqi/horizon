@@ -18,7 +18,11 @@ use horizon_protocol::packets::{
     Empty,
     play::{self, Clientbound as C, DialogHolder},
 };
-use std::{collections::HashMap, time::Instant};
+use std::{
+    collections::HashMap,
+    io::Write,
+    time::{Duration, Instant},
+};
 
 /// A `/fetchprofile` lookup in flight: what it resolves, the message ids it
 /// answers with (`commands.fetchprofile.<kind>.success|failure`), the
@@ -28,6 +32,14 @@ pub(in crate::game) struct ProfileFetch {
     kind: &'static str,
     argument: Text,
     source: Option<super::execute::Source>,
+}
+
+/// A running `/perf` recording (`ActiveMetricsRecorder`): it ends by
+/// itself ten seconds after it began, or at `/perf stop`.
+pub(in crate::game) struct PerfRecording {
+    started: Instant,
+    ticks: u64,
+    source: super::execute::Source,
 }
 
 /// `ResolvableProfile.CODEC` of a resolved profile as NBT (`id` as an int
@@ -126,6 +138,13 @@ pub(in crate::game) struct CommandExtras {
     pub profile_fetches: Vec<ProfileFetch>,
     /// The `/jfr start` recording: when it started and the tick count then.
     pub jfr: Option<(Instant, u64, String)>,
+    /// `/perf start` (`MinecraftServer.willStartRecordingMetrics`): the
+    /// recording starts with the next tick, from the source that asked.
+    pub perf_delay: Option<super::execute::Source>,
+    /// The running `/perf` recording: when it started (the tick it began
+    /// on), the tick count then, and the source its stopped and report
+    /// lines go to (`PerfCommand`'s captured consumers).
+    pub perf: Option<PerfRecording>,
     /// Waypoint icons changed by `/waypoint modify`.
     pub waypoint_icons: HashMap<Target, Icon>,
     /// `/datapack disable vanilla` took the built-in pack out of the selection.
@@ -247,6 +266,25 @@ impl Game<'_> {
         if self.cmds.profiler_delay {
             self.cmds.profiler_delay = false;
             self.cmds.profiler = Some((Instant::now(), self.ticks));
+        }
+        // `MinecraftServer.createProfiler`: a `/perf start` begins with
+        // this tick (`willStartRecordingMetrics`).
+        if let Some(source) = self.cmds.perf_delay.take() {
+            self.cmds.perf = Some(PerfRecording {
+                started: Instant::now(),
+                ticks: self.ticks,
+                source,
+            });
+        }
+        // `ActiveMetricsRecorder`: ten seconds (`PROFILING_MAX_DURATION_SECONDS`)
+        // after it began, the recording ends itself at the tick's end.
+        if self
+            .cmds
+            .perf
+            .as_ref()
+            .is_some_and(|rec| rec.started.elapsed() >= Duration::from_secs(10))
+        {
+            self.finish_perf_recording();
         }
         self.tick_profile_fetches();
         self.tick_camera();
@@ -1109,6 +1147,120 @@ impl Game<'_> {
         horizon_gameplay::commands::profiler::jfr(self, ctx)
     }
 
+    /// `/perf start|stop` (PerfCommand, dedicated servers). Both return 0.
+    /// `startProfilingDedicatedServer` asks only whether a recording is
+    /// active (`isRecordingMetrics`): one still waiting for its first tick
+    /// has not begun, so starting again merely replaces its consumers, and
+    /// `stopProfilingDedicatedServer` before that tick fails notRunning
+    /// while the pending start stands. The recording itself runs on the
+    /// tick profiler's timing (Horizon has no metric samplers); stopping
+    /// it — or its ten seconds running out — reports the run and saves
+    /// the `debug/profiling` zip to the source that started it.
+    pub(super) fn cmd_perf(&mut self, id: &str) -> R<i32> {
+        if id == "perf.start" {
+            if self.cmds.perf.is_some() {
+                return Err(err("commands.perf.alreadyRunning", &[]));
+            }
+            self.cmds.perf_delay = Some(
+                self.command_source
+                    .unwrap_or_else(|| self.player_source()),
+            );
+            self.feedback(Text::translate("commands.perf.started", &[]));
+            return Ok(0);
+        }
+        if self.cmds.perf.is_none() {
+            return Err(err("commands.perf.notRunning", &[]));
+        }
+        self.finish_perf_recording();
+        Ok(0)
+    }
+
+    /// `PerfCommand.whenStopped` then `saveResults`, sent to the source
+    /// that started the recording: the stopped line first, then the
+    /// report line — or `commands.perf.reportFailed` at that source when
+    /// the zip cannot be made, which ends nothing else.
+    fn finish_perf_recording(&mut self) {
+        let Some(rec) = self.cmds.perf.take() else {
+            return;
+        };
+        let seconds = rec.started.elapsed().as_nanos() as f64 / 1.0e9;
+        let ticks = self.ticks.saturating_sub(rec.ticks) as f64;
+        let outer = self.command_source.replace(rec.source);
+        self.feedback(Text::translate(
+            "commands.perf.stopped",
+            &[
+                Text::literal(horizon_core::java_number::format_fixed(seconds, 2)),
+                num(ticks as i64),
+                Text::literal(horizon_core::java_number::format_fixed(
+                    ticks / seconds,
+                    2,
+                )),
+            ],
+        ));
+        match self.save_perf_report(seconds, ticks) {
+            Ok(name) => self.feedback(Text::translate(
+                "commands.perf.reportSaved",
+                &[Text::literal(name)],
+            )),
+            Err(()) => {
+                self.command_failure(Text::translate("commands.perf.reportFailed", &[]))
+            }
+        }
+        self.command_source = outer;
+    }
+
+    /// `PerfCommand.saveResults`: `debug/profiling/<date>-<level>-<version>.zip`
+    /// (`FileUtil.findAvailableName` picks the next free `-N`), holding
+    /// `system.txt` and the run's timing, and the file's name back.
+    /// Horizon records no metric samplers, so the timing stands in for
+    /// the recorder's file, as `/jfr`'s dump stands in for a JFR file.
+    fn save_perf_report(&self, seconds: f64, ticks: f64) -> Result<String, ()> {
+        use horizon_core::version::VERSION_ID;
+
+        let dir = std::env::current_dir()
+            .map_err(|_| ())?
+            .join("debug")
+            .join("profiling");
+        std::fs::create_dir_all(&dir).map_err(|_| ())?;
+        let level: String = self
+            .level
+            .name
+            .chars()
+            .map(|c| if matches!(c, '/' | '\\' | ':') { '_' } else { c })
+            .collect();
+        let base = format!(
+            "{}-{level}-{VERSION_ID}",
+            filename_date_time()
+        );
+        let mut name = format!("{base}.zip");
+        let mut n = 0;
+        while dir.join(&name).exists() {
+            n += 1;
+            name = format!("{base}-{n}.zip");
+        }
+        let mut system = String::new();
+        for line in self.version_lines() {
+            system.push_str(&line.plain());
+            system.push('\n');
+        }
+        let timing = serde_json::json!({
+            "environment": "server",
+            "seconds": seconds,
+            "ticks": ticks as u64,
+        })
+        .to_string();
+        let mut zip = zip::ZipWriter::new(
+            std::fs::File::create(dir.join(&name)).map_err(|_| ())?,
+        );
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("system.txt", options).map_err(|_| ())?;
+        zip.write_all(system.as_bytes()).map_err(|_| ())?;
+        zip.start_file("metrics.json", options).map_err(|_| ())?;
+        zip.write_all(timing.as_bytes()).map_err(|_| ())?;
+        zip.finish().map_err(|_| ())?;
+        Ok(name)
+    }
+
     /// `VersionCommand.dumpVersion`'s lines: Horizon reports the version it
     /// implements.
     pub(in crate::game) fn version_lines(&self) -> Vec<Text> {
@@ -1337,6 +1489,10 @@ mod waypoint_icon_save_tests {
 #[cfg(test)]
 #[path = "spectate_tests.rs"]
 mod spectate_tests;
+
+#[cfg(test)]
+#[path = "perf_command_tests.rs"]
+mod perf_command_tests;
 
 #[cfg(test)]
 mod kick_selector_tests;
