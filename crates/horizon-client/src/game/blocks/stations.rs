@@ -2712,7 +2712,7 @@ mod tests {
         });
     }
 
-<    /// `AnvilScreen.slotChanged` calls `setFocused(name)`: when the input
+    /// `AnvilScreen.slotChanged` calls `setFocused(name)`: when the input
     /// slot changes, the rename box takes the focus and the recipe book's
     /// search box loses it, so typed keys go to the rename box.
     #[test]
