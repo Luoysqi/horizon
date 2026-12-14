@@ -2990,7 +2990,12 @@ mod tests {
         // A named lookup matches the hidden entry by name and address
         // too: a hidden entry with only the address matching is not the
         // joined row, so its icon stays.
-        save_server_icon(&saves, "direct.example", Some("Not Minecraft Server"), Some(&icon));
+        save_server_icon(
+            &saves,
+            "direct.example",
+            Some("Not Minecraft Server"),
+            Some(&icon),
+        );
         let (_, hidden) = servers::load_all(&file);
         assert_eq!(hidden[0].icon.as_deref(), Some("hidden"));
 
