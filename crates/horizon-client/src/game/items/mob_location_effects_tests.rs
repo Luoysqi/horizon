@@ -94,7 +94,8 @@ fn soul_speed_boots_speed_a_zombie_on_soul_sand_until_they_come_off() {
 #[test]
 #[ignore = "daily"]
 fn broken_frost_walker_boots_newly_worn_freeze_nothing() {
-    let mut game = game_over("water", "\"minecraft:frost_walker\":2");
+    let mut resources = None;
+    let mut game = game_over("water", "\"minecraft:frost_walker\":2", &mut resources);
     let mut player = PlayerMotion::new(game.motion, Vec3::new(8.5, 100.0, 8.5)).unwrap();
     player.ground.on_ground = true;
     game.player = Some(player);

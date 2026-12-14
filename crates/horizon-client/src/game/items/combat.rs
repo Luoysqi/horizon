@@ -1154,13 +1154,16 @@ fn entity_class_name(class_id: &str) -> String {
 
 pub(in crate::game) fn named_death_line(m: &Mob, level_name: &str, message: &str) -> String {
     let class = entity_class_name(m.kind.class_id());
+    // `Entity.toString` formats the coordinates with Java's `%.2f` (half-up
+    // on the shortest decimal, `Infinity` for infinity), which Rust's
+    // `{:.2}` does not reproduce.
+    let x = horizon_core::java_number::format_fixed2(m.position.x);
+    let y = horizon_core::java_number::format_fixed2(m.position.y);
+    let z = horizon_core::java_number::format_fixed2(m.position.z);
     format!(
-        "Named entity {class}['{}'/{}, l='ServerLevel[{level_name}]', x={:.2}, y={:.2}, z={:.2}] died: {message}",
+        "Named entity {class}['{}'/{}, l='ServerLevel[{level_name}]', x={x}, y={y}, z={z}] died: {message}",
         mob_name(m).plain(),
         m.id,
-        m.position.x,
-        m.position.y,
-        m.position.z,
     )
 }
 

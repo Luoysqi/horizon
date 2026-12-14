@@ -1437,21 +1437,13 @@ impl Game<'_> {
     /// `ItemStack.isBroken`: damageable and worn to its last point, which
     /// `collectEquipmentChanges` runs no location effects for.
     pub(in crate::game) fn stack_broken(&self, stack: &ItemStack) -> bool {
-        let data = stack.data();
-        let component = |id| data.and_then(|data| data.other(id));
-        let max_damage = match component("minecraft:max_damage") {
-            Some(horizon_core::nbt::Tag::Int(value)) => *value as u32,
-            _ => self
-                .res
+        stack_is_broken(
+            stack,
+            self.res
                 .items()
                 .get(&stack.item)
                 .map_or(0, |i| i.max_damage),
-        };
-        max_damage > 0
-            && component("minecraft:unbreakable").is_none()
-            && component("!minecraft:max_damage").is_none()
-            && component("!minecraft:damage").is_none()
-            && stack.damage >= max_damage
+        )
     }
     /// `ReplaceDisk.apply`: the blocks of the disk around `at` that pass the
     /// predicate become the effect's state, and each placement is a game event.
@@ -1618,6 +1610,24 @@ impl Game<'_> {
         let _ = p.clamp_health_to_max();
         self.potions.enchant_modifiers = wanted;
     }
+}
+
+/// `ItemStack.isBroken` against a caller-supplied item-default max damage (the
+/// `minecraft:max_damage` component, when present, wins over it): damageable
+/// and worn to its last point. The free form lets a LAN tick snapshot a
+/// guest's last-tick stack while the LAN state is borrowed.
+pub(in crate::game) fn stack_is_broken(stack: &ItemStack, item_max_damage: u32) -> bool {
+    let data = stack.data();
+    let component = |id| data.and_then(|data| data.other(id));
+    let max_damage = match component("minecraft:max_damage") {
+        Some(horizon_core::nbt::Tag::Int(value)) => *value as u32,
+        _ => item_max_damage,
+    };
+    max_damage > 0
+        && component("minecraft:unbreakable").is_none()
+        && component("!minecraft:max_damage").is_none()
+        && component("!minecraft:damage").is_none()
+        && stack.damage >= max_damage
 }
 
 /// `EnchantmentHelper.runLocationChangedEffects`: the replace-disk effects of

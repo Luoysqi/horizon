@@ -386,6 +386,8 @@ impl Game<'_> {
         let xp_delay = std::mem::replace(&mut self.xp_delay, play.xp_delay);
         let attack_ticks = std::mem::replace(&mut self.attack_ticks, play.attack_ticks);
         let attack_item = std::mem::replace(&mut self.attack_item, play.attack_item.take());
+        let attack_item_broken =
+            std::mem::replace(&mut self.attack_item_broken, play.attack_item_broken);
         let swing = std::mem::replace(&mut self.swing, play.swing);
         std::mem::swap(&mut self.mount, &mut play.mount);
         // `Entity.portalCooldown` and `portalProcess` are the player's own.
@@ -583,6 +585,7 @@ impl Game<'_> {
             xp_delay,
             attack_ticks,
             attack_item,
+            attack_item_broken,
             swing,
             left,
             right,
@@ -744,6 +747,7 @@ impl Game<'_> {
             xp_delay,
             attack_ticks,
             attack_item,
+            attack_item_broken,
             swing,
             left,
             right,
@@ -949,6 +953,8 @@ impl Game<'_> {
         play.xp_delay = std::mem::replace(&mut self.xp_delay, xp_delay);
         play.attack_ticks = std::mem::replace(&mut self.attack_ticks, attack_ticks);
         play.attack_item = std::mem::replace(&mut self.attack_item, attack_item);
+        play.attack_item_broken =
+            std::mem::replace(&mut self.attack_item_broken, attack_item_broken);
         play.swing = std::mem::replace(&mut self.swing, swing);
         std::mem::swap(&mut self.mount, &mut play.mount);
         std::mem::swap(&mut self.portals.player, &mut play.portal);

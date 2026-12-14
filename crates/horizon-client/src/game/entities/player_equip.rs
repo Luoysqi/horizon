@@ -221,7 +221,7 @@ mod tests {
     #[ignore = "daily"]
     fn broken_boots_give_no_armour_modifiers() {
         let mut resources = None;
-        let mut game = game(&mut resources);
+        let (mut game, _rx) = game(&mut resources);
         let max_damage = game.items().get("minecraft:iron_boots").unwrap().max_damage;
         let boots = |damage: u32| {
             let mut stack = ItemStack::new("minecraft:iron_boots", 1);
@@ -256,7 +256,7 @@ mod tests {
     #[ignore = "daily"]
     fn a_broken_axe_gives_no_attack_speed_modifier() {
         let mut resources = None;
-        let mut game = game(&mut resources);
+        let (mut game, _rx) = game(&mut resources);
         let max_damage = game.items().get("minecraft:iron_axe").unwrap().max_damage;
         let axe = |damage: u32| {
             let mut stack = ItemStack::new("minecraft:iron_axe", 1);
@@ -298,7 +298,7 @@ mod tests {
     #[ignore = "daily"]
     fn a_guests_mended_boots_apply_their_modifiers_on_its_next_turn() {
         let mut resources = None;
-        let mut game = game(&mut resources);
+        let (mut game, _rx) = game(&mut resources);
         let max_damage = game.items().get("minecraft:iron_boots").unwrap().max_damage;
         let boots = |damage: u32| {
             let mut stack = ItemStack::new("minecraft:iron_boots", 1);

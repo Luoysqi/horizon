@@ -1422,6 +1422,11 @@ struct Game<'a> {
     /// swap just before an attack keeps them, with the new item's enchantments
     /// (attribute swapping).
     attack_item: Option<Arc<str>>,
+    /// Whether the last-tick main-hand stack named by `attack_item` was broken
+    /// at that tick: a broken stack's modifiers never apply
+    /// (`collectEquipmentChanges`), so a between-turns read must gate on the
+    /// last-tick stack, not the stack a swap since put in hand.
+    attack_item_broken: bool,
     /// Mobs a player hurt (`LivingEntity.lastHurtByPlayer`), by player UUID.
     last_hurt_by_player: HashMap<u32, combat::PlayerCredit>,
     /// Leashed mobs a player killed, with the killer's UUID: the lead drops
@@ -11944,6 +11949,7 @@ impl<'a> Game<'a> {
             raiding: Default::default(),
             attack_ticks: 100,
             attack_item: None,
+            attack_item_broken: false,
             last_hurt_by_player: HashMap::new(),
             lead_killers: HashMap::new(),
             love_cause: HashMap::new(),

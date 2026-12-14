@@ -376,6 +376,7 @@ mod tests {
                     from: None,
                     attacker_species: None,
                     direct: false,
+                    direct_on_fire: false,
                 },
             );
             mob.custom_name = Some("Bessie".into());
@@ -387,10 +388,16 @@ mod tests {
                 0,
                 "stopUsingItem ends the use"
             );
+            // Java's `%.2f` rounds half-up on the shortest decimal (1.005 ->
+            // 1.01, 0.125 -> 0.13) and spells infinity `Infinity`; Rust's
+            // `{:.2}` gives 1.00 / 0.12 / inf.
+            mob.position.x = 1.005;
+            mob.position.y = f64::INFINITY;
+            mob.position.z = 0.125;
             assert_eq!(
                 crate::game::combat::named_death_line(&mob, "world", "Bessie was slain"),
                 format!(
-                    "Named entity Sheep['Bessie'/{}, l='ServerLevel[world]', x=0.50, y=64.00, z=0.50] died: Bessie was slain",
+                    "Named entity Sheep['Bessie'/{}, l='ServerLevel[world]', x=1.01, y=Infinity, z=0.13] died: Bessie was slain",
                     mob.id
                 )
             );
