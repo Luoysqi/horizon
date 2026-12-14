@@ -2676,12 +2676,16 @@ mod quirk_tests {
         Some(crate::game::game_tests::tests::server_game(resources))
     }
 
-    /// The edit modifier held as physical keys only, with no modifiers word
-    /// bit: Cmd (Super) on macOS, Control elsewhere.
+    /// The edit modifier held as a physical key only, with no modifiers word
+    /// bit: Cmd (Super) on macOS, Control elsewhere — only that one, so the
+    /// test fails if the platform choice is inverted.
     fn hold_edit_modifier(game: &mut Game<'_>) {
         game.modifiers = winit::keyboard::ModifiersState::empty();
-        game.physical_keys.insert(KeyCode::SuperLeft);
-        game.physical_keys.insert(KeyCode::ControlLeft);
+        if cfg!(target_os = "macos") {
+            game.physical_keys.insert(KeyCode::SuperLeft);
+        } else {
+            game.physical_keys.insert(KeyCode::ControlLeft);
+        }
     }
 
     fn edit_book(signing: bool) -> BookScreen {

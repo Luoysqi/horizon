@@ -1590,8 +1590,11 @@ mod quirk_tests {
             }],
         });
         game.modifiers = winit::keyboard::ModifiersState::empty();
-        game.physical_keys.insert(KeyCode::SuperLeft);
-        game.physical_keys.insert(KeyCode::ControlLeft);
+        if cfg!(target_os = "macos") {
+            game.physical_keys.insert(KeyCode::SuperLeft);
+        } else {
+            game.physical_keys.insert(KeyCode::ControlLeft);
+        }
         let open = game.dialogs.open.as_mut().expect("the dialog opened");
         open.focus = Some(0);
         if let Some(Some(Field::Line(edit))) = open.fields.get_mut(0) {

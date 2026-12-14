@@ -2203,8 +2203,13 @@ mod quirk_tests {
             title: Some(title),
             ..Default::default()
         };
-        menu.physical_keys.insert(KeyCode::SuperLeft);
-        menu.physical_keys.insert(KeyCode::ControlLeft);
+        // Only the platform edit modifier (Cmd on macOS, Control
+        // elsewhere), so an inverted platform choice fails this test.
+        if cfg!(target_os = "macos") {
+            menu.physical_keys.insert(KeyCode::SuperLeft);
+        } else {
+            menu.physical_keys.insert(KeyCode::ControlLeft);
+        }
         menu.title_key_code(
             winit::keyboard::PhysicalKey::Code(KeyCode::Backspace),
             None,

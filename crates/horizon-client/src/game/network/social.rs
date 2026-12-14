@@ -362,8 +362,11 @@ mod quirk_tests {
         };
         game.social.search.set_value("hello world");
         game.modifiers = winit::keyboard::ModifiersState::empty();
-        game.physical_keys.insert(KeyCode::SuperLeft);
-        game.physical_keys.insert(KeyCode::ControlLeft);
+        if cfg!(target_os = "macos") {
+            game.physical_keys.insert(KeyCode::SuperLeft);
+        } else {
+            game.physical_keys.insert(KeyCode::ControlLeft);
+        }
         game.social_key_code(KeyCode::Backspace, None);
         assert_eq!(game.social.search.value, "hello ");
     }

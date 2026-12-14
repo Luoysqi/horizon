@@ -3743,8 +3743,11 @@ mod quirk_tests {
         station.rename.set_value("hello world");
         game.station = Some(station);
         game.modifiers = winit::keyboard::ModifiersState::empty();
-        game.physical_keys.insert(KeyCode::SuperLeft);
-        game.physical_keys.insert(KeyCode::ControlLeft);
+        if cfg!(target_os = "macos") {
+            game.physical_keys.insert(KeyCode::SuperLeft);
+        } else {
+            game.physical_keys.insert(KeyCode::ControlLeft);
+        }
         assert!(game.station_key(KeyCode::Backspace));
         assert_eq!(game.station.as_ref().unwrap().rename.value, "hello ");
     }
