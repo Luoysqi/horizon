@@ -2197,6 +2197,10 @@ mod tests {
         removed_max.damage = 20;
         removed_max.data_mut().set_other("!minecraft:max_damage", Some(horizon_core::nbt::Tag::Compound(Default::default())));
         mending(&mut removed_max);
+        let mut removed_damage = ItemStack::new("minecraft:diamond_pickaxe", 1);
+        removed_damage.damage = 20;
+        removed_damage.data_mut().set_other("!minecraft:damage", Some(horizon_core::nbt::Tag::Compound(Default::default())));
+        mending(&mut removed_damage);
         let mut durable_stick = ItemStack::new("minecraft:stick", 1);
         durable_stick.damage = 5;
         durable_stick.data_mut().set_other("minecraft:max_damage", Some(horizon_core::nbt::Tag::Int(20)));
@@ -2205,6 +2209,7 @@ mod tests {
             Some(stick),
             Some(unbreakable),
             Some(removed_max),
+            Some(removed_damage),
             Some(durable_stick),
         ];
         let mut rng = LegacyRandom::new(7);
@@ -2217,7 +2222,7 @@ mod tests {
                 )
             });
             let picked = pick_mending_slot(slots, &enchantments, &items, &mut rng);
-            if index == 3 {
+            if index == stacks.len() - 1 {
                 assert_eq!(picked, Some(PlayerSlot::Main), "the patched durable stick is a candidate");
             } else {
                 assert_eq!(picked, None, "stack {index} is not damageable");
