@@ -5399,6 +5399,23 @@ fn look_at_turns_to_a_boats_live_anchor_and_snaps_the_old_look() {
         look_at(game, 1);
         assert!(game.yaw.abs() < 1e-3, "{}", game.yaw);
         assert!(game.pitch < -10.0 && game.pitch > -11.0, "{}", game.pitch);
+
+        // A thrown eye of ender is tracked outside the camera view, in
+        // `end.eyes`: its live feet anchor (due east here, while the
+        // packet's point says due south) applies all the same.
+        game.end.add_remote_eye(11, [13.5, 70.0, 10.5], [0.0; 3]);
+        game.handle_packet(C::PlayerLookAt(play::PlayerLookAt {
+            from: 0,
+            target: [10.5, 70.0, 13.5],
+            entity: Some(play::LookAtEntity { id: 11, anchor: 0 }),
+        }))
+        .unwrap();
+        assert!(
+            (game.yaw + 90.0).abs() < 1e-3 && game.pitch.abs() < 1e-3,
+            "{} {}",
+            game.yaw,
+            game.pitch
+        );
     });
 }
 

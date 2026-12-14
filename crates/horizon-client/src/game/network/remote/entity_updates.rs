@@ -184,13 +184,24 @@ impl Game<'_> {
             .entity
             .as_ref()
             .and_then(|e| {
-                let view = self.camera_entities().view(e.id as u32)?;
-                let y = if e.anchor == EYES {
-                    view.position[1] + f64::from(view.eye_height)
-                } else {
-                    view.position[1]
-                };
-                Some([view.position[0], y, view.position[2]])
+                if let Some(view) = self.camera_entities().view(e.id as u32) {
+                    let y = if e.anchor == EYES {
+                        view.position[1] + f64::from(view.eye_height)
+                    } else {
+                        view.position[1]
+                    };
+                    return Some([view.position[0], y, view.position[2]]);
+                }
+                // A thrown eye of ender flies in `end.eyes`, outside the
+                // camera view, but it is a tracked entity all the same:
+                // its live anchor (feet, or eyes at `EntityType.EYE_OF_ENDER`'s
+                // default eye height, 0.85 of its 0.25 height) applies too.
+                let (_, at) = self
+                    .end
+                    .eye_positions()
+                    .find(|(id, _)| *id == e.id as u32 && *id != 0)?;
+                let y = if e.anchor == EYES { at[1] + 0.2125 } else { at[1] };
+                Some([at[0], y, at[2]])
             })
             .unwrap_or(p.target);
         let (yaw, pitch) = look_at_rotation(from, to);
