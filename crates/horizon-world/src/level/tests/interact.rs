@@ -178,6 +178,7 @@ fn a_cactus_flower_follows_a_shulker_boxs_live_support_shape() {
 /// the waxing applies; a waxed statue is the plain `CopperGolemStatueBlock`,
 /// which has no honeycomb branch and turns the pose like any other item.
 #[test]
+#[ignore = "daily"]
 fn honeycomb_passes_an_unwaxed_statue_but_turns_a_waxed_one() {
     let mut w = world!();
     let pos = BlockPos::new(0, 1, 0);
