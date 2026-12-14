@@ -4046,6 +4046,57 @@ pub fn walk_target_value(m: &Mob, w: &MobWorld, p: [i32; 3]) -> f32 {
     }
     0.0
 }
+/// The highest value [`walk_target_value`] can return for this mob, where
+/// the branches above cap it without reading a block: `Some(10.0)` where a
+/// branch answers 10.0 at most, `Some(0.0)` where every branch answers 0.0,
+/// and the hostile branch's cap, `-(brightness - 0.5)` at the darkest light
+/// level the dimension's ambient allows (its brightness curve rises from
+/// the ambient at level 0) — only for an ambient in `[0, 1]`, where that
+/// curve does rise. `None` for the guardian family's water branch
+/// (`10.0 + light`), whose cap the caller does not need.
+pub fn walk_target_ceiling(m: &Mob, w: &MobWorld) -> Option<f32> {
+    let s = m.species();
+    if family(s) == Family::Guardian {
+        return None;
+    }
+    if matches!(
+        s,
+        Species::HappyGhast
+            | Species::Strider
+            | Species::Turtle
+            | Species::Hoglin
+            | Species::Bee
+            | Species::Silverfish
+            | Species::Mooshroom
+    ) {
+        return Some(10.0);
+    }
+    if matches!(
+        s,
+        Species::Nautilus
+            | Species::ZombieNautilus
+            | Species::Axolotl
+            | Species::Creaking
+            | Species::Enderman
+            | Species::Pillager
+            | Species::Warden
+    ) {
+        return Some(0.0);
+    }
+    if m.hostile()
+        && !matches!(
+            s,
+            Species::Slime | Species::MagmaCube | Species::Ghast | Species::Phantom
+        )
+    {
+        let ambient = w.dimension_type.ambient_light;
+        return (0.0..=1.0).contains(&ambient).then_some(0.5 - ambient);
+    }
+    if m.kind.flags.animal {
+        return Some(10.0);
+    }
+    Some(0.0)
+}
 /// Species damage filters (LivingEntity.hurtServer overrides).
 pub fn accepts_damage(
     m: &mut Mob,
