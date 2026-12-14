@@ -177,8 +177,9 @@ fn a_teleported_driven_mount_takes_the_packets_motion() {
 /// `handleMoveVehicle` walks to `getRootVehicle`: the mount this client
 /// drives rides a root horse, so the correction snaps the root (and
 /// answers with its place), not the mount below it. A NoAI root's
-/// `Mob.getControllingPassenger` fallback gives no controller, so a
-/// correction for it is ignored.
+/// `Mob.getControllingPassenger` fallback gives no controller, and a root
+/// whose first passenger is someone else gives the mount below it none
+/// either, so corrections for those are ignored.
 #[test]
 #[ignore = "daily"]
 fn a_corrected_root_vehicle_above_the_driven_mount_is_snapped_and_answered() {
@@ -186,6 +187,9 @@ fn a_corrected_root_vehicle_above_the_driven_mount_is_snapped_and_answered() {
         let kind = game.res.mob_types().get("minecraft:horse").unwrap().clone();
         let mut root = Mob::new(8, kind, Vec3::new(10.5, 64.0, 0.5), 0.0);
         root.velocity = Vec3::new(0.0, 0.0, -0.4);
+        // As `SetPassengers` seats it: the driven mount is the root's
+        // first passenger, its controller.
+        root.extra.rider = Some(7);
         game.mobs.push(root);
         game.mobs[0].extra.mount = Some(8);
         game.handle_packet(C::MoveVehicle(play::MoveVehicle {
@@ -218,6 +222,20 @@ fn a_corrected_root_vehicle_above_the_driven_mount_is_snapped_and_answered() {
         .unwrap();
         assert_eq!(game.mobs[1].position, Vec3::new(20.5, 65.0, 0.5));
         assert!(sent_moves(reader).is_empty(), "a NoAI root is not answered");
+
+        game.mobs[1].no_ai = false;
+        game.mobs[1].extra.rider = Some(999);
+        game.handle_packet(C::MoveVehicle(play::MoveVehicle {
+            position: [30.5, 65.0, 0.5],
+            yaw: 0.0,
+            pitch: 0.0,
+        }))
+        .unwrap();
+        assert_eq!(game.mobs[1].position, Vec3::new(20.5, 65.0, 0.5));
+        assert!(
+            sent_moves(reader).is_empty(),
+            "a root whose first passenger is not the driven mount is not answered"
+        );
     });
 }
 

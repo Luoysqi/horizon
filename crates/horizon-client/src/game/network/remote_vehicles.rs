@@ -699,10 +699,11 @@ impl Game<'_> {
     /// controller is the player (the direct vehicle: its mount or boat
     /// checks) or the vehicle below it. Above the direct vehicle a mob's
     /// controller is the mob below it when the fallback
-    /// `Mob.getControllingPassenger` gives one — this vehicle not NoAI,
-    /// the rider a mob not tagged `#non_controlling_rider` — while a boat
-    /// takes only a player as controller, so nothing above a boat (or a
-    /// boat above anything) qualifies.
+    /// `Mob.getControllingPassenger` gives one — it is this vehicle's
+    /// first passenger (`extra.rider`, from `SetPassengers`), this vehicle
+    /// not NoAI, the rider a mob not tagged `#non_controlling_rider` —
+    /// while a boat takes only a player as controller, so nothing above a
+    /// boat (or a boat above anything) qualifies.
     fn root_vehicle_authoritative(&self, chain: &[u32]) -> bool {
         let mut authoritative = true;
         for (i, &id) in chain.iter().enumerate() {
@@ -714,6 +715,7 @@ impl Game<'_> {
                     let rider = chain[i - 1];
                     authoritative
                         && !m.no_ai
+                        && m.extra.rider == Some(rider)
                         && self.mobs.iter().find(|r| r.id == rider).is_some_and(|r| {
                             !self
                                 .res
