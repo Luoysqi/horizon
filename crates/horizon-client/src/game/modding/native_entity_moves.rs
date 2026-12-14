@@ -41,7 +41,7 @@ impl Game<'_> {
         let Some(t) = self.teleport_target(entity, pos, rotation) else {
             return false;
         };
-        self.teleport_to(t, pos, rotation, true);
+        self.teleport_to(t, pos, rotation, true, false);
         self.teleport_stops(t);
         true
     }
@@ -126,7 +126,7 @@ impl Game<'_> {
             })
             .flatten()
         });
-        self.teleport_to(t, to, None, false);
+        self.teleport_to(t, to, None, false, false);
         if let Some(motion) = motion {
             self.restore_transition_motion(t, motion);
         }
@@ -222,7 +222,7 @@ impl Game<'_> {
     ) -> bool {
         if self.target_level(t) == level {
             let motion = self.transition_motion(t);
-            self.teleport_to(t, pos, rotation, true);
+            self.teleport_to(t, pos, rotation, true, false);
             if let Some(motion) = motion {
                 self.restore_transition_motion(t, motion);
             }
