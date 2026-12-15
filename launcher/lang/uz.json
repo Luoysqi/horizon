@@ -2285,5 +2285,16 @@
   "Don't build": "Qurmang",
   "the fields of {item} changed": "{item} maydonlari o'zgardi",
   "{item} can no longer be built with a literal": "{item} endi literal bilan qurib bo'lmaydi",
-  "{item} gained {fields}": "{item} {fields} oldi"
+  "{item} gained {fields}": "{item} {fields} oldi",
+  "Copy error": "Nusxa ko'chirish xatosi",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for} uchun yaratilgan, u {build} dan yangi. {mod} ishlatadigan bir narsa o'zgardi; Batafsil ma'lumotlar qurilish jurnalida keltirilgan.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for} uchun yaratilgan, u {build} dan yangi. {count} {mod} ishlatadigan narsalar o'zgardi; Batafsil ma'lumotlar qurilish jurnalida keltirilgan.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for} uchun yaratilgan; bu instansiya {build} ni ishga tushiradi. Shundan beri o'yin {mod}da ishlatiladigan bir narsani o'zgartirdi; Batafsil ma'lumotlar qurilish jurnalida keltirilgan.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "{made_for} uchun yaratilgan; Ushbu instansiya {build} ishga tushiradi. Shundan beri o'yin {mod} ishlatish {count} o'zgardi; Batafsil ma'lumotlar qurilish jurnalida keltirilgan.",
+  "The game will be built without them; they stay installed.": "O'yin ularsiz quriladi; Ular o'rnatilgan holda qoladi.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "O'yin ularsiz quriladi; Ular o'rnatilgan holda qoladi. Ularning mualliflaridan ushbu o'yin uchun yangilanish so'rang.",
+  "{count} mods aren't compatible with {build}.": "{count} modlari {build} bilan mos emas.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} ushbu versiya uchun yangilanmagan. Tafsilotlar qurilish jurnalida mavjud.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} {made_for} uchun yaratilgan, bu {build} dan yangi. Tafsilotlar qurilish jurnalida mavjud.",
+  "{mod} isn't compatible with {build}.": "{mod} {build} bilan mos emas."
 }

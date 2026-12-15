@@ -2285,5 +2285,16 @@
   "Don't build": "Մի կառուցիր",
   "the fields of {item} changed": "{item}-ի դաշտերը փոխվել են",
   "{item} can no longer be built with a literal": "{item}-ն այլեւս հնարավոր չէ կառուցել բառացի",
-  "{item} gained {fields}": "{item}-ը ստացել է {fields}"
+  "{item} gained {fields}": "{item}-ը ստացել է {fields}",
+  "Copy error": "Պատճենելու սխալ",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Ստեղծված է {made_for}-ի համար, որը նոր է {build}-ից։ Այնտեղ փոխվել է {mod}-ի օգտագործած մի բան՝ Մանրամասները գտնվում են կառուցման մատյանում։",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Ստեղծված է {made_for}-ի համար, որը նոր է {build}-ից։ {count} բաները {mod} օգտագործումները փոխվել են այնտեղ։ Մանրամասները գտնվում են կառուցման մատյանում։",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Պատրաստված է {made_for}-ի համար; այս օրինակն աշխատում է {build}-ով։ Այդ ժամանակվանից խաղը փոխեց մի բան, որը օգտագործում է {mod}-ը՝ Մանրամասները գտնվում են կառուցման մատյանում։",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Պատրաստված է {made_for}-ի համար; այս օրինակն աշխատում է {build}-ով։ Այդ պահից խաղը փոխեց {count}-ի օգտագործած {mod}-ը։ Մանրամասները գտնվում են կառուցման մատյանում։",
+  "The game will be built without them; they stay installed.": "Խաղը կկառուցվի առանց դրանց։ Դրանք մնում են տեղադրված վիճակում։",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Խաղը կկառուցվի առանց դրանց։ Դրանք մնում են տեղադրված վիճակում։ Հարցրեք նրանց հեղինակներին այս խաղի համար պատրաստված թարմացման մասին։",
+  "{count} mods aren't compatible with {build}.": "{count} մոդերը համատեղելի չեն {build}-ի հետ։",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods}-ը այս տարբերակի համար չի թարմացվել։ Մանրամասները գտնվում են կառուցման մատյանում։",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods}-ը պատրաստվել է {made_for}-ի համար, որը ավելի նոր է, քան {build}-ը։ Մանրամասները գտնվում են կառուցման մատյանում։",
+  "{mod} isn't compatible with {build}.": "{mod}-ը համատեղելի չէ {build}-ի հետ։"
 }

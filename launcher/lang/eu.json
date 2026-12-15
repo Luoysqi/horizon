@@ -2285,5 +2285,16 @@
   "Don't build": "Ez eraiki",
   "the fields of {item} changed": "{item} eremuak aldatu ziren",
   "{item} can no longer be built with a literal": "{item} ezin da gehiago eraiki literalki",
-  "{item} gained {fields}": "{item} {fields} lortu zuen"
+  "{item} gained {fields}": "{item} {fields} lortu zuen",
+  "Copy error": "Kopiatu errorea",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for}-rako egina, {build} baino berriagoa dena. {mod}-ek erabiltzen duen gauza bat aldatu da han; xehetasunak eraikuntza log-ean daude.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for}-rako egina, {build} baino berriagoa dena. {count} {mod} erabiltzen dituen gauzak aldatu dira han; xehetasunak eraikuntza log-ean daude.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for}-entzat egina; instantzia honek {build} exekutatzen du. Ordutik, jokoak {mod}-ek erabiltzen duen gauza bat aldatu du; xehetasunak eraikuntza log-ean daude.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Niretzat egina {made_for}; instantzia hau exekutatzen {build}. Ordutik aurrera, jokoak aldatu {count} erabiltzen dituen {mod} gauzak; xehetasunak eraikuntza log-ean daude.",
+  "The game will be built without them; they stay installed.": "Jokoa haiek gabe eraikiko da; Instalatuta geratzen dira.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Jokoa haiek gabe eraikiko da; Instalatuta geratzen dira. Eskatu egileei joko honetarako eguneratze bat.",
+  "{count} mods aren't compatible with {build}.": "{count} mod-ak ez dira bateragarriak {build}-ekin.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} ez da eguneratu bertsio honetarako. Xehetasunak eraikuntza log-ean daude.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} {made_for}-entzat egin ziren, {build} baino berriagoa dena. Xehetasunak eraikuntza log-ean daude.",
+  "{mod} isn't compatible with {build}.": "{mod} ez da bateragarria {build}-ekin."
 }

@@ -2285,5 +2285,16 @@
   "Don't build": "Peidiwch ag adeiladu",
   "the fields of {item} changed": "newidiodd meysydd {item}",
   "{item} can no longer be built with a literal": "Ni ellir adeiladu {item} mwyach gyda llythrennol",
-  "{item} gained {fields}": "Enillodd {item} {fields}"
+  "{item} gained {fields}": "Enillodd {item} {fields}",
+  "Copy error": "Gwall copïo",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Wedi'i wneud ar gyfer {made_for}, sy'n fwy newydd na {build}. Un peth y mae {mod} yn ei ddefnyddio a newidiwyd yno; Mae'r manylion yn y log adeiladu.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Wedi'i wneud ar gyfer {made_for}, sy'n fwy newydd na {build}. Newidiodd pethau {count} y mae {mod} yn eu defnyddio yno; Mae'r manylion yn y log adeiladu.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Wedi'i wneud ar gyfer {made_for}; mae'r enghraifft hon yn rhedeg {build}. Ers hynny mae'r gêm wedi newid un peth mae {mod} yn ei ddefnyddio; Mae'r manylion yn y log adeiladu.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Wedi'i wneud ar gyfer {made_for}; mae'r enghraifft hon yn rhedeg {build}. Ers hynny mae'r gêm wedi newid y pethau {count} y mae {mod} yn eu defnyddio; Mae'r manylion yn y log adeiladu.",
+  "The game will be built without them; they stay installed.": "Bydd y gêm yn cael ei hadeiladu hebddynt; maen nhw'n aros wedi'u gosod.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Bydd y gêm yn cael ei hadeiladu hebddynt; maen nhw'n aros wedi'u gosod. Gofynnwch i'w hawduron am ddiweddariad wedi'i wneud ar gyfer y gêm hon.",
+  "{count} mods aren't compatible with {build}.": "Nid yw mods {count} yn gydnaws â {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "Nid yw {mods} wedi'i ddiweddaru ar gyfer y fersiwn hon. Mae'r manylion yn y log adeiladu.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "Gwnaed {mods} ar gyfer {made_for}, sy'n fwy newydd na {build}. Mae'r manylion yn y log adeiladu.",
+  "{mod} isn't compatible with {build}.": "Nid yw {mod} yn gydnaws â {build}."
 }

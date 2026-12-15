@@ -2285,5 +2285,16 @@
   "Don't build": "Costruis minga",
   "the fields of {item} changed": "i camp de {item} sun cambià",
   "{item} can no longer be built with a literal": "{item} pœu no vèss costruì cunt un letteral",
-  "{item} gained {fields}": "{item} g’ha guadagnà {fields}"
+  "{item} gained {fields}": "{item} g’ha guadagnà {fields}",
+  "Copy error": "Errur de copia",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Fat per {made_for}, che l’è püsee nœuf de {build}. Una ròba che {mod} dupera l’è cambiada lì; i detai sun in del registr de compilaziun.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Fat per {made_for}, che l’è püsee nœuf de {build}. {count} ròbb che {mod} dupera sun cambià lì; i detai sun in del registr de compilaziun.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Fat per {made_for}; chesta istanza g’ha {build}. De chel mument el giœugh g’ha cambià una ròba che dupera {mod}; i detai sun in del registr de compilaziun.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Fat per {made_for}; chesta istanza g’ha {build}. De chel mument el giœugh g’ha cambià {count} ròbb che {mod} dupera; i detai sun in del registr de compilaziun.",
+  "The game will be built without them; they stay installed.": "El giœugh el sarà costruì senza de luur; restan installà.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "El giœugh el sarà costruì senza de luur; restan installà. Dumanda ai luur autur un aggiornament fatt per chestu giœugh.",
+  "{count} mods aren't compatible with {build}.": "I mod {count} sun minga cumpatibil cun {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} sun minga stà agiurnà per chesta versiun. I detai sun in del registr de compilaziun.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} sun stà fatt per {made_for}, che l’è püsee nœuf de {build}. I detai sun in del registr de compilaziun.",
+  "{mod} isn't compatible with {build}.": "{mod} l’è minga cumpatibil cun {build}."
 }

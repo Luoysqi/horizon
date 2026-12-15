@@ -2285,5 +2285,16 @@
   "Don't build": "Ne konstruu",
   "the fields of {item} changed": "la kampoj de {item} ŝanĝiĝis",
   "{item} can no longer be built with a literal": "{item} ne plu povas esti konstruita kun laŭvorta",
-  "{item} gained {fields}": "{item} akiris {fields}"
+  "{item} gained {fields}": "{item} akiris {fields}",
+  "Copy error": "Kopieraro",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Farita por {made_for}, kiu estas pli nova ol {build}. Unu afero, kiun {mod} uzas tie ŝanĝiĝis; detaloj estas en la konstruprotokolo.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Farita por {made_for}, kiu estas pli nova ol {build}. {count} aferoj {mod} uzoj ŝanĝiĝis tie; detaloj estas en la konstruprotokolo.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Farita por {made_for}; ĉi tiu kazo rulas {build}. Ekde tiam la ludo ŝanĝis unu aĵon kiun {mod} uzas; detaloj estas en la konstruprotokolo.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Farita por {made_for}; ĉi tiu kazo rulas {build}. Ekde tiam la ludo ŝanĝis {count} aferojn {mod} uzas; detaloj estas en la konstruprotokolo.",
+  "The game will be built without them; they stay installed.": "La ludo estos konstruita sen ili; ili restas instalitaj.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "La ludo estos konstruita sen ili; ili restas instalitaj. Petu iliajn aŭtorojn pri ĝisdatigo farita por ĉi tiu ludo.",
+  "{count} mods aren't compatible with {build}.": "{count}-modoj ne kongruas kun {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} ne estis ĝisdatigita por ĉi tiu versio. Detaloj estas en la konstruprotokolo.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} estis farita por {made_for}, kiu estas pli nova ol {build}. Detaloj estas en la konstruprotokolo.",
+  "{mod} isn't compatible with {build}.": "{mod} ne kongruas kun {build}."
 }

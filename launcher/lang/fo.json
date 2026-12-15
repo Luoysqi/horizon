@@ -2285,5 +2285,16 @@
   "Don't build": "Bygg ikki",
   "the fields of {item} changed": "økini hjá {item} broyttust",
   "{item} can no longer be built with a literal": "{item} kann ikki longur byggjast við einum literal",
-  "{item} gained {fields}": "{item} fekk {fields}"
+  "{item} gained {fields}": "{item} fekk {fields}",
+  "Copy error": "Kopieringsvilla",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Gjørt til {made_for}, sum er nýggjari enn {build}. Eitt, sum {mod} brúkar, er broytt har; Nærri upplýsingar eru í byggilogginum.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Gjørt til {made_for}, sum er nýggjari enn {build}. {count} ting sum {mod} brúkar broytt har; Nærri upplýsingar eru í byggilogginum.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Gjørd til {made_for}; henda instansan koyrir {build}. Síðani hevur spælið broytt eitt, sum {mod} brúkar; Nærri upplýsingar eru í byggilogginum.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Gjørd til {made_for}; henda instansan koyrir {build}. Síðani hevur spælið broytt {count} tingini, sum {mod} brúkar; Nærri upplýsingar eru í byggilogginum.",
+  "The game will be built without them; they stay installed.": "Spælið verður bygt uttan tey; Teir verða verandi uppsettir.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Spælið verður bygt uttan tey; Teir verða verandi uppsettir. Spyr teirra høvundar um eina uppdatering til hetta spælið.",
+  "{count} mods aren't compatible with {build}.": "{count} mods eru ikki samrøkt við {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} eru ikki dagførd til hesa útgávuna. Nærri upplýsingar eru í byggilogginum.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} vóru gjørd til {made_for}, sum er nýggjari enn {build}. Nærri upplýsingar eru í byggilogginum.",
+  "{mod} isn't compatible with {build}.": "{mod} er ikki samrýmd við {build}."
 }

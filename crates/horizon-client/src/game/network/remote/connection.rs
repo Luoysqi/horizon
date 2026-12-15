@@ -382,6 +382,9 @@ impl Game<'_> {
             lang,
             registries: Arc::new(Dynamic::default()),
             tags: None,
+            data_maps: None,
+            initial_data_maps: None,
+            data_map_transfer: Default::default(),
             enchantments: None,
             banners: None,
             joined: false,
@@ -444,6 +447,7 @@ impl Game<'_> {
             lerps: HashMap::new(),
             cart_lerps: HashMap::new(),
             stepped: HashMap::new(),
+            vehicle_step: None,
             head_lerps: HashMap::new(),
             ghast_dismount: None,
             first_passenger: false,
@@ -649,6 +653,9 @@ impl Game<'_> {
                 &builtin,
             )),
             tags: None,
+            data_maps: None,
+            initial_data_maps: None,
+            data_map_transfer: Default::default(),
             enchantments: None,
             banners: None,
             joined: false,
@@ -712,6 +719,7 @@ impl Game<'_> {
             lerps: HashMap::new(),
             cart_lerps: HashMap::new(),
             stepped: HashMap::new(),
+            vehicle_step: None,
             head_lerps: HashMap::new(),
             ghast_dismount: None,
             first_passenger: false,
@@ -899,6 +907,7 @@ impl Game<'_> {
             self.native_client_disconnecting();
         }
         if let Some(mut r) = self.remote.take() {
+            self.sky_darken_memo.set(None);
             r.session.disconnect();
         }
         self.set_server_items(None);

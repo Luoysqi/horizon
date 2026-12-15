@@ -2285,5 +2285,16 @@
   "Don't build": "Құрылыс жасамаңыз",
   "the fields of {item} changed": "{item} өрістері өзгерді",
   "{item} can no longer be built with a literal": "{item}-ті енді сөзбе-сөз құрастыру мүмкін емес",
-  "{item} gained {fields}": "{item} {fields}-ке ие болды"
+  "{item} gained {fields}": "{item} {fields}-ке ие болды",
+  "Copy error": "Көшіру қатесі",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for} үшін жасалған, ол {build}-тен жаңарақ. {mod} қолданатын бір нәрсе өзгерді; Толығырақ мәліметтер құрастыру журналында бар.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Бұл {made_for} үшін жасалған, ол {build}-ден жаңа. {count} {mod} қолданулары өзгерді; Толығырақ мәліметтер құрастыру журналында бар.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for} үшін жасалған; бұл инстанция {build} жүйесін іске қосады. Содан бері ойын {mod} қолданатын бір нәрсені өзгертті; Толығырақ мәліметтер құрастыру журналында бар.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "{made_for} үшін жасалған; Бұл инстанция {build} орындалады. Содан бері ойын {count} {mod} қолданатын нәрселер өзгерді; Толығырақ мәліметтер құрастыру журналында бар.",
+  "The game will be built without them; they stay installed.": "Ойын оларсыз құрылады; Олар орнында қалады.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Ойын оларсыз құрылады; Олар орнында қалады. Олардың авторларынан осы ойынға арналған жаңартуды сұраңыз.",
+  "{count} mods aren't compatible with {build}.": "{count} модтары {build}-пен үйлеспейді.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} осы нұсқаға жаңартылмаған. Толығырақ мәліметтер құрастыру журналында бар.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} {made_for} үшін жасалған, ол {build}-тен жаңа. Толығырақ мәліметтер құрастыру журналында бар.",
+  "{mod} isn't compatible with {build}.": "{mod} {build}-пен үйлесімді емес."
 }

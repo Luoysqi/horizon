@@ -2285,5 +2285,16 @@
   "Don't build": "Bygg inte",
   "the fields of {item} changed": "fälten i {item} ändrades",
   "{item} can no longer be built with a literal": "{item} kan inte längre byggas med en literal",
-  "{item} gained {fields}": "{item} fick {fields}"
+  "{item} gained {fields}": "{item} fick {fields}",
+  "Copy error": "Kopieringsfel",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Skapad för {made_for}, som är nyare än {build}. En sak som {mod} använder ändrades där; Detaljer finns i byggloggen.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Skapad för {made_for}, som är nyare än {build}. {count}-saker som {mod} använder ändrades där; Detaljer finns i byggloggen.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Skapad för {made_for}; denna instans kör {build}. Sedan dess har spelet ändrat en sak som {mod} använder; Detaljer finns i byggloggen.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Skapad för {made_for}; denna instans kör {build}. Sedan dess har spelet ändrat {count}-saker som {mod} använder; Detaljer finns i byggloggen.",
+  "The game will be built without them; they stay installed.": "Spelet kommer att byggas utan dem; De är fortfarande installerade.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Spelet kommer att byggas utan dem; De är fortfarande installerade. Fråga deras författare om en uppdatering gjord för det här spelet.",
+  "{count} mods aren't compatible with {build}.": "{count}-moddar är inte kompatibla med {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} har inte uppdaterats för denna version. Detaljer finns i byggloggen.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} gjordes för {made_for}, som är nyare än {build}. Detaljer finns i byggloggen.",
+  "{mod} isn't compatible with {build}.": "{mod} är inte kompatibelt med {build}."
 }

@@ -2285,5 +2285,16 @@
   "Don't build": "Μην χτίζεις",
   "the fields of {item} changed": "τα πεδία του {item} άλλαξαν",
   "{item} can no longer be built with a literal": "Το {item} δεν μπορεί πλέον να κατασκευαστεί με κυριολεκτική",
-  "{item} gained {fields}": "{item} κέρδισε {fields}"
+  "{item} gained {fields}": "{item} κέρδισε {fields}",
+  "Copy error": "Σφάλμα αντιγραφής",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Φτιαγμένο για το {made_for}, που είναι νεότερο από το {build}. Ένα πράγμα που χρησιμοποιεί το {mod} άλλαξε εκεί; Οι λεπτομέρειες βρίσκονται στο αρχείο καταγραφής κατασκευής.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Φτιαγμένο για {made_for}, που είναι νεότερο από {build}. {count} άλλαξαν τα πράγματα {mod} οι χρήσεις εκεί; Οι λεπτομέρειες βρίσκονται στο αρχείο καταγραφής κατασκευής.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Κατασκευασμένο για {made_for}; αυτή η περίπτωση εκτελεί το {build}. Από τότε το παιχνίδι άλλαξε ένα πράγμα που χρησιμοποιεί το {mod}; Οι λεπτομέρειες βρίσκονται στο αρχείο καταγραφής κατασκευής.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Φτιαγμένο για {made_for}; Αυτή η περίπτωση εκτελείται {build}. Από τότε το παιχνίδι άλλαξε {count} πράγματα {mod} χρήσεις; Οι λεπτομέρειες βρίσκονται στο αρχείο καταγραφής κατασκευής.",
+  "The game will be built without them; they stay installed.": "Το παιχνίδι θα χτιστεί χωρίς αυτά; Παραμένουν εγκατεστημένες.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Το παιχνίδι θα χτιστεί χωρίς αυτά; Παραμένουν εγκατεστημένες. Ζητήστε από τους δημιουργούς τους μια ενημέρωση για αυτό το παιχνίδι.",
+  "{count} mods aren't compatible with {build}.": "Τα mods του {count} δεν είναι συμβατά με το {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "Το {mods} δεν έχει ενημερωθεί για αυτή την έκδοση. Οι λεπτομέρειες υπάρχουν στο ημερολόγιο κατασκευής.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "Τα {mods} κατασκευάστηκαν για το {made_for}, το οποίο είναι νεότερο από το {build}. Οι λεπτομέρειες υπάρχουν στο ημερολόγιο κατασκευής.",
+  "{mod} isn't compatible with {build}.": "Το {mod} δεν είναι συμβατό με το {build}."
 }

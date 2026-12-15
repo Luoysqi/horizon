@@ -2285,5 +2285,16 @@
   "Don't build": "Nekurk",
   "the fields of {item} changed": "{item} laukai pasikeitė",
   "{item} can no longer be built with a literal": "{item} nebegali būti kuriamas su literalu",
-  "{item} gained {fields}": "{item} įgijo {fields}"
+  "{item} gained {fields}": "{item} įgijo {fields}",
+  "Copy error": "Kopijavimo klaida",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Sukurta {made_for}, kuris yra naujesnis nei {build}. Vienas dalykas, kurį naudoja {mod}, čia pasikeitė; Detalės yra surinkimo žurnale.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Sukurta {made_for}, kuris yra naujesnis nei {build}. {count} dalykai, kuriuos naudoja {mod}, ten pasikeitė; Detalės yra surinkimo žurnale.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Pagaminta {made_for}; ši instancija veikia {build}. Nuo to laiko žaidimas pakeitė vieną dalyką, kurį naudoja {mod}; Detalės yra surinkimo žurnale.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Pagaminta {made_for}; ši instancija veikia {build}. Nuo to laiko žaidimas pakeitė {count} tai, ką naudoja {mod}; Detalės yra surinkimo žurnale.",
+  "The game will be built without them; they stay installed.": "Žaidimas bus kuriamas be jų; Jie lieka įrengti.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Žaidimas bus kuriamas be jų; Jie lieka įrengti. Paprašykite jų autorių atnaujinimo, sukurto šiam žaidimui.",
+  "{count} mods aren't compatible with {build}.": "{count} modifikacijos nėra suderinamos su {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} šiai versijai nebuvo atnaujintos. Išsami informacija yra surinkimo žurnale.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} buvo sukurti {made_for}, kuris yra naujesnis už {build}. Išsami informacija yra surinkimo žurnale.",
+  "{mod} isn't compatible with {build}.": "{mod} nėra suderinamas su {build}."
 }

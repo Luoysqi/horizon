@@ -2285,5 +2285,16 @@
   "Don't build": "Noli aedificare",
   "the fields of {item} changed": "Campi {item} mutati sunt",
   "{item} can no longer be built with a literal": "{item} amplius non potest construi cum litterali",
-  "{item} gained {fields}": "{item} {fields} adeptus est"
+  "{item} gained {fields}": "{item} {fields} adeptus est",
+  "Copy error": "Error copiandi",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Factum pro {made_for}, quod recentius est quam {build}. Unum quod {mod} utitur ibi mutatum est; Singula in log aedificationis sunt.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Factum pro {made_for}, quod recentius est quam {build}. {count} res quas {mod} utitur ibi mutatae sunt; Singula in log aedificationis sunt.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Factum pro {made_for}; haec instantia {build} currit. Ex illo tempore ludus unum mutavit quod {mod} utitur; Singula in log aedificationis sunt.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Factum pro {made_for}; haec instantia {build} currit. Ex illo tempore ludus mutavit res {count} quas {mod} utitur; Singula in log aedificationis sunt.",
+  "The game will be built without them; they stay installed.": "Ludus sine illis aedificabitur; Manent installata.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Ludus sine illis aedificabitur; Manent installata. Roga auctores eorum ut renovatio huius ludi fiat.",
+  "{count} mods aren't compatible with {build}.": "Modi {count} cum {build} non conveniunt.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} pro hac versione non renovata est. Singula in log constructionis sunt.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} facti sunt pro {made_for}, quod recentior est quam {build}. Singula in log constructionis sunt.",
+  "{mod} isn't compatible with {build}.": "{mod} cum {build} non compatitur."
 }

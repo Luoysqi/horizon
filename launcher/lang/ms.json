@@ -2285,5 +2285,16 @@
   "Don't build": "Jangan bina",
   "the fields of {item} changed": "medan {item} telah berubah",
   "{item} can no longer be built with a literal": "{item} tidak lagi boleh dibina dengan literal",
-  "{item} gained {fields}": "{item} mendapat {fields}"
+  "{item} gained {fields}": "{item} mendapat {fields}",
+  "Copy error": "Ralat salinan",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Dibuat untuk {made_for}, yang lebih baru daripada {build}. Satu perkara yang {mod} gunakan telah berubah di situ; Butiran ada dalam log binaan.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Dibuat untuk {made_for}, yang lebih baru daripada {build}. {count} perkara yang {mod} gunakan telah berubah di situ; Butiran ada dalam log binaan.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Dibuat untuk {made_for}; contoh ini menjalankan {build}. Sejak itu, permainan mengubah satu perkara yang {mod} gunakan; Butiran ada dalam log binaan.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Dibuat untuk {made_for}; contoh ini menjalankan {build}. Sejak itu permainan mengubah perkara {count} yang digunakan {mod}; Butiran ada dalam log binaan.",
+  "The game will be built without them; they stay installed.": "Permainan akan dibina tanpa mereka; Ia kekal terpasang.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Permainan akan dibina tanpa mereka; Ia kekal terpasang. Tanya penulis mereka tentang kemas kini yang dibuat untuk permainan ini.",
+  "{count} mods aren't compatible with {build}.": "Mod {count} tidak serasi dengan {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} belum dikemas kini untuk versi ini. Butiran ada dalam log binaan.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} dibuat untuk {made_for}, yang lebih baru daripada {build}. Butiran ada dalam log binaan.",
+  "{mod} isn't compatible with {build}.": "{mod} tidak serasi dengan {build}."
 }

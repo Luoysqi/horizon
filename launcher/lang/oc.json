@@ -2285,5 +2285,16 @@
   "Don't build": "Construïssètz pas",
   "the fields of {item} changed": "los camps de {item} cambièron",
   "{item} can no longer be built with a literal": "{item} pòt pus èsser bastit amb un literal",
-  "{item} gained {fields}": "{item} ganhèt {fields}"
+  "{item} gained {fields}": "{item} ganhèt {fields}",
+  "Copy error": "Error de còpia",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Fach per {made_for}, que es mai recent que {build}. Una causa que {mod} utiliza a cambiat aquí; Los detalhs son dins lo log de compilacion.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Fach per {made_for}, que es mai recent que {build}. {count} çò que {mod} utiliza a cambiat aquí; Los detalhs son dins lo log de compilacion.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Facha per {made_for}; aquesta instància executa {build}. Dempuèi, lo jòc a cambiat una causa que {mod} utiliza ; Los detalhs son dins lo log de compilacion.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Facha per {made_for}; Aquesta instància fonciona {build}. Dempuèi, lo jòc a cambiat {count} causas {mod} utiliza; Los detalhs son dins lo log de compilacion.",
+  "The game will be built without them; they stay installed.": "Lo jòc serà bastit sens eles; Demòran installats.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Lo jòc serà bastit sens eles; Demòran installats. Demandatz a lors autors una mesa a jorn facha per aqueste jòc.",
+  "{count} mods aren't compatible with {build}.": "Los mods {count} son pas compatibles amb {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} es pas estat actualizat per aquesta version. Los detalhs son dins lo registre de construccion.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} foguèron faches per {made_for}, que es mai recent que {build}. Los detalhs son dins lo registre de construccion.",
+  "{mod} isn't compatible with {build}.": "{mod} es pas compatible amb {build}."
 }

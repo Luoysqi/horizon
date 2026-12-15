@@ -2285,5 +2285,16 @@
   "Don't build": "No costruir",
   "the fields of {item} changed": "i canpi de {item} i xe canbiài",
   "{item} can no longer be built with a literal": "{item} no pol esar pì costruìo co un leterałe",
-  "{item} gained {fields}": "{item} ga guadagnà {fields}"
+  "{item} gained {fields}": "{item} ga guadagnà {fields}",
+  "Copy error": "Eror de copia",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Fato pa {made_for}, che xe pì novo de {build}. Na roba che dopara {mod} ła xe canbià; i detagli i xe nel registro deła costrusión.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Fato pa {made_for}, che xe pì novo de {build}. {count} cose {mod} usa cambiate lì; i detagli i xe nel registro deła costrusión.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Fatto per {made_for}; sta istanza ła ga {build}. Da chel momento el zogo el ga canbià na roba che dopara {mod}; i detagli i xe nel registro deła costrusión.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Fatto per {made_for}; sta istanza ła ga {build}. Da chel momento el zogo el ga canbià {count} robe che dopara {mod}; i detagli i xe nel registro deła costrusión.",
+  "The game will be built without them; they stay installed.": "El zogo el sarà costruìo sensa de łori; i resta instałai.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "El zogo el sarà costruìo sensa de łori; i resta instałai. Chiedi ai so autori un ajornamento fato pa sto xogo.",
+  "{count} mods aren't compatible with {build}.": "I mod {count} no i xe conpatìbiłi co {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} no i xe stai ajornai pa sta version. I detagli i xe nel registro deła costrusión.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} i xe stai fati pa {made_for}, che xe pì novo de {build}. I detagli i xe nel registro deła costrusión.",
+  "{mod} isn't compatible with {build}.": "{mod} no l’è conpatìbiłe co {build}."
 }

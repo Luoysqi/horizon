@@ -2285,5 +2285,16 @@
   "Don't build": "Emela ka ị na-aga n'ihu.",
   "the fields of {item} changed": "A na-agbanwe agbanwe agbanwe nke {item}",
   "{item} can no longer be built with a literal": "Enwekwaghị ike iji ụdị nkịtị wuo {item}",
-  "{item} gained {fields}": "{item} nwetara {fields}"
+  "{item} gained {fields}": "{item} nwetara {fields}",
+  "Copy error": "Debata ndehie",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Mere maka {made_for}, nke bụ ọhụrụ karịa {build}. Otu ihe {mod} na-eji gbanwere ebe ahụ; Nkọwa zuru ezu dị n'ime ndekọ ihe owuwu.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Mere maka {made_for}, nke bụ ọhụrụ karịa {build}. {count} ihe {mod} na-eji gbanwere ebe ahụ; Nkọwa zuru ezu dị n'ime ndekọ ihe owuwu.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Mere maka {made_for}; Ihe atụ a na-agba ọsọ {build}. Kemgbe ahụ, egwuregwu ahụ gbanwere otu ihe {mod} na-eji; Nkọwa zuru ezu dị n'ime ndekọ ihe owuwu.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Mere maka {made_for}; Ihe atụ a na-agba ọsọ {build}. Kemgbe ahụ, egwuregwu ahụ gbanwere {count} ihe {mod} na-eji; Nkọwa zuru ezu dị n'ime ndekọ ihe owuwu.",
+  "The game will be built without them; they stay installed.": "A ga-ewu egwuregwu ahụ n'enweghị ha; ha na-anọgide na-arụ ọrụ.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "A ga-ewu egwuregwu ahụ n'enweghị ha; ha na-anọgide na-arụ ọrụ. Jụọ ndị na-ede blọgụ gị maka mmelite maka egwuregwu a.",
+  "{count} mods aren't compatible with {build}.": "{count} mods adịghị dakọtara na {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "A naghị emelite {mods} maka nsụgharị a. Nkọwa zuru ezu dị na log ụlọ.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "E mere {mods} maka {made_for}, nke dị ọhụrụ karịa {build}. Nkọwa zuru ezu dị na log ụlọ.",
+  "{mod} isn't compatible with {build}.": "{mod} adabaghị na {build}."
 }

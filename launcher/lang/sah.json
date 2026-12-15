@@ -2285,5 +2285,16 @@
   "Don't build": "Тутума",
   "the fields of {item} changed": "{item} эйгэлэрэ уларыйбыттар",
   "{item} can no longer be built with a literal": "{item} аны буквальнайынан оҥоһуллубат",
-  "{item} gained {fields}": "{item} ылбыта {fields}"
+  "{item} gained {fields}": "{item} ылбыта {fields}",
+  "Copy error": "Көһөрүү сыыһата",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for}-ка анаан оҥоһуллубут, ол {build}-тан саҥа. {mod} туһанар биир дьыалата онно уларыйбыт; сиһилии оҥоһуу логугар баар.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for}-ка анаан оҥоһуллубут, ол {build}-тан саҥа. {count} {mod} туһанар тэриллэрэ онно уларыйбыттар; сиһилии оҥоһуу логугар баар.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for}-ка анаан оҥоһуллубут; бу экземпляр {build} үлэлиир. Онтон ыла оонньуу {mod} туһанар биир өрүтүн уларыппыта; сиһилии оҥоһуу логугар баар.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "{made_for} оҥоһуллубута; бу экземпляр {build} үлэлиир. Онтон ыла оонньуу {count} {mod} туһанар тэриллэрин уларыппыта; сиһилии оҥоһуу логугар баар.",
+  "The game will be built without them; they stay installed.": "Оонньуу кинилэрэ суох тутуллуоҕа; туруоруллан хаалаллар.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Оонньуу кинилэрэ суох тутуллуоҕа; туруоруллан хаалаллар. Бу оонньууга анаан оҥоһуллубут саҥардыы туһунан ааптардарыттан ыйыт.",
+  "{count} mods aren't compatible with {build}.": "{count} модтара {build}-ка сөп түбэспэттэр.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} бу версияҕа саҥардыллыбатах. Сиһилии оҥоһуу логугар баар.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} {made_for}-ка анаан оҥоһуллубута, ол {build}-тан саҥа. Сиһилии оҥоһуу логугар баар.",
+  "{mod} isn't compatible with {build}.": "{mod} {build}-ка сөп түбэспэт."
 }

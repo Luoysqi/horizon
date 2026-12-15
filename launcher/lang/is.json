@@ -2285,5 +2285,16 @@
   "Don't build": "Ekki byggja",
   "the fields of {item} changed": "sviðin í {item} breyttust",
   "{item} can no longer be built with a literal": "{item} er ekki lengur hægt að byggja með bókstaflegu",
-  "{item} gained {fields}": "{item} fékk {fields}"
+  "{item} gained {fields}": "{item} fékk {fields}",
+  "Copy error": "Afritunarvilla",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Gert fyrir {made_for}, sem er nýrra en {build}. Eitt sem {mod} notar breyttist þar; Nánari upplýsingar eru í byggingarskránni.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Gert fyrir {made_for}, sem er nýrra en {build}. {count} hlutir sem {mod} notar breyttust þar; Nánari upplýsingar eru í byggingarskránni.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Gert fyrir {made_for}; þetta eintak keyrir {build}. Síðan þá breytti leikurinn einu sem {mod} notar; Nánari upplýsingar eru í byggingarskránni.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Gert fyrir {made_for}; þetta eintak keyrir {build}. Síðan þá breytti leikurinn hlutum {count} sem {mod} notar; Nánari upplýsingar eru í byggingarskránni.",
+  "The game will be built without them; they stay installed.": "Leikurinn verður byggður án þeirra; Þau eru áfram uppsett.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Leikurinn verður byggður án þeirra; Þau eru áfram uppsett. Spurðu höfunda þeirra um uppfærslu fyrir þennan leik.",
+  "{count} mods aren't compatible with {build}.": "{count} mods eru ekki samhæf við {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} hefur ekki verið uppfært fyrir þessa útgáfu. Nánari upplýsingar eru í byggingarskránni.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} voru gerð fyrir {made_for}, sem er nýrra en {build}. Nánari upplýsingar eru í byggingarskránni.",
+  "{mod} isn't compatible with {build}.": "{mod} er ekki samhæft við {build}."
 }

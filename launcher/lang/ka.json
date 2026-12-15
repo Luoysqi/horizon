@@ -2285,5 +2285,16 @@
   "Don't build": "არ ააშენო",
   "the fields of {item} changed": "{item}-ის ველები შეიცვალა",
   "{item} can no longer be built with a literal": "{item} აღარ შეიძლება აშენდეს სიტყვასიტყვით",
-  "{item} gained {fields}": "{item} იღებს {fields}-ს"
+  "{item} gained {fields}": "{item} იღებს {fields}-ს",
+  "Copy error": "კოპირების შეცდომა",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "შექმნილია {made_for}-ისთვის, რომელიც {build}-ზე ახალია. ერთი რამ, რაც {mod}-ს იყენებს, იქ შეიცვალა; დეტალები ბილდის ჟურნალშია.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "შექმნილია {made_for}-სთვის, რომელიც {build}-ზე ახალია. {count} შეიცვალა {mod} გამოყენება იქ; დეტალები ბილდის ჟურნალშია.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "შექმნილია {made_for}-ისთვის; ეს ინსტანცია მუშაობს {build}-ზე. მას შემდეგ თამაშმა ერთი რამ შეცვალა, რასაც {mod} იყენებს; დეტალები ბილდის ჟურნალშია.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "შექმნილია {made_for}-ისთვის; ეს ინსტანცია მუშაობს {build}-ზე. ამის შემდეგ თამაში შეცვალა {count}-ის ელემენტები, რომლებიც {mod}-ში გამოიყენება; დეტალები ბილდის ჟურნალშია.",
+  "The game will be built without them; they stay installed.": "თამაში მათ გარეშე აშენდება; ისინი დაყენებული რჩება.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "თამაში მათ გარეშე აშენდება; ისინი დაყენებული რჩება. კითხეთ ავტორებს ამ თამაშისთვის განახლების შესახებ.",
+  "{count} mods aren't compatible with {build}.": "{count} მოდები არ არის თავსებადი {build}-თან.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} ამ ვერსიისთვის არ განახლებულა. დეტალები ბილდის ჟურნალშია.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} შეიქმნა {made_for}-ისთვის, რომელიც {build}-ზე ახალია. დეტალები ბილდის ჟურნალშია.",
+  "{mod} isn't compatible with {build}.": "{mod} არ არის თავსებადი {build}-თან."
 }

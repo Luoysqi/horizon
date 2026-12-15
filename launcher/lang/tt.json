@@ -2285,5 +2285,16 @@
   "Don't build": "Төземәгез",
   "the fields of {item} changed": "{item} кырлары үзгәрде",
   "{item} can no longer be built with a literal": "{item}ны хәзер туры мәгънәсе белән төзеп булмый",
-  "{item} gained {fields}": "{item} {fields}ны алды"
+  "{item} gained {fields}": "{item} {fields}ны алды",
+  "Copy error": "Копия хатасы",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for} өчен ясалган, {build}дан яңарак. {mod} кулланган бер әйбер анда үзгәрде; детальләр төзү журналында.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Ул {made_for} өчен эшләнгән, ул {build}. {count} {mod} нәрсә үзгәрде; Нечкәлекләр төзелеш журналында.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for} өчен эшләнгән; бу экземпляр {build} эшли. Шул вакыттан бирле уен {mod} куллана торган бер әйберне үзгәртте; Нечкәлекләр төзелеш журналында.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Ул {made_for}; Бу экземпляр {build}. Шул вакыттан бирле уен {count} {mod} үзгәрде; Нечкәлекләр төзелеш журналында.",
+  "The game will be built without them; they stay installed.": "Уен аларсыз төзеләчәк; алар урнаштырылуда кала.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Уен аларсыз төзеләчәк; алар урнаштырылуда кала. Авторлардан бу уен өчен эшләнгән яңалыкларны сорагыз.",
+  "{count} mods aren't compatible with {build}.": "{count} модлары {build} белән туры килми.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} бу версия өчен яңартылмаган. Нечкәлекләр төзелеш журналында.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} {made_for} өчен эшләнгән, {build}. Нечкәлекләр төзелеш журналында.",
+  "{mod} isn't compatible with {build}.": "{mod} {build} белән туры килми."
 }

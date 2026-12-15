@@ -2285,5 +2285,16 @@
   "Don't build": "אל תבנה",
   "the fields of {item} changed": "השדות של {item} השתנו",
   "{item} can no longer be built with a literal": "{item} כבר לא ניתן לבנייה עם מילולית",
-  "{item} gained {fields}": "{item} קיבל {fields}"
+  "{item} gained {fields}": "{item} קיבל {fields}",
+  "Copy error": "שגיאת העתקה",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "נוצר עבור {made_for}, שהוא חדש יותר מ-{build}. דבר אחד שמשתמשים ב-{mod} השתנה שם; פרטים נמצאים ביומן הבנייה.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "נוצר עבור {made_for}, שהוא חדש יותר {build}. {count} הדברים {mod} השימושים השתנו שם; פרטים נמצאים ביומן הבנייה.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "נוצר עבור {made_for}; מופע זה מריץ {build}. מאז המשחק שינה דבר אחד ש-{mod} משתמש בו; פרטים נמצאים ביומן הבנייה.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "נוצר עבור {made_for}; מופע זה מריץ {build}. מאז המשחק שינה את הדברים של {count} ש-{mod} משתמש בו; פרטים נמצאים ביומן הבנייה.",
+  "The game will be built without them; they stay installed.": "המשחק ייבנה בלעדיהם; הם נשארים מותקנים.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "המשחק ייבנה בלעדיהם; הם נשארים מותקנים. בקש מהמחברים שלהם עדכון שנעשה עבור המשחק הזה.",
+  "{count} mods aren't compatible with {build}.": "המודים של {count} לא תואמים ל-{build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} לא עודכנו עבור גרסה זו. הפרטים נמצאים ביומן הבנייה.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} נוצרו עבור {made_for}, שהוא חדש יותר מ-{build}. הפרטים נמצאים ביומן הבנייה.",
+  "{mod} isn't compatible with {build}.": "{mod} אינו תואם ל-{build}."
 }

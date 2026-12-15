@@ -2285,5 +2285,16 @@
   "Don't build": "Đừng xây dựng",
   "the fields of {item} changed": "các trường của {item} đã thay đổi",
   "{item} can no longer be built with a literal": "{item} không còn có thể được xây dựng bằng literal",
-  "{item} gained {fields}": "{item} tăng {fields}"
+  "{item} gained {fields}": "{item} tăng {fields}",
+  "Copy error": "Lỗi sao chép",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Được thiết kế cho {made_for}, vốn mới hơn {build}. Một điều mà {mod} sử dụng đã thay đổi ở đó; Chi tiết có trong nhật ký xây dựng.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Được thiết kế cho {made_for}, vốn mới hơn {build}. {count} những gì {mod} sử dụng đã thay đổi ở đó; Chi tiết có trong nhật ký xây dựng.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Được thiết kế cho {made_for}; Phiên bản này chạy {build}. Kể từ đó, trò chơi đã thay đổi một thứ mà {mod} sử dụng; Chi tiết có trong nhật ký xây dựng.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Được thiết kế cho {made_for}; Phiên bản này chạy {build}. Kể từ đó, trò chơi đã thay đổi {count} những thứ {mod} sử dụng; Chi tiết có trong nhật ký xây dựng.",
+  "The game will be built without them; they stay installed.": "Trò chơi sẽ được xây dựng mà không cần họ; Chúng vẫn được lắp đặt.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Trò chơi sẽ được xây dựng mà không cần họ; Chúng vẫn được lắp đặt. Hãy hỏi tác giả của họ về bản cập nhật dành cho trò chơi này.",
+  "{count} mods aren't compatible with {build}.": "Các mod {count} không tương thích với {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} chưa được cập nhật cho phiên bản này. Chi tiết có trong nhật ký xây dựng.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} được tạo ra cho {made_for}, vốn mới hơn {build}. Chi tiết có trong nhật ký xây dựng.",
+  "{mod} isn't compatible with {build}.": "{mod} không tương thích với {build}."
 }

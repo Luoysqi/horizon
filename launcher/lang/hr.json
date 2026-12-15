@@ -2285,5 +2285,16 @@
   "Don't build": "Nemoj graditi",
   "the fields of {item} changed": "polja {item} su se promijenila",
   "{item} can no longer be built with a literal": "{item} se više ne može izgraditi s literalom",
-  "{item} gained {fields}": "{item} je dobio {fields}"
+  "{item} gained {fields}": "{item} je dobio {fields}",
+  "Copy error": "Pogreška kopiranja",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Izrađeno za {made_for}, koji je noviji od {build}. Jedna stvar koju koristi {mod} se promijenila; Detalji su u zapisniku izgradnje.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Izrađeno za {made_for}, koji je noviji od {build}. {count} stvari koje {mod} koristi su se tamo promijenile; Detalji su u zapisniku izgradnje.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Izrađeno za {made_for}; ova instanca pokreće {build}. Od tada je igra promijenila jednu stvar koju {mod} koristi; Detalji su u zapisniku izgradnje.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Izrađeno za {made_for}; ova instanca pokreće {build}. Od tada se igra promijenila u {count} stvarima koje {mod} koristi; Detalji su u zapisniku izgradnje.",
+  "The game will be built without them; they stay installed.": "Igra će se graditi bez njih; ostaju instalirani.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Igra će se graditi bez njih; ostaju instalirani. Zatražite od njihovih autora ažuriranje napravljeno za ovu igru.",
+  "{count} mods aren't compatible with {build}.": "{count} modovi nisu kompatibilni sa {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} nisu ažurirani za ovu verziju. Detalji su u zapisniku izgradnje.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} su napravljeni za {made_for}, koji je noviji od {build}. Detalji su u zapisniku izgradnje.",
+  "{mod} isn't compatible with {build}.": "{mod} nije kompatibilan sa {build}."
 }

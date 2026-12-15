@@ -2285,5 +2285,16 @@
   "Don't build": "ຢ່າສ້າງ",
   "the fields of {item} changed": "ຊ່ອງຂໍ້ມູນຂອງ {item} ຖືກປ່ຽນແປງ",
   "{item} can no longer be built with a literal": "{item} ບໍ່ສາມາດສ້າງດ້ວຍຕົວອັກສອນໄດ້ອີກຕໍ່ໄປ",
-  "{item} gained {fields}": "{item} ໄດ້ຮັບ {fields}"
+  "{item} gained {fields}": "{item} ໄດ້ຮັບ {fields}",
+  "Copy error": "ຂໍ້ຜິດພາດການຄັດລອກ",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "ສ້າງມາສໍາລັບ {made_for}, ຊຶ່ງໃຫມ່ກວ່າ {build}. ຫນຶ່ງໃນສິ່ງທີ່ {mod} ໃຊ້ໄດ້ປ່ຽນແປງຢູ່ນັ້ນ; ລາຍລະອຽດຢູ່ໃນບັນທຶກການສ້າງ.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "ສ້າງມາສໍາລັບ {made_for}, ຊຶ່ງໃຫມ່ກວ່າ {build}. ສິ່ງທີ່ {count} ໃຊ້ {mod} ໄດ້ປ່ຽນແປງໄປທີ່ນັ້ນ; ລາຍລະອຽດຢູ່ໃນບັນທຶກການສ້າງ.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "ອອກແບບສໍາລັບ {made_for}; ຕົວຢ່າງນີ້ເຮັດວຽກກັບ {build}. ຈາກນັ້ນເກມໄດ້ປ່ຽນແປງຫນຶ່ງຢ່າງທີ່ {mod} ໃຊ້; ລາຍລະອຽດຢູ່ໃນບັນທຶກການສ້າງ.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "ສ້າງມາເພື່ອ {made_for}; ຕົວຢ່າງນີ້ເຮັດວຽກ {build}. ຈາກນັ້ນເກມໄດ້ປ່ຽນແປງໄປ {count} {mod} ໃຊ້; ລາຍລະອຽດຢູ່ໃນບັນທຶກການສ້າງ.",
+  "The game will be built without them; they stay installed.": "ເກມຈະຖືກສ້າງຂຶ້ນໂດຍບໍ່ມີພວກເຂົາ; ມັນຢູ່ຕິດຢູ່ຕະຫຼອດ.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "ເກມຈະຖືກສ້າງຂຶ້ນໂດຍບໍ່ມີພວກເຂົາ; ມັນຢູ່ຕິດຢູ່ຕະຫຼອດ. ຂໍໃຫ້ນັກພັດທະນາຂອງພວກເຂົາອັບເດດເກມນີ້.",
+  "{count} mods aren't compatible with {build}.": "ໂມດ {count} ບໍ່ສາມາດໃຊ້ງານກັບ {build} ໄດ້.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} ຍັງບໍ່ໄດ້ອັບເດດສໍາລັບຮຸ່ນນີ້. ລາຍລະອຽດຢູ່ໃນບັນທຶກການສ້າງ.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} ໄດ້ຖືກສ້າງສໍາລັບ {made_for}, ຊຶ່ງໃຫມ່ກວ່າ {build}. ລາຍລະອຽດຢູ່ໃນບັນທຶກການສ້າງ.",
+  "{mod} isn't compatible with {build}.": "{mod} ບໍ່ສາມາດໃຊ້ງານຮ່ວມກັບ {build} ໄດ້."
 }

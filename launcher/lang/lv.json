@@ -2285,5 +2285,16 @@
   "Don't build": "Nebūvē",
   "the fields of {item} changed": "{item} lauki mainījās",
   "{item} can no longer be built with a literal": "{item} vairs nevar būvēt ar burtisku",
-  "{item} gained {fields}": "{item} ieguva {fields}"
+  "{item} gained {fields}": "{item} ieguva {fields}",
+  "Copy error": "Kopēšanas kļūda",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Izgatavots {made_for}, kas ir jaunāks par {build}. Viena lieta, ko izmanto {mod}, tur mainījās; Sīkāka informācija ir būvniecības žurnālā.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Izgatavots {made_for}, kas ir jaunāks par {build}. {count} lietas, ko izmanto {mod}, tur mainījās; Sīkāka informācija ir būvniecības žurnālā.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Ražots {made_for}; šī instance darbojas ar {build}. Kopš tā laika spēle ir mainījusi vienu lietu, ko izmanto {mod}; Sīkāka informācija ir būvniecības žurnālā.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Ražots {made_for}; šī instance darbojas ar {build}. Kopš tā laika spēle ir mainījusi {count} lietas, ko izmanto {mod}; Sīkāka informācija ir būvniecības žurnālā.",
+  "The game will be built without them; they stay installed.": "Spēle tiks veidota bez viņiem; Tās paliek uzstādītas.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Spēle tiks veidota bez viņiem; Tās paliek uzstādītas. Lūdziet viņu autoriem atjaunināt šo spēli.",
+  "{count} mods aren't compatible with {build}.": "{count} modi nav savietojami ar {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} šai versijai nav atjaunināts. Sīkāka informācija ir būvniecības žurnālā.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} tika ražotas {made_for} vajadzībām, kas ir jaunāka par {build}. Sīkāka informācija ir būvniecības žurnālā.",
+  "{mod} isn't compatible with {build}.": "{mod} nav savietojams ar {build}."
 }

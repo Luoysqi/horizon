@@ -2285,5 +2285,16 @@
   "Don't build": "Не будуйце",
   "the fields of {item} changed": "палі {item} змяніліся",
   "{item} can no longer be built with a literal": "{item} больш нельга сабраць з літаральнага",
-  "{item} gained {fields}": "{item} атрымаў {fields}"
+  "{item} gained {fields}": "{item} атрымаў {fields}",
+  "Copy error": "Памылка капіравання",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Створана для {made_for}, які новейшы за {build}. Адна рэч, якую выкарыстоўвае {mod}, тут змянілася; Падрабязнасці ёсць у журнале зборкі.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Створана для {made_for}, які новейшы за {build}. {count}, што выкарыстоўвае {mod}, там змянілася; Падрабязнасці ёсць у журнале зборкі.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Створана для {made_for}; гэты экземпляр запускае {build}. З таго часу гульня змяніла адну рэч, якую выкарыстоўвае {mod}; Падрабязнасці ёсць у журнале зборкі.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Створана для {made_for}; гэты экземпляр запускае {build}. З таго часу гульня змяніла {count} тое, што выкарыстоўвае {mod}; Падрабязнасці ёсць у журнале зборкі.",
+  "The game will be built without them; they stay installed.": "Гульня будзе пабудавана без іх; Яны застаюцца на месцы.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Гульня будзе пабудавана без іх; Яны застаюцца на месцы. Папрасіце іх аўтараў зрабіць абнаўленне для гэтай гульні.",
+  "{count} mods aren't compatible with {build}.": "Моды {count} не сумяшчальныя з {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} не абнаўляліся для гэтай версіі. Падрабязнасці ёсць у журнале зборкі.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} былі створаны для {made_for}, які з'яўляецца новейшым за {build}. Падрабязнасці ёсць у журнале зборкі.",
+  "{mod} isn't compatible with {build}.": "{mod} не сумяшчальны з {build}."
 }

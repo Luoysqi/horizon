@@ -2285,5 +2285,16 @@
   "Don't build": "Не строй",
   "the fields of {item} changed": "поля {item} изменились",
   "{item} can no longer be built with a literal": "{item} больше нельзя собрать буквально",
-  "{item} gained {fields}": "{item} получил {fields}"
+  "{item} gained {fields}": "{item} получил {fields}",
+  "Copy error": "Ошибка копирования",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Создано для {made_for}, который новее, чем {build}. Одна вещь, которую использует {mod}, здесь изменилась; Детали находятся в журнале сборки.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Создано для {made_for}, которая сейчас новее, чем {build}. {count} там изменились вещи {mod} использования; Детали находятся в журнале сборки.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Создано для {made_for}; этот экземпляр запускает {build}. С тех пор игра изменила одну вещь, которую использует {mod}; Детали находятся в журнале сборки.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Создано для {made_for}; этот экземпляр запускает {build}. С тех пор игра изменила {count} то, что использует {mod}; Детали находятся в журнале сборки.",
+  "The game will be built without them; they stay installed.": "Игра будет построена без них; Они остаются на месте.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Игра будет построена без них; Они остаются на месте. Попросите их авторов сделать обновление для этой игры.",
+  "{count} mods aren't compatible with {build}.": "Моды {count} несовместимы с {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} не обновлялись для этой версии. Детали есть в журнале сборки.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} были созданы для {made_for}, который новее, чем {build}. Детали есть в журнале сборки.",
+  "{mod} isn't compatible with {build}.": "{mod} несовместим с {build}."
 }

@@ -2285,5 +2285,16 @@
   "Don't build": "Arabat sevel",
   "the fields of {item} changed": "kemmet eo bet maeziennoù {item}",
   "{item} can no longer be built with a literal": "N'hall ket mui sevel {item} gant ul lizherenn",
-  "{item} gained {fields}": "{item} en deus gounezet {fields}"
+  "{item} gained {fields}": "{item} en deus gounezet {fields}",
+  "Copy error": "Fazi eilañ",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Savet evit {made_for}, a zo nevesoc'h eget {build}. Un dra a implij {mod} a zo bet cheñchet eno ; munudoù a zo er marilh sevel.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Savet evit {made_for}, a zo nevesoc'h eget {build}. {count} traoù a implij {mod} a zo bet cheñchet eno; munudoù a zo er marilh sevel.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Graet evit {made_for}; an ensavadur-mañ a ra gant {build}. Abaoe neuze en deus cheñchet ar c'hoari un dra a implij {mod} ; munudoù a zo er marilh sevel.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Graet evit {made_for}; an ensavadur-mañ a ra gant {build}. Abaoe eo bet cheñchet traoù {count} gant ar c'hoari a implij {mod} ; munudoù a zo er marilh sevel.",
+  "The game will be built without them; they stay installed.": "Savet e vo ar c’hoari hepto ; chom a reont staliet.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Savet e vo ar c’hoari hepto ; chom a reont staliet. Goulennit digant o aozerien un hizivadenn graet evit ar c'hoari-mañ.",
+  "{count} mods aren't compatible with {build}.": "N'eo ket kenglotus ar modoù {count} gant {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "N'eo ket bet hizivaet {mods} evit ar stumm-mañ. Emañ ar munudoù er marilh sevel.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} a oa bet savet evit {made_for}, a zo nevesoc'h eget {build}. Emañ ar munudoù er marilh sevel.",
+  "{mod} isn't compatible with {build}.": "{mod} n'eo ket kenglotus gant {build}."
 }

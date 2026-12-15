@@ -2285,5 +2285,16 @@
   "Don't build": "Ära ehita",
   "the fields of {item} changed": "{item} väljad muutusid",
   "{item} can no longer be built with a literal": "{item}-i ei saa enam ehitada sõnasõnalise",
-  "{item} gained {fields}": "{item} sai {fields}"
+  "{item} gained {fields}": "{item} sai {fields}",
+  "Copy error": "Kopeerimisviga",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Tehtud {made_for} jaoks, mis on uuem kui {build}. Üks asi, mida {mod} kasutab, muutus seal; üksikasjad on ehituslogis.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Tehtud {made_for} jaoks, mis on uuem kui {build}. {count} asjad, mida {mod} kasutab, muutusid seal; üksikasjad on ehituslogis.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Valmistatud {made_for} jaoks; see eksemplar käivitab {build}. Sellest ajast alates on mäng muutnud üht asja, mida {mod} kasutab; üksikasjad on ehituslogis.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Valmistatud {made_for} jaoks; see eksemplar käivitab {build}. Sellest ajast alates on mäng muutnud {count}-i asju, mida {mod} kasutab; üksikasjad on ehituslogis.",
+  "The game will be built without them; they stay installed.": "Mäng ehitatakse ilma nendeta; Need jäävad paigaldatuks.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Mäng ehitatakse ilma nendeta; Need jäävad paigaldatuks. Küsi nende autoritelt selle mängu jaoks tehtud uuendust.",
+  "{count} mods aren't compatible with {build}.": "{count} modid ei ole {build}-ga ühilduvad.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} pole selle versiooni jaoks uuendatud. Detailid on ehituslogis.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} loodi {made_for} jaoks, mis on uuem kui {build}. Detailid on ehituslogis.",
+  "{mod} isn't compatible with {build}.": "{mod} ei ühildu {build}-ga."
 }

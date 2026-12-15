@@ -2285,5 +2285,16 @@
   "Don't build": "Төҙөмәгеҙ",
   "the fields of {item} changed": "{item} ҡырҙары үҙгәрҙе",
   "{item} can no longer be built with a literal": "{item}-ты хәҙер тура мәғәнәлә төҙөп булмай",
-  "{item} gained {fields}": "{item} {fields}-ты алды"
+  "{item} gained {fields}": "{item} {fields}-ты алды",
+  "Copy error": "Күсереп алыу хатаһы",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for} өсөн эшләнгән, ул {build}-тан яңыраҡ. {mod} ҡулланған бер нәмә шунда үҙгәрҙе; Тулыраҡ мәғлүмәт төҙөү журналында бар.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for} өсөн эшләнгән, ул {build}-тан яңыраҡ. {count}-тың {mod} ҡулланған әйберҙәре шунда үҙгәрҙе; Тулыраҡ мәғлүмәт төҙөү журналында бар.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for} өсөн эшләнгән; был инстанция {build}-ты эшләй. Шунан һуң уйын {mod} ҡулланған бер нәмәне үҙгәртте; Тулыраҡ мәғлүмәт төҙөү журналында бар.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Ул {made_for}; был инстанция {build}. Шунан һуң уйын {count} {mod} ҡулланған әйберҙәрҙе үҙгәртте; Тулыраҡ мәғлүмәт төҙөү журналында бар.",
+  "The game will be built without them; they stay installed.": "Уйын уларһыҙ төҙөләсәк; Улар үҙ урынында ҡала.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Уйын уларһыҙ төҙөләсәк; Улар үҙ урынында ҡала. Уларҙан был уйын өсөн яңыртыу һорағыҙ.",
+  "{count} mods aren't compatible with {build}.": "{count} модтары {build} менән ярашлы түгел.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} был версия өсөн яңыртылмаған. Тулыраҡ мәғлүмәт төҙөү журналында бар.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} {made_for} өсөн эшләнгән, ул {build}-тан яңыраҡ. Тулыраҡ мәғлүмәт төҙөү журналында бар.",
+  "{mod} isn't compatible with {build}.": "{mod} {build} менән ярашлы түгел."
 }

@@ -2285,5 +2285,16 @@
   "Don't build": "Nicht bauen",
   "the fields of {item} changed": "die Felder von {item} haben sich geändert",
   "{item} can no longer be built with a literal": "{item} kann nicht länger mit einem Literal gebaut werden",
-  "{item} gained {fields}": "{item} erhielt {fields}"
+  "{item} gained {fields}": "{item} erhielt {fields}",
+  "Copy error": "Kopierfehler",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Erstellt für {made_for}, das neuer ist als {build}. Eine Sache, die {mod} verwendet, hat sich dort geändert; Details finden Sie im Build-Log.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Erstellt für {made_for}, das neuer ist als {build}. {count}-Funktionen, die {mod} verwendet, wurden dort geändert; Details finden Sie im Build-Log.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Erstellt für {made_for}; diese Instanz führt {build} aus. Seitdem hat das Spiel eine Sache geändert, die {mod} verwendet; Details finden Sie im Build-Log.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Erstellt für {made_for}; diese Instanz führt {build} aus. Seitdem hat das Spiel die {count}-Dinge verändert, die {mod} verwendet; Details finden Sie im Build-Log.",
+  "The game will be built without them; they stay installed.": "Das Spiel wird ohne sie gebaut; Sie bleiben installiert.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Das Spiel wird ohne sie gebaut; Sie bleiben installiert. Frag deren Autoren nach einem Update für dieses Spiel.",
+  "{count} mods aren't compatible with {build}.": "{count}-Mods sind nicht mit {build} kompatibel.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} wurde für diese Version nicht aktualisiert. Details finden Sie im Build-Log.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} wurden für {made_for} entwickelt, das neuer ist als {build}. Details finden Sie im Build-Log.",
+  "{mod} isn't compatible with {build}.": "{mod} ist nicht mit {build} kompatibel."
 }

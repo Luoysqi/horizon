@@ -2285,5 +2285,16 @@
   "Don't build": "No costruî",
   "the fields of {item} changed": "i cjamps di {item} a son cambiâts",
   "{item} can no longer be built with a literal": "{item} nol pues plui jessi costruît cuntun leterâl",
-  "{item} gained {fields}": "{item} al à vuadagnât {fields}"
+  "{item} gained {fields}": "{item} al à vuadagnât {fields}",
+  "Copy error": "Erôr di copie",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Fat par {made_for}, che al è plui gnûf di {build}. Une robe che {mod} al dopre e je cambiade li; i detais a son tal regjstri de costruzion.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Fat par {made_for}, che al è plui gnûf di {build}. {count} robis {mod} al dopre cambiât li; i detais a son tal regjstri de costruzion.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Fat par {made_for}; chest esempli al eseguìs {build}. Di chê volte il zûc al à cambiât une robe che {mod} al dopre; i detais a son tal regjstri de costruzion.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Fat par {made_for}; chest esempli al eseguìs {build}. Di chê volte il zûc al à cambiât {count} robis che {mod} al dopre; i detais a son tal regjstri de costruzion.",
+  "The game will be built without them; they stay installed.": "Il zûc al sarà costruît cence di lôr; a restin instalâts.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Il zûc al sarà costruît cence di lôr; a restin instalâts. Dumanda ai lôr autôrs un gnûf fat par chest zûc.",
+  "{count} mods aren't compatible with {build}.": "I mods {count} no son compatibii cun {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} no son stâts agjiornâts par cheste version. I detais a son tal regjstri de costruzion.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} a son stâts fats par {made_for}, che al è plui gnûf di {build}. I detais a son tal regjstri de costruzion.",
+  "{mod} isn't compatible with {build}.": "{mod} nol è compatibil cun {build}."
 }

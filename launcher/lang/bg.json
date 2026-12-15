@@ -2285,5 +2285,16 @@
   "Don't build": "Не строи",
   "the fields of {item} changed": "полетата на {item} се промениха",
   "{item} can no longer be built with a literal": "{item} вече не може да бъде изграден с буквален",
-  "{item} gained {fields}": "{item} спечели {fields}"
+  "{item} gained {fields}": "{item} спечели {fields}",
+  "Copy error": "Грешка при копиране",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Създаден за {made_for}, който е по-нов от {build}. Едно нещо, което {mod} използва, се промени там; Подробностите са в дневника на сглобяването.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Създаден за {made_for}, който е по-нов от {build}. {count} нещата, които използва {mod}, се промениха там; Подробностите са в дневника на сглобяването.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Създаден за {made_for}; този инстанция изпълнява {build}. Оттогава играта промени едно нещо, което {mod} използва; Подробностите са в дневника на сглобяването.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Създаден за {made_for}; този инстанция изпълнява {build}. Оттогава играта промени {count} нещата, които използва {mod}; Подробностите са в дневника на сглобяването.",
+  "The game will be built without them; they stay installed.": "Играта ще бъде изградена без тях; Те остават на място.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Играта ще бъде изградена без тях; Те остават на място. Попитайте техните автори за актуализация за тази игра.",
+  "{count} mods aren't compatible with {build}.": "{count} модовете не са съвместими със {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} не са обновявани за тази версия. Подробностите са в дневника на строителството.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} са създадени за {made_for}, който е по-нов от {build}. Подробностите са в дневника на строителството.",
+  "{mod} isn't compatible with {build}.": "{mod} не е съвместим със {build}."
 }

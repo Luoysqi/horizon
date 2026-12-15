@@ -2285,5 +2285,16 @@
   "Don't build": "Na tog",
   "the fields of {item} changed": "dh'atharraich raointean {item}",
   "{item} can no longer be built with a literal": "Chan urrainnear {item} a thogail tuilleadh le litireil",
-  "{item} gained {fields}": "Choisinn {item} {fields}"
+  "{item} gained {fields}": "Choisinn {item} {fields}",
+  "Copy error": "Dèan lethbhreac dhen mhearachd",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Air a dhèanamh airson {made_for}, a tha nas ùire na {build}. Dh'atharraich aon rud a chleachdas {mod} an sin; tha mion-fhiosrachadh anns a’ chlàr togail.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Air a dhèanamh airson {made_for}, a tha nas ùire na {build}. {count} rudan a chleachdas {mod} air an atharrachadh an sin; tha mion-fhiosrachadh anns a’ chlàr togail.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Air a dhèanamh airson {made_for}; tha an t-eisimpleir seo a’ ruith {build}. Bhon uairsin dh'atharraich an geama aon rud a chleachdas {mod}; tha mion-fhiosrachadh anns a’ chlàr togail.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Air a dhèanamh airson {made_for}; tha an t-eisimpleir seo a’ ruith {build}. Bhon uairsin dh'atharraich an geama rudan {count} a chleachdas {mod}; tha mion-fhiosrachadh anns a’ chlàr togail.",
+  "The game will be built without them; they stay installed.": "Thèid an geam a thogail às an aonais; fuirich iad air an stàladh.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Thèid an geam a thogail às an aonais; fuirich iad air an stàladh. Faighnich dha na h-ùghdaran aca airson ùrachadh a chaidh a dhèanamh airson a’ gheama seo.",
+  "{count} mods aren't compatible with {build}.": "Chan eil mòdan {count} co-chòrdail ri {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} cha deach ùrachadh airson an tionndaidh seo. Tha mion-fhiosrachadh anns a’ chlàr togail.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "Chaidh {mods} a dhèanamh airson {made_for}, a tha nas ùire na {build}. Tha mion-fhiosrachadh anns a’ chlàr togail.",
+  "{mod} isn't compatible with {build}.": "Chan eil {mod} co-chòrdail ri {build}."
 }

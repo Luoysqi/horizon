@@ -2285,5 +2285,16 @@
   "Don't build": "Ungakhi",
   "the fields of {item} changed": "Izinkambu ze-{item} zishintshiwe",
   "{item} can no longer be built with a literal": "I-{item} ayisakwazi ukwakhiwa nge-Liter",
-  "{item} gained {fields}": "I-{item} ithole i-{fields}"
+  "{item} gained {fields}": "I-{item} ithole i-{fields}",
+  "Copy error": "Kopisha iphutha",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Yenzelwe i-{made_for}, entsha kune-{build}. Into eyodwa i-{mod} isebenzisa ishintshile lapho; Imininingwane itholakala ebhokisini lokwakha.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Yenzelwe i-{made_for}, entsha kune-{build}. {count} izinto {mod} isebenzisa zishintshile lapho; Imininingwane itholakala ebhokisini lokwakha.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Yenzelwe i-{made_for}; lesi sibonelo sisebenzisa i-{build}. Kusukela ngaleso sikhathi umdlalo washintsha into eyodwa i-{mod} esebenzisayo; Imininingwane itholakala ebhokisini lokwakha.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Yenzelwe i-{made_for}; lesi sibonelo sisebenzisa i-{build}. Kusukela ngaleso sikhathi umdlalo ushintshe izinto ze-{count} izinto ezisetshenziswa yi-{mod}; Imininingwane itholakala ebhokisini lokwakha.",
+  "The game will be built without them; they stay installed.": "Umdlalo uzokwakhiwa ngaphandle kwabo; Bahlala befakiwe.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Umdlalo uzokwakhiwa ngaphandle kwabo; Bahlala befakiwe. Buza ababhali bakho ukuthi bakunikeze isibuyekezo esenzelwe lo mdlalo.",
+  "{count} mods aren't compatible with {build}.": "I-{count} mods ayihambisani ne-{build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "I-{mods} ayikabuyekezwa kule nguqulo. Imininingwane itholakala ku-log yokwakha.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "I-{mods} yenzelwe i-{made_for}, entsha kune-{build}. Imininingwane itholakala ku-log yokwakha.",
+  "{mod} isn't compatible with {build}.": "I-{mod} ayihambisani ne-{build}."
 }

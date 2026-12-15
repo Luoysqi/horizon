@@ -2285,5 +2285,16 @@
   "Don't build": "Ná tóg",
   "the fields of {item} changed": "athraíodh réimsí {item}",
   "{item} can no longer be built with a literal": "Ní féidir {item} a thógáil a thuilleadh le litriúil",
-  "{item} gained {fields}": "Ghnóthaigh {item} {fields}"
+  "{item} gained {fields}": "Ghnóthaigh {item} {fields}",
+  "Copy error": "Earráid chóipeála",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Déanta do {made_for}, atá níos nuaí ná {build}. D'athraigh rud amháin a úsáideann {mod} ansin; Tá na sonraí sa log tógála.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Déanta do {made_for}, atá níos nuaí ná {build}. {count} rudaí a úsáideann {mod} athraíodh ansin; Tá na sonraí sa log tógála.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Déanta do {made_for}; ritheann an cás seo {build}. Ó shin i leith d'athraigh an cluiche rud amháin a úsáideann {mod}; Tá na sonraí sa log tógála.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Déanta do {made_for}; ritheann an cás seo {build}. Ó shin i leith d'athraigh an cluiche {count} na rudaí a úsáideann {mod}; Tá na sonraí sa log tógála.",
+  "The game will be built without them; they stay installed.": "Tógfar an cluiche gan iad; fanann siad suiteáilte.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Tógfar an cluiche gan iad; fanann siad suiteáilte. Iarr ar a n-údair nuashonrú a rinneadh don chluiche seo.",
+  "{count} mods aren't compatible with {build}.": "Níl mods {count} comhoiriúnach le {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "Níor nuashonraíodh {mods} don leagan seo. Tá na sonraí sa loga tógála.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "Rinneadh {mods} do {made_for}, atá níos nuaí ná {build}. Tá na sonraí sa loga tógála.",
+  "{mod} isn't compatible with {build}.": "Níl {mod} comhoiriúnach le {build}."
 }

@@ -2285,5 +2285,16 @@
   "Don't build": "İnşa etme",
   "the fields of {item} changed": "{item} alanları değişti",
   "{item} can no longer be built with a literal": "{item} artık literal ile inşa edilemez",
-  "{item} gained {fields}": "{item} kazandı {fields}"
+  "{item} gained {fields}": "{item} kazandı {fields}",
+  "Copy error": "Kopyalama hatası",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for} için yapıldı, bu {build}'ten daha yeni. {mod}'in kullandığı bir şey burada değişti; detaylar yapı günlüğünde yer alır.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for} için yapıldı, bu {build}'ten daha yeni. {count}'in kullandığı şeyler {mod}'in burada değişti; detaylar yapı günlüğünde yer alır.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for} için üretildi; bu örnek {build} çalıştırır. O zamandan beri oyun {mod}'in kullandığı bir şeyi değiştirdi; detaylar yapı günlüğünde yer alır.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "{made_for} için yapıldı; Bu örnek {build} çalıştırır. O zamandan beri oyun {mod} kullanımları {count} değişti; detaylar yapı günlüğünde yer alır.",
+  "The game will be built without them; they stay installed.": "Oyun onlarsız inşa edilecek; Takılı kalmaya devam ederler.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Oyun onlarsız inşa edilecek; Takılı kalmaya devam ederler. Bu oyun için yapılmış bir güncelleme için yazarlarından sorun.",
+  "{count} mods aren't compatible with {build}.": "{count} modları {build} ile uyumlu değil.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} bu sürüm için güncellenmedi. Detaylar yapı günlüğünde yer alıyor.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods}, {made_for}'ten daha yeni olan {build} için üretildi. Detaylar yapı günlüğünde yer alıyor.",
+  "{mod} isn't compatible with {build}.": "{mod}, {build} ile uyumlu değil."
 }

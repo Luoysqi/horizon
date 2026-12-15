@@ -2285,5 +2285,16 @@
   "Don't build": "Ha dhisin",
   "the fields of {item} changed": "beeraha {item} way is beddeleen",
   "{item} can no longer be built with a literal": "{item} mar dambe laguma dhisi karo literal",
-  "{item} gained {fields}": "{item} oo helay {fields}"
+  "{item} gained {fields}": "{item} oo helay {fields}",
+  "Copy error": "Khaladka nuqul ka sameynta",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Waxaa loo sameeyay {made_for}, oo ka cusub {build}. Hal shay oo {mod} isticmaalo ayaa halkaas ka beddelay; Faahfaahinta waxay ku jirtaa diiwaanka dhismaha.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Waxaa loo sameeyay {made_for}, oo ka cusub {build}. {count} waxyaabaha {mod} isticmaalo ayaa halkaas ka beddelay; Faahfaahinta waxay ku jirtaa diiwaanka dhismaha.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Waxaa loo sameeyay {made_for}; tusaalahan wuxuu ordaa {build}. Tan iyo markaas ciyaartu waxay bedeshay hal shay oo {mod} isticmaasho; Faahfaahinta waxay ku jirtaa diiwaanka dhismaha.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Waxaa loo sameeyay {made_for}; tusaalahan wuxuu ordaa {build}. Tan iyo markaas ciyaartu waxay bedeshay waxyaabaha {count} ay isticmaasho {mod}; Faahfaahinta waxay ku jirtaa diiwaanka dhismaha.",
+  "The game will be built without them; they stay installed.": "Ciyaarta waxaa lagu dhisi doonaa iyaga la'aan; Waxay sii ahaanayaan kuwo la rakibay.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Ciyaarta waxaa lagu dhisi doonaa iyaga la'aan; Waxay sii ahaanayaan kuwo la rakibay. Weydii qoraayaashooda cusbooneysiin loogu talagalay ciyaartan.",
+  "{count} mods aren't compatible with {build}.": "Mods-ka {count} ma la jaanqaadi karaan {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} lama cusbooneysiin noocan. Faahfaahinta waxaa ku jira diiwaanka dhismaha.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} waxaa loo sameeyay {made_for}, taasoo ka cusub {build}. Faahfaahinta waxaa ku jira diiwaanka dhismaha.",
+  "{mod} isn't compatible with {build}.": "{mod} ma la jaanqaadi karo {build}."
 }

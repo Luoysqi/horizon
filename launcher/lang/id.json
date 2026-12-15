@@ -2285,5 +2285,16 @@
   "Don't build": "Jangan membangun",
   "the fields of {item} changed": "bidang {item} berubah",
   "{item} can no longer be built with a literal": "{item} tidak lagi bisa dibangun dengan literal",
-  "{item} gained {fields}": "{item} mendapatkan {fields}"
+  "{item} gained {fields}": "{item} mendapatkan {fields}",
+  "Copy error": "Kesalahan salinan",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Dibuat untuk {made_for}, yang lebih baru dari {build}. Satu hal yang digunakan {mod} berubah di sana; Detailnya ada di log bangunan.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Dibuat untuk {made_for}, yang lebih baru dari {build}. {count} hal-hal yang digunakan {mod} berubah di sana; Detailnya ada di log bangunan.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Dibuat untuk {made_for}; instance ini menjalankan {build}. Sejak saat itu, game ini mengubah satu hal yang digunakan {mod}; Detailnya ada di log bangunan.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Dibuat untuk {made_for}; instance ini menjalankan {build}. Sejak saat itu game mengubah {count} hal-hal yang digunakan {mod}; Detailnya ada di log bangunan.",
+  "The game will be built without them; they stay installed.": "Permainan akan dibangun tanpa mereka; Mereka tetap terpasang.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Permainan akan dibangun tanpa mereka; Mereka tetap terpasang. Tanyakan pada penulis mereka pembaruan yang dibuat untuk game ini.",
+  "{count} mods aren't compatible with {build}.": "Mod {count} tidak kompatibel dengan {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} belum diperbarui untuk versi ini. Detailnya ada di log bangunan.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} dibuat untuk {made_for}, yang lebih baru dari {build}. Detailnya ada di log bangunan.",
+  "{mod} isn't compatible with {build}.": "{mod} tidak kompatibel dengan {build}."
 }

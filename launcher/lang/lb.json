@@ -2285,5 +2285,16 @@
   "Don't build": "Net bauen",
   "the fields of {item} changed": "d'Felder vun {item} hunn sech geännert",
   "{item} can no longer be built with a literal": "{item} kann net méi mat engem literal gebaut ginn",
-  "{item} gained {fields}": "{item} huet {fields} gewonnen"
+  "{item} gained {fields}": "{item} huet {fields} gewonnen",
+  "Copy error": "Kopiefeeler",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Gemaach fir {made_for}, wat méi nei ass wéi {build}. Eng Saach, déi {mod} benotzt, huet sech do geännert; Detailer sinn am Build-Log.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Gemaach fir {made_for}, wat méi nei ass wéi {build}. {count} Saachen, déi {mod} benotzt, hu sech do geännert; Detailer sinn am Build-Log.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Gemaach fir {made_for}; dës Instanz leeft {build}. Zënterhier huet d'Spill eng Saach geännert, déi {mod} benotzt; Detailer sinn am Build-Log.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Gemaach fir {made_for}; dës Instanz leeft {build}. Zënterhier huet d'Spill d'{count} Saachen geännert, déi {mod} benotzt; Detailer sinn am Build-Log.",
+  "The game will be built without them; they stay installed.": "D'Spill gëtt ouni si gebaut; Si bleiwen installéiert.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "D'Spill gëtt ouni si gebaut; Si bleiwen installéiert. hir Auteuren no engem Update fir dëst Spill.",
+  "{count} mods aren't compatible with {build}.": "{count} Mods si net kompatibel mat {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} gouf fir dës Versioun net aktualiséiert. Detailer sinn am Build-Log.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} goufen fir {made_for} gemaach, wat méi nei ass wéi {build}. Detailer sinn am Build-Log.",
+  "{mod} isn't compatible with {build}.": "{mod} ass net kompatibel mat {build}."
 }

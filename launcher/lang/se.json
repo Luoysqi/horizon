@@ -2285,5 +2285,16 @@
   "Don't build": "Ale hukse",
   "the fields of {item} changed": "{item}-suorggit leat rievdaduvvon",
   "{item} can no longer be built with a literal": "{item} ii sáhte šat huksejuvvot čálalaččat",
-  "{item} gained {fields}": "{item} oaččui {fields}"
+  "{item} gained {fields}": "{item} oaččui {fields}",
+  "Copy error": "Kopierenmeattáhus",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Ráhkaduvvon {made_for}:ii, mii lea ođđaseabbo go {build}. Okta ášši maid {mod} geavaha rievddai doppe; dieđut leat huksenlogus.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Ráhkaduvvon {made_for}:ii, mii lea ođđaseabbo go {build}. {count} áššit maid {mod} geavaha leat rievdan doppe; dieđut leat huksenlogus.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Ráhkaduvvon {made_for}:ii; dát instansa čađaha {build}. Dan rájes rievdadii speallu ovtta ášši maid {mod} geavaha; dieđut leat huksenlogus.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Ráhkaduvvon {made_for}:ii; dát instansa čađaha {build}. Dan rájes speallu rievdadii {count} áššiid maid {mod} geavaha; dieđut leat huksenlogus.",
+  "The game will be built without them; they stay installed.": "Speallu huksejuvvo daid haga; dat bissot installerejuvvon.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Speallu huksejuvvo daid haga; dat bissot installerejuvvon. Jeara sin čálliin ođasmahttima dán spealu várás.",
+  "{count} mods aren't compatible with {build}.": "{count}-modeallat eai leat kompatibel {build}:in.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} ii leat ođasmahttojuvvon dán veršuvdnii. Dieđut leat huksenlogus.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} lea ráhkaduvvon {made_for}:ii, mii lea ođđaseabbo go {build}. Dieđut leat huksenlogus.",
+  "{mod} isn't compatible with {build}.": "{mod} ii leat kompatibel {build}:in."
 }

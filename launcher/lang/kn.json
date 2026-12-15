@@ -2285,5 +2285,16 @@
   "Don't build": "ನಿರ್ಮಿಸಬೇಡಿ",
   "the fields of {item} changed": "{item} ನ ಕ್ಷೇತ್ರಗಳು ಬದಲಾಗಿದೆ",
   "{item} can no longer be built with a literal": "{item} ಅನ್ನು ಇನ್ನು ಮುಂದೆ ಲಿಟರಲ್ ನೊಂದಿಗೆ ನಿರ್ಮಿಸಲಾಗುವುದಿಲ್ಲ",
-  "{item} gained {fields}": "{item} ಪಡೆದಿದೆ {fields}"
+  "{item} gained {fields}": "{item} ಪಡೆದಿದೆ {fields}",
+  "Copy error": "ನಕಲಿಸುವ ದೋಷ",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for} ಗಾಗಿ ತಯಾರಿಸಲಾಗಿದೆ, ಇದು {build} ಗಿಂತ ಹೊಸದು. {mod} ಬಳಸುವ ಒಂದು ವಿಷಯ ಅಲ್ಲಿ ಬದಲಾಗಿದೆ; ವಿವರಗಳು ಬಿಲ್ಡ್ ಲಾಗ್ ನಲ್ಲಿ ಇವೆ.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for} ಗಾಗಿ ತಯಾರಿಸಲಾಗಿದೆ, ಇದು {build} ಗಿಂತ ಹೊಸದು. {count} ನಲ್ಲಿ {mod} ಬಳಸುವ ವಸ್ತುಗಳು ಅಲ್ಲಿ ಬದಲಾಗಿವೆ; ವಿವರಗಳು ಬಿಲ್ಡ್ ಲಾಗ್ ನಲ್ಲಿ ಇವೆ.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for} ಗಾಗಿ ತಯಾರಿಸಲಾಗಿದೆ; ಈ ಇನ್ಸ್ಟಾನ್ಸ್ {build} ಅನ್ನು ಚಾಲನೆ ಮಾಡುತ್ತದೆ. ಆ ನಂತರ ಆಟವು {mod} ಬಳಸುವ ಒಂದು ವಿಷಯವನ್ನು ಬದಲಾಯಿಸಿತು; ವಿವರಗಳು ಬಿಲ್ಡ್ ಲಾಗ್ ನಲ್ಲಿ ಇವೆ.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "{made_for} ಗಾಗಿ ತಯಾರಿಸಲಾಗಿದೆ; ಈ ಇನ್ಸ್ಟಾನ್ಸ್ {build} ಅನ್ನು ಚಾಲನೆ ಮಾಡುತ್ತದೆ. ಆ ನಂತರ ಆಟವು {count} ಬಳಸುವ {mod} ಅನ್ನು ಬದಲಾಯಿಸಿತು; ವಿವರಗಳು ಬಿಲ್ಡ್ ಲಾಗ್ ನಲ್ಲಿ ಇವೆ.",
+  "The game will be built without them; they stay installed.": "ಆಟವನ್ನು ಅವುಗಳಿಲ್ಲದೆ ನಿರ್ಮಿಸಲಾಗುತ್ತದೆ; ಅವು ಸ್ಥಾಪಿತವಾಗಿರುತ್ತವೆ.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "ಆಟವನ್ನು ಅವುಗಳಿಲ್ಲದೆ ನಿರ್ಮಿಸಲಾಗುತ್ತದೆ; ಅವು ಸ್ಥಾಪಿತವಾಗಿರುತ್ತವೆ. ಈ ಆಟಕ್ಕೆ ಮಾಡಿದ ನವೀಕರಣಕ್ಕಾಗಿ ಅವರ ಲೇಖಕರನ್ನು ಕೇಳಿ.",
+  "{count} mods aren't compatible with {build}.": "{count} ಮೋಡ್ಗಳು {build} ಗೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "ಈ ಆವೃತ್ತಿಗೆ {mods} ಅನ್ನು ನವೀಕರಿಸಲಾಗಿಲ್ಲ. ವಿವರಗಳು ಬಿಲ್ಡ್ ಲಾಗ್ ನಲ್ಲಿ ಇವೆ.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} ಅನ್ನು {made_for} ಗಾಗಿ ತಯಾರಿಸಲಾಗಿದೆ, ಇದು {build} ಗಿಂತ ಹೊಸದು. ವಿವರಗಳು ಬಿಲ್ಡ್ ಲಾಗ್ ನಲ್ಲಿ ಇವೆ.",
+  "{mod} isn't compatible with {build}.": "{mod} {build} ಗೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ."
 }

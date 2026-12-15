@@ -2285,5 +2285,16 @@
   "Don't build": "作るな",
   "the fields of {item} changed": "{item}のフィールドが変更されました",
   "{item} can no longer be built with a literal": "{item} はもはや",
-  "{item} gained {fields}": "{item} は {fields} を獲得した"
+  "{item} gained {fields}": "{item} は {fields} を獲得した",
+  "Copy error": "コピーエラー",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for}用に作られており、{build}よりも新しいものです。{mod}が使っているものが一つ変わりました。詳細はビルドログにあります。",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for}のために作られたもので、{build}より新しいです。{count} {mod}用途がそこで変わりました。詳細はビルドログにあります。",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for}用に制作;このインスタンスは {build} を実行します。それ以来、ゲームは{mod}が使っているものが一つ変わりました。詳細はビルドログにあります。",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "{made_for}のために作られた;このインスタンスは{build}を実行します。それ以来、ゲームは{mod} {count}使うものが変わりました。詳細はビルドログにあります。",
+  "The game will be built without them; they stay installed.": "ゲームは彼らなしで構築されるでしょう。それらはそのままインストールされたままです。",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "ゲームは彼らなしで構築されるでしょう。それらはそのままインストールされたままです。このゲーム向けのアップデートを作者に依頼してください。",
+  "{count} mods aren't compatible with {build}.": "{count} の MOD は {build} とは互換性がありません。",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods}はこのバージョン向けにアップデートされていません。詳細はビルドログにあります。",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods}は{made_for}向けに作られており、{build}よりも新しいモデルです。詳細はビルドログにあります。",
+  "{mod} isn't compatible with {build}.": "{mod} は {build} と互換性がありません。"
 }

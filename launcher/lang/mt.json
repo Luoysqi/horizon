@@ -2285,5 +2285,16 @@
   "Don't build": "Tħallix tibni",
   "the fields of {item} changed": "il-kampijiet ta' {item} inbidlu",
   "{item} can no longer be built with a literal": "{item} ma jistax jibqa' jinbena b'letterali",
-  "{item} gained {fields}": "{item} kiseb {fields}"
+  "{item} gained {fields}": "{item} kiseb {fields}",
+  "Copy error": "Żball ta' kopja",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Magħmul għal {made_for}, li huwa aktar ġdid minn {build}. Ħaġa waħda li juża {mod} nbidlet hemmhekk; Id-dettalji jinsabu fil-log tal-bini.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Magħmul għal {made_for}, li huwa aktar ġdid minn {build}. {count} l-affarijiet li juża {mod} nbidlu hemmhekk; Id-dettalji jinsabu fil-log tal-bini.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Magħmul għal {made_for}; din l-istanza tħaddem {build}. Minn dakinhar il-logħba bidlet ħaġa waħda li juża {mod}; Id-dettalji jinsabu fil-log tal-bini.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Magħmul għal {made_for}; Din l-istanza taħdem {build}. Minn dakinhar il-logħba nbidlet {count}-affarijiet {mod} tuża; Id-dettalji jinsabu fil-log tal-bini.",
+  "The game will be built without them; they stay installed.": "Il-logħba se tinbena mingħajrhom; jibqgħu installati.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Il-logħba se tinbena mingħajrhom; jibqgħu installati. Staqsi lill-awturi tagħhom għal aġġornament magħmul għal din il-logħba.",
+  "{count} mods aren't compatible with {build}.": "Il-mods {count} mhumiex kompatibbli ma' {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} għadhom ma ġewx aġġornati għal din il-verżjoni. Id-dettalji jinsabu fil-log tal-bini.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} ġew magħmula għal {made_for}, li huwa aktar ġdid minn {build}. Id-dettalji jinsabu fil-log tal-bini.",
+  "{mod} isn't compatible with {build}.": "{mod} mhuwiex kompatibbli ma' {build}."
 }

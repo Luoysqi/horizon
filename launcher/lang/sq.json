@@ -2285,5 +2285,16 @@
   "Don't build": "Mos ndërto",
   "the fields of {item} changed": "fushat e {item} ndryshuan",
   "{item} can no longer be built with a literal": "{item} nuk mund të ndërtohet më me një literal",
-  "{item} gained {fields}": "{item} fitoi {fields}"
+  "{item} gained {fields}": "{item} fitoi {fields}",
+  "Copy error": "Gabim kopjimi",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "E bërë për {made_for}, që është më e re se {build}. Një gjë që përdor {mod} ndryshoi aty; Detajet janë në regjistrin e ndërtimit.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "E bërë për {made_for}, që është më e re se {build}. {count} gjërat që përdor {mod} janë ndryshuar atje; Detajet janë në regjistrin e ndërtimit.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "E bërë për {made_for}; kjo instancë ekzekuton {build}. Që atëherë loja ka ndryshuar një gjë që përdor {mod}; Detajet janë në regjistrin e ndërtimit.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "E bërë për {made_for}; kjo instancë ekzekuton {build}. Që atëherë loja ndryshoi gjërat që {count} përdor {mod}; Detajet janë në regjistrin e ndërtimit.",
+  "The game will be built without them; they stay installed.": "Loja do të ndërtohet pa to; Ato qëndrojnë të instaluara.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Loja do të ndërtohet pa to; Ato qëndrojnë të instaluara. Kërkoni nga autorët e tyre një përditësim të bërë për këtë lojë.",
+  "{count} mods aren't compatible with {build}.": "Mod-et {count} nuk janë të përputhshme me {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} nuk janë përditësuar për këtë version. Detajet janë në regjistrin e ndërtimit.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} janë prodhuar për {made_for}, i cili është më i ri se {build}. Detajet janë në regjistrin e ndërtimit.",
+  "{mod} isn't compatible with {build}.": "{mod} nuk është i përputhshëm me {build}."
 }

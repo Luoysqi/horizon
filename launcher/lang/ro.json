@@ -2285,5 +2285,16 @@
   "Don't build": "Nu construi",
   "the fields of {item} changed": "câmpurile {item} s-au schimbat",
   "{item} can no longer be built with a literal": "{item} nu mai poate fi construit cu un literal",
-  "{item} gained {fields}": "{item} a câștigat {fields}"
+  "{item} gained {fields}": "{item} a câștigat {fields}",
+  "Copy error": "Eroare de copiere",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Făcut pentru {made_for}, care este mai nou decât {build}. Un lucru pe care îl folosește {mod} s-a schimbat acolo; Detaliile sunt în jurnalul de construcție.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Făcut pentru {made_for}, care este mai nou decât {build}. {count} lucruri folosite de {mod} s-au schimbat acolo; Detaliile sunt în jurnalul de construcție.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Făcut pentru {made_for}; această instanță rulează {build}. De atunci, jocul a schimbat un lucru pe care îl folosește {mod}; Detaliile sunt în jurnalul de construcție.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Făcut pentru {made_for}; această instanță rulează {build}. De atunci, jocul a schimbat lucrurile pe care {count} le folosește {mod}; Detaliile sunt în jurnalul de construcție.",
+  "The game will be built without them; they stay installed.": "Jocul va fi construit fără ele; Ele rămân instalate.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Jocul va fi construit fără ele; Ele rămân instalate. Cereți autorilor lor o actualizare făcută pentru acest joc.",
+  "{count} mods aren't compatible with {build}.": "Modurile {count} nu sunt compatibile cu {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} nu a fost actualizat pentru această versiune. Detaliile se găsesc în jurnalul de construcție.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} au fost creați pentru {made_for}, care este mai nou decât {build}. Detaliile se găsesc în jurnalul de construcție.",
+  "{mod} isn't compatible with {build}.": "{mod} nu este compatibil cu {build}."
 }

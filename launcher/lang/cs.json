@@ -2285,5 +2285,16 @@
   "Don't build": "Nestavte",
   "the fields of {item} changed": "pole {item} se změnila",
   "{item} can no longer be built with a literal": "{item} již nelze sestavit s literálem",
-  "{item} gained {fields}": "{item} získal {fields}"
+  "{item} gained {fields}": "{item} získal {fields}",
+  "Copy error": "Chyba při kopírování",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Vyrobeno pro {made_for}, což je novější než {build}. Jedna věc, kterou {mod} používá, se tam změnila; Podrobnosti jsou v protokolu sestavení.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Vyrobeno pro {made_for}, což je novější než {build}. {count} se tam změnily {mod} způsoby použití; Podrobnosti jsou v protokolu sestavení.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Vyrobeno pro {made_for}; tato instance spouští {build}. Od té doby se hra změnila v jedné věci, kterou {mod} používá; Podrobnosti jsou v protokolu sestavení.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Vyrobeno pro {made_for}; tato instance spouští {build}. Od té doby hra změnila věci {count}, které {mod} používá; Podrobnosti jsou v protokolu sestavení.",
+  "The game will be built without them; they stay installed.": "Hra bude postavena bez nich; Zůstávají nainstalované.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Hra bude postavena bez nich; Zůstávají nainstalované. Požádejte jejich autory o aktualizaci vytvořenou pro tuto hru.",
+  "{count} mods aren't compatible with {build}.": "Módy {count} nejsou kompatibilní se {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} nebyly pro tuto verzi aktualizovány. Podrobnosti jsou v logu sestavení.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} byly vytvořeny pro {made_for}, který je novější než {build}. Podrobnosti jsou v logu sestavení.",
+  "{mod} isn't compatible with {build}.": "{mod} není kompatibilní se {build}."
 }

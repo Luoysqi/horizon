@@ -2285,5 +2285,16 @@
   "Don't build": "Барьж болохгүй",
   "the fields of {item} changed": "{item}-ийн талбарууд өөрчлөгдсөн",
   "{item} can no longer be built with a literal": "{item}-г одоо үгчилсэн утгаар бүтээж чадахгүй болсон",
-  "{item} gained {fields}": "{item} нь {fields}-ийг авсан"
+  "{item} gained {fields}": "{item} нь {fields}-ийг авсан",
+  "Copy error": "Хуулбарлах алдаа",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for}-д зориулан бүтээгдсэн, энэ нь {build}-ээс илүү шинэ. {mod}-ийн ашигладаг нэг зүйл өөрчлөгдсөн; Дэлгэрэнгүй мэдээлэл барилгын бүртгэлд бий.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Шинэ {made_for} бүтээсэн, энэ нь {build}-аас илүү шинэ. {count} {mod} хэрэглээ өөрчлөгдсөн; Дэлгэрэнгүй мэдээлэл барилгын бүртгэлд бий.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for}-д зориулан бүтээгдсэн; энэ тохиолдол {build}-ийг ажиллуулдаг. Түүнээс хойш тоглоом нэг зүйлийг өөрчилсөн бөгөөд {mod} ашигладаг; Дэлгэрэнгүй мэдээлэл барилгын бүртгэлд бий.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Энэ нь {made_for}; энэ тохиолдол нь {build}. Тэр цагаас хойш тоглоом {count} {mod} ашигладаг зүйлс өөрчлөгдсөн; Дэлгэрэнгүй мэдээлэл барилгын бүртгэлд бий.",
+  "The game will be built without them; they stay installed.": "Тоглоом тэдгээргүйгээр бүтээгдэх болно; Тэд хэвээрээ байдаг.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Тоглоом тэдгээргүйгээр бүтээгдэх болно; Тэд хэвээрээ байдаг. Тэдний зохиолчдоос энэ тоглоомд зориулсан шинэчлэлтийг асуугаарай.",
+  "{count} mods aren't compatible with {build}.": "{count} модууд {build}-тэй нийцдэггүй.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} энэ хувилбарт шинэчлэгдээгүй байна. Дэлгэрэнгүй мэдээлэл нь барилгын бүртгэлд бий.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods}-ийг {made_for}-д зориулан бүтээсэн бөгөөд энэ нь {build}-ээс илүү шинэ. Дэлгэрэнгүй мэдээлэл нь барилгын бүртгэлд бий.",
+  "{mod} isn't compatible with {build}.": "{mod} нь {build}-тэй нийцдэггүй."
 }

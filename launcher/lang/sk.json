@@ -2285,5 +2285,16 @@
   "Don't build": "Nestavaj",
   "the fields of {item} changed": "polia {item} sa zmenili",
   "{item} can no longer be built with a literal": "{item} už nie je možné postaviť s literálom",
-  "{item} gained {fields}": "{item} získal {fields}"
+  "{item} gained {fields}": "{item} získal {fields}",
+  "Copy error": "Chyba pri kopírovaní",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Vyrobené pre {made_for}, ktorý je novší ako {build}. Jedna vec, ktorú {mod} používa, sa tam zmenila; Detaily sú v Build Log.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Vyrobené pre {made_for}, ktorý je novší ako {build}. {count} sa tam zmenili veci, ktoré {mod} používa; Detaily sú v Build Log.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Vyrobené pre {made_for}; táto inštancia beží na {build}. Odvtedy hra zmenila jednu vec, ktorú {mod} používa; Detaily sú v Build Log.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Vyrobené pre {made_for}; táto inštancia beží na {build}. Odvtedy hra zmenila veci {count}, ktoré používa {mod}; Detaily sú v Build Log.",
+  "The game will be built without them; they stay installed.": "Hra bude vytvorená bez nich; zostávajú nainštalované.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Hra bude vytvorená bez nich; zostávajú nainštalované. Opýtajte sa ich autorov na aktualizáciu vytvorenú pre túto hru.",
+  "{count} mods aren't compatible with {build}.": "{count} mody nie sú kompatibilné so {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} neboli pre túto verziu aktualizované. Podrobnosti sú v build logu.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} boli vytvorené pre {made_for}, ktorý je novší ako {build}. Podrobnosti sú v build logu.",
+  "{mod} isn't compatible with {build}.": "{mod} nie je kompatibilný so {build}."
 }

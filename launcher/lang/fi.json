@@ -2285,5 +2285,16 @@
   "Don't build": "Älä rakenna",
   "the fields of {item} changed": "{item}:n kentät muuttuivat",
   "{item} can no longer be built with a literal": "{item}:ää ei enää voi rakentaa kirjaimellisesti",
-  "{item} gained {fields}": "{item} sai {fields}"
+  "{item} gained {fields}": "{item} sai {fields}",
+  "Copy error": "Kopiointivirhe",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Tehty {made_for}:lle, joka on uudempi kuin {build}. Yksi asia, jota {mod} käytti, muuttui tässä; Yksityiskohdat löytyvät rakennuslokista.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Tehty {made_for}:lle, joka on uudempi kuin {build}. {count} asiat {mod} käyttötavat muuttuivat siellä; Yksityiskohdat löytyvät rakennuslokista.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Tehty {made_for}:lle; tämä instanssi suorittaa {build}:ää. Sen jälkeen peli muutti yhtä asiaa, jota {mod} käyttää; Yksityiskohdat löytyvät rakennuslokista.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Tehty {made_for}:lle; tämä instanssi suorittaa {build}:ää. Sen jälkeen peli muutti {count}:n asioita, joita {mod} käyttää; Yksityiskohdat löytyvät rakennuslokista.",
+  "The game will be built without them; they stay installed.": "Peli rakennetaan ilman niitä; Ne pysyvät asennettuina.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Peli rakennetaan ilman niitä; Ne pysyvät asennettuina. Kysy heidän tekijöiltään päivitystä tähän peliin.",
+  "{count} mods aren't compatible with {build}.": "{count}-modit eivät ole yhteensopivia {build}:n kanssa.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods}:ää ei ole päivitetty tähän versioon. Yksityiskohdat löytyvät rakennuslokista.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} tehtiin {made_for}:lle, joka on uudempi kuin {build}. Yksityiskohdat löytyvät rakennuslokista.",
+  "{mod} isn't compatible with {build}.": "{mod} ei ole yhteensopiva {build}:n kanssa."
 }

@@ -2293,5 +2293,16 @@
   "Don't build": "อย่าสร้าง",
   "the fields of {item} changed": "ฟิลด์ของ {item} ที่เปลี่ยนแปลง",
   "{item} can no longer be built with a literal": "{item} ไม่สามารถสร้างด้วยลิเทอรัลได้อีกต่อไป",
-  "{item} gained {fields}": "{item} ได้รับ {fields}"
+  "{item} gained {fields}": "{item} ได้รับ {fields}",
+  "Copy error": "ข้อผิดพลาดในการคัดลอก",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "สร้างมาเพื่อ {made_for} ซึ่งใหม่กว่า {build} สิ่งหนึ่งที่ {mod} ใช้เปลี่ยนแปลงตรงนั้น; รายละเอียดอยู่ในบันทึกการสร้าง",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "สร้างมาเพื่อ {made_for} ซึ่งใหม่กว่า {build} {count} สิ่งที่ {mod} ใช้เปลี่ยนไป; รายละเอียดอยู่ในบันทึกการสร้าง",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "ผลิตสําหรับ {made_for}; อินสแตนซ์นี้รัน {build} ตั้งแต่นั้นมาเกมก็เปลี่ยนไปอย่างหนึ่งที่ {mod} ใช้; รายละเอียดอยู่ในบันทึกการสร้าง",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "สร้างมาเพื่อ {made_for}; อินสแตนซ์นี้รัน {build} ตั้งแต่นั้นมาเกมก็เปลี่ยนไป {count} สิ่งที่ {mod} ใช้; รายละเอียดอยู่ในบันทึกการสร้าง",
+  "The game will be built without them; they stay installed.": "เกมจะถูกสร้างขึ้นโดยไม่มีพวกเขา; มันยังคงติดตั้งอยู่",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "เกมจะถูกสร้างขึ้นโดยไม่มีพวกเขา; มันยังคงติดตั้งอยู่ ขอให้ผู้พัฒนาของพวกเขาอัปเดตเกมนี้ดู",
+  "{count} mods aren't compatible with {build}.": "ม็อด {count} ไม่เข้ากันกับ {build}",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} ยังไม่ได้รับการอัปเดตสําหรับเวอร์ชันนี้ รายละเอียดอยู่ในบันทึกการสร้าง",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} ถูกสร้างขึ้นสําหรับ {made_for} ซึ่งใหม่กว่า {build} รายละเอียดอยู่ในบันทึกการสร้าง",
+  "{mod} isn't compatible with {build}.": "{mod} ไม่เข้ากันกับ {build}"
 }

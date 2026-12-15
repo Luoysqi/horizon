@@ -2285,5 +2285,16 @@
   "Don't build": "لا تبني",
   "the fields of {item} changed": "تغيرت حقول {item}",
   "{item} can no longer be built with a literal": "لم يعد بالإمكان بناء {item} بحرف حرفي",
-  "{item} gained {fields}": "حصل {item} على {fields}"
+  "{item} gained {fields}": "حصل {item} على {fields}",
+  "Copy error": "خطأ النسخ",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "تم صنعه ل {made_for}، وهو أحدث من {build}. هناك شيء واحد يغير استخدامه {mod} هناك؛ التفاصيل موجودة في سجل البناء.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "تم صنعه ل {made_for}، وهو أحدث من {build}. أشياء {count} التي تستخدمها {mod} تغيرت هناك؛ التفاصيل موجودة في سجل البناء.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "صنع ل {made_for}؛ تعمل هذه الحالة {build}. منذ ذلك الحين، غيرت اللعبة شيئا واحدا تستخدمه {mod}؛ التفاصيل موجودة في سجل البناء.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "صنع ل {made_for}؛ تعمل هذه الحالة {build}. منذ ذلك الحين، غيرت اللعبة {count} الأشياء التي تستخدمها {mod}؛ التفاصيل موجودة في سجل البناء.",
+  "The game will be built without them; they stay installed.": "سيتم بناء اللعبة بدونها؛ تبقى مثبتة.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "سيتم بناء اللعبة بدونها؛ تبقى مثبتة. اسأل مؤلفيها عن تحديث لهذه اللعبة.",
+  "{count} mods aren't compatible with {build}.": "تعديلات {count} غير متوافقة مع {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "لم يتم تحديث {mods} لهذا الإصدار. التفاصيل موجودة في سجل البناء.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "تم تصنيع {mods} لصالح {made_for}، وهو أحدث من {build}. التفاصيل موجودة في سجل البناء.",
+  "{mod} isn't compatible with {build}.": "{mod} غير متوافق مع {build}."
 }

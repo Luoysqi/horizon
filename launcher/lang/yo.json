@@ -2285,5 +2285,16 @@
   "Don't build": "Maṣe ṣe ipalara.",
   "the fields of {item} changed": "awọn aaye ti {item} yipada",
   "{item} can no longer be built with a literal": "{item} ko le ṣe kọ pẹlu gangan",
-  "{item} gained {fields}": "{item} gba {fields}"
+  "{item} gained {fields}": "{item} gba {fields}",
+  "Copy error": "Ṣẹ̀dà àṣìṣe",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Ti a ṣe fun {made_for}, eyiti o jẹ tuntun ju {build}. Ohun kan ti {mod} nlo yipada nibẹ; Awọn alaye ti wa ni ninu akoonu akọọlẹ.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Ti a ṣe fun {made_for}, eyiti o jẹ tuntun ju {build}. {count} awọn nkan {mod} nlo yipada nibẹ; Awọn alaye ti wa ni ninu akoonu akọọlẹ.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Ti a ṣe fun {made_for}; Apeere yii n ṣiṣẹ {build}. Lati igbanna, ere naa yipada ohun kan ti {mod} nlo; Awọn alaye ti wa ni ninu akoonu akọọlẹ.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Ti a ṣe fun {made_for}; Apeere yii n ṣiṣẹ {build}. Lati igba naa ere naa yipada awọn ohun {count} ti {mod} nlo; Awọn alaye ti wa ni ninu akoonu akọọlẹ.",
+  "The game will be built without them; they stay installed.": "Ere naa yoo kọ laisi wọn; Wọn wa ni fifi sori ẹrọ.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Ere naa yoo kọ laisi wọn; Wọn wa ni fifi sori ẹrọ. Beere lọwọ awọn onkọwe wọn fun imudojuiwọn ti a ṣe fun ere yii.",
+  "{count} mods aren't compatible with {build}.": "Awọn mods {count} ko ni ibamu pẹlu {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} ko ti ni imudojuiwọn fun ẹya yii. Awọn alaye wa ninu akọọlẹ ikole.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} ni a ṣe fun {made_for}, eyiti o jẹ tuntun ju {build}. Awọn alaye wa ninu akọọlẹ ikole.",
+  "{mod} isn't compatible with {build}.": "{mod} ko ni ibamu pẹlu {build}."
 }

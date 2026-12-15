@@ -2285,5 +2285,16 @@
   "Don't build": "Ne építs",
   "the fields of {item} changed": "a {item} mezői megváltoztak",
   "{item} can no longer be built with a literal": "A {item} már nem építhető szó szerinti",
-  "{item} gained {fields}": "{item} szerzett {fields}"
+  "{item} gained {fields}": "{item} szerzett {fields}",
+  "Copy error": "Másolási hiba",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "A {made_for}-hez készült, ami újabb, mint a {build}. Egy dolog, amit a {mod} használ, megváltozott ott; A részletek a build naplóban találhatók.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "A {made_for}-re készült, ami újabb, mint a {build}. {count} dolgok {mod} használatok megváltoztak ott; A részletek a build naplóban találhatók.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for}-hez készült; ez a példány a {build}-et futtatja. Azóta a játék megváltoztatott egy dolgot, amit a {mod} használ; A részletek a build naplóban találhatók.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "{made_for}-hez készült; ez a példány a {build}-et futtatja. Azóta a játék megváltoztatta a {count} azon funkcióit, amiket a {mod} használ; A részletek a build naplóban találhatók.",
+  "The game will be built without them; they stay installed.": "A játék nélkülük épül fel; Azok továbbra is telepítve maradnak.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "A játék nélkülük épül fel; Azok továbbra is telepítve maradnak. Kérdezd meg a szerzőiket, hogy készítsenek frissítést ehhez a játékhoz.",
+  "{count} mods aren't compatible with {build}.": "A {count} modok nem kompatibilisek a {build}-szel.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "A {mods} nem lett frissítve ehhez a verzióhoz. A részletek az építési naplóban találhatók.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "A {mods}-et a {made_for} számára készítették, amely újabb, mint a {build}. A részletek az építési naplóban találhatók.",
+  "{mod} isn't compatible with {build}.": "A {mod} nem kompatibilis a {build}-szel."
 }

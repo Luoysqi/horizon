@@ -2285,5 +2285,16 @@
   "Don't build": "ан ларт",
   "the fields of {item} changed": "{item} уйӗсем улшӑннӑ",
   "{item} can no longer be built with a literal": "{item}X-а текех буквальпа тума май ҫук",
-  "{item} gained {fields}": "{item} {fields} выляса илнӗ"
+  "{item} gained {fields}": "{item} {fields} выляса илнӗ",
+  "Copy error": "Копи йӑнӑшӗ",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for} валли тунӑ, вӑл {build}-ран ҫӗнӗрех. Унта {mod} усӑ куракан пӗр япала улшӑннӑ; Тӗплӗнрех сборка журналӗнче.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for} валли тунӑ, вӑл {build}-ран ҫӗнӗрех. {count} япаласем {mod} усӑ кураҫҫӗ унта улшӑннӑ; Тӗплӗнрех сборка журналӗнче.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for} валли тунӑ; ку экземпляр {build} ӗҫлет. Ҫавӑнтанпа вӑйӑ {mod} усӑ куракан пӗр япалана улӑштарчӗ; Тӗплӗнрех сборка журналӗнче.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Ӑна {made_for} валли тунӑ. Ку экземпляр {build}. Ҫавӑнтанпа вӑйӑ {count} усӑ куракан япаласене улӑштарнӑ {mod} Тӗплӗнрех сборка журналӗнче.",
+  "The game will be built without them; they stay installed.": "Вӑййа вӗсемсӗрех тӑвӗҫ; Вӗсем вырӑнтах юлаҫҫӗ.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Вӑййа вӗсемсӗрех тӑвӗҫ; Вӗсем вырӑнтах юлаҫҫӗ. Вӗсен авторӗсенчен ҫак вӑйӑ валли мӗн ҫӗнетнине ыйтӑр.",
+  "{count} mods aren't compatible with {build}.": "{count} модӗсем {build}-па килӗшӳллӗ мар.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} ку верси валли ҫӗнетмен. Тӗплӗнрех сборка журналӗнче.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods}-а {made_for} валли тунӑ, вӑл {build}-ран ҫӗнӗрех. Тӗплӗнрех сборка журналӗнче.",
+  "{mod} isn't compatible with {build}.": "{mod} {build}-па килӗшӳллӗ мар."
 }

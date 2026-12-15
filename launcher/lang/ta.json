@@ -2285,5 +2285,16 @@
   "Don't build": "கட்ட வேண்டாம்",
   "the fields of {item} changed": "{item} இன் புலங்கள் மாற்றப்பட்டன",
   "{item} can no longer be built with a literal": "{item} இனி நேரடி எழுத்துடன் கட்ட முடியாது",
-  "{item} gained {fields}": "{item} {fields} பெற்றது"
+  "{item} gained {fields}": "{item} {fields} பெற்றது",
+  "Copy error": "நகலெடுக்க பிழை",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for}க்காக உருவாக்கப்பட்டது, இது {build}-ஐவிட புதியது. {mod} பயன்படுத்தும் ஒரு விஷயம் அங்கே மாறியது; விவரங்கள் கட்டுமான பதிவில் உள்ளன.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for}க்காக உருவாக்கப்பட்டது, இது {build}-ஐவிட புதியது. {count} பொருட்கள் {mod} பயன்படுத்தும் பொருட்கள் அங்கே மாற்றப்பட்டன; விவரங்கள் கட்டுமான பதிவில் உள்ளன.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for}க்காக உருவாக்கப்பட்டது; இந்த instance {build}-ஐ இயக்குகிறது. அதன் பிறகு விளையாட்டு {mod} பயன்படுத்தும் ஒரு விஷயத்தை மாற்றியது; விவரங்கள் கட்டுமான பதிவில் உள்ளன.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "{made_for} க்காக உருவாக்கப்பட்டது; இந்த நிகழ்வு {build} ஓடுகிறது. அதன் பிறகு விளையாட்டு {mod} பயன்படுத்தும் {count} மாற்றம் ஏற்பட்டது; விவரங்கள் கட்டுமான பதிவில் உள்ளன.",
+  "The game will be built without them; they stay installed.": "விளையாட்டு அவற்றின்றி கட்டப்படும்; அவை நிறுவப்பட்டபடியே இருக்கும்.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "விளையாட்டு அவற்றின்றி கட்டப்படும்; அவை நிறுவப்பட்டபடியே இருக்கும். இந்த விளையாட்டுக்கான புதுப்பிப்பை அவர்களின் எழுத்தாளர்களிடம் கேளுங்கள்.",
+  "{count} mods aren't compatible with {build}.": "{count} மோட்கள் {build} உடன் பொருந்தாது.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "இந்த பதிப்புக்காக {mods} புதுப்பிக்கப்படவில்லை. விவரங்கள் கட்டுமான பதிவில் உள்ளன.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} {made_for}க்காக உருவாக்கப்பட்டவை, இது {build}-ஐவிட புதியது. விவரங்கள் கட்டுமான பதிவில் உள்ளன.",
+  "{mod} isn't compatible with {build}.": "{mod} {build} உடன் பொருந்தாது."
 }

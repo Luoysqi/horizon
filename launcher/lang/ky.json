@@ -2285,5 +2285,16 @@
   "Don't build": "Курба",
   "the fields of {item} changed": "{item} талаалары өзгөргөн",
   "{item} can no longer be built with a literal": "{item}X эми түзмө-түз менен курулбайт",
-  "{item} gained {fields}": "{item} {fields}ке ээ болду"
+  "{item} gained {fields}": "{item} {fields}ке ээ болду",
+  "Copy error": "Көчүрүү катасы",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for} үчүн жасалган, ал {build}тен жаңы. {mod} колдонгон бир нерсе ошол жерде өзгөрдү; Толук маалымат куруу журналында бар.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Бул {made_for} үчүн жасалган, ал {build} жаңы. {count} {mod} колдонулушу өзгөргөн; Толук маалымат куруу журналында бар.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for} үчүн жасалган; бул инстанция {build}ти иштетет. Ошондон бери оюн {mod} колдонгон бир нерсени өзгөрттү; Толук маалымат куруу журналында бар.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Бул {made_for}; бул инстанция {build}. Ошондон бери оюн {count} {mod} нерселерин өзгөрттү; Толук маалымат куруу журналында бар.",
+  "The game will be built without them; they stay installed.": "Оюн аларсыз курулат; Алар ордунда калат.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Оюн аларсыз курулат; Алар ордунда калат. Бул оюн үчүн жаңыртууну авторлорунан сураңыз.",
+  "{count} mods aren't compatible with {build}.": "{count} моддору {build} менен шайкеш эмес.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} бул версия үчүн жаңыртылган эмес. Толук маалымат куруу журналында бар.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} {made_for} үчүн жасалган, ал {build}тен жаңы. Толук маалымат куруу журналында бар.",
+  "{mod} isn't compatible with {build}.": "{mod} {build} менен шайкеш эмес."
 }

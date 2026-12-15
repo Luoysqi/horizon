@@ -2285,5 +2285,16 @@
   "Don't build": "Huwag magtayo",
   "the fields of {item} changed": "nagbago ang mga field ng {item}",
   "{item} can no longer be built with a literal": "Hindi na maaaring buuin ang {item} gamit ang literal na",
-  "{item} gained {fields}": "Nakuha ng {item} ang {fields}"
+  "{item} gained {fields}": "Nakuha ng {item} ang {fields}",
+  "Copy error": "Error sa pagkopya",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Ginawa para sa {made_for}, na mas bago kaysa {build}. Isang bagay na ginagamit ng {mod} ang nagbago doon; Nasa build log ang mga detalye.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Ginawa para sa {made_for}, na mas bago kaysa {build}. Nagbago ang {count} mga bagay na ginagamit ng {mod} doon; Nasa build log ang mga detalye.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Ginawa para sa {made_for}; ang instance na ito ay nagpapatakbo ng {build}. Mula noon, binago ng laro ang isang bagay na ginagamit ng {mod}; Nasa build log ang mga detalye.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Ginawa para sa {made_for}; ang instance na ito ay nagpapatakbo ng {build}. Mula noon, nagbago ang laro sa {count} na mga bagay na ginagamit ng {mod}; Nasa build log ang mga detalye.",
+  "The game will be built without them; they stay installed.": "Gagawin ang laro nang wala ang mga ito; Nanatili silang nakakabit.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Gagawin ang laro nang wala ang mga ito; Nanatili silang nakakabit. Tanungin ang kanilang mga may-akda para sa update na ginawa para sa larong ito.",
+  "{count} mods aren't compatible with {build}.": "Hindi compatible ang {count} mods sa {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "Hindi pa na-update ang {mods} para sa bersyong ito. Nasa build log ang mga detalye.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "Ang {mods} ay ginawa para sa {made_for}, na mas bago kaysa {build}. Nasa build log ang mga detalye.",
+  "{mod} isn't compatible with {build}.": "Hindi compatible ang {mod} sa {build}."
 }

@@ -2285,5 +2285,16 @@
   "Don't build": "Mai kūkulu",
   "the fields of {item} changed": "ua hoʻololi ʻia nā kahua o {item}",
   "{item} can no longer be built with a literal": "ʻAʻole hiki ke kūkulu hou ʻia ʻo {item} me kahi literal",
-  "{item} gained {fields}": "Ua loaʻa iā {item} {fields}"
+  "{item} gained {fields}": "Ua loaʻa iā {item} {fields}",
+  "Copy error": "He hewa kope",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Ua hana ʻia no {made_for}, he mea hou aʻe ma mua o {build}. ʻO kekahi mea i hoʻohana ʻia e {mod} i hoʻololi ʻia ma laila; Aia nā kikoʻī ma ka log kūkulu.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Ua hana ʻia no {made_for}, he mea hou aʻe ma mua o {build}. {count} nā mea {mod} hoʻohana ʻia ma laila; Aia nā kikoʻī ma ka log kūkulu.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Hana ʻia no {made_for}; holo kēia laʻana i {build}. Mai ia manawa mai, ua hoʻololi ka pāʻani i kekahi mea a {mod} e hoʻohana ai; Aia nā kikoʻī ma ka log kūkulu.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Hana ʻia no {made_for}; Holo kēia hihia {build}. Mai ia manawa mai, ua hoʻololi ka pāʻani {count} nā mea {mod} hoʻohana; Aia nā kikoʻī ma ka log kūkulu.",
+  "The game will be built without them; they stay installed.": "E kūkulu ʻia ka pāʻani me ka ʻole o lākou; Hoʻomau lākou i ka hoʻokomo ʻia.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "E kūkulu ʻia ka pāʻani me ka ʻole o lākou; Hoʻomau lākou i ka hoʻokomo ʻia. Nīnau i kā lākou mau mea kākau no kahi hoʻomaikaʻi i hana ʻia no kēia pāʻani.",
+  "{count} mods aren't compatible with {build}.": "ʻAʻole kūpono nā mod {count} me {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "ʻAʻole i hoʻouka hou ʻia ʻo {mods} no kēia mana. Aia nā kikoʻī ma ka moʻolelo kūkulu.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "Ua hana ʻia ʻo {mods} no {made_for}, he mea hou aʻe ma mua o {build}. Aia nā kikoʻī ma ka moʻolelo kūkulu.",
+  "{mod} isn't compatible with {build}.": "ʻAʻole kūpono ʻo {mod} me {build}."
 }

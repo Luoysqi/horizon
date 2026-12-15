@@ -2285,5 +2285,16 @@
   "Don't build": "Niy budować",
   "the fields of {item} changed": "pola {item} zmiyniyły sie",
   "{item} can no longer be built with a literal": "{item} niy idzie już budować ze dosłownym",
-  "{item} gained {fields}": "{item} zyskoł {fields}"
+  "{item} gained {fields}": "{item} zyskoł {fields}",
+  "Copy error": "Błōnd kopiowanio",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Wykōnane do {made_for}, co je nowsze aniżeli {build}. Jedna rzecz, kerōm {mod} używo, zmiyniyła sie tam; szczegōły sōm w dziynniku budowy.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Wykōnane do {made_for}, co je nowsze aniżeli {build}. {count} rzeczy {mod} używanio zmiyniyły sie tam; szczegōły sōm w dziynniku budowy.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Wykōnane do {made_for}; ta instancyjo wykōnuje {build}. Ôd tego czasu gra zmiyniyła jedna rzecz, kerōm {mod} używo; szczegōły sōm w dziynniku budowy.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Wykōnane do {made_for}; ta instancyjo wykōnuje {build}. Ôd tego czasu gra zmiyniyła {count} rzeczy, kere {mod} używo; szczegōły sōm w dziynniku budowy.",
+  "The game will be built without them; they stay installed.": "Gra bydzie zbudowano bez nich; ôstowajōm zainstalowane.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Gra bydzie zbudowano bez nich; ôstowajōm zainstalowane. Poproś jejich autorōw ô aktualizacyjo do tyj gry.",
+  "{count} mods aren't compatible with {build}.": "Mody {count} niy sōm zgodliwe z {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} niy były zaktualizowane do tyj wersyje. Szczegōły sōm w dziynniku budowy.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} były wykōnane dlo {made_for}, co je nowsze aniżeli {build}. Szczegōły sōm w dziynniku budowy.",
+  "{mod} isn't compatible with {build}.": "{mod} niy ma zgodliwy z {build}."
 }

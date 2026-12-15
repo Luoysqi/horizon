@@ -2285,5 +2285,16 @@
   "Don't build": "Moenie bou nie",
   "the fields of {item} changed": "die velde van {item} het verander",
   "{item} can no longer be built with a literal": "{item} kan nie meer met 'n letterlike gebou word nie",
-  "{item} gained {fields}": "{item} het {fields} verkry"
+  "{item} gained {fields}": "{item} het {fields} verkry",
+  "Copy error": "Kopieerfout",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "Gemaak vir {made_for}, wat nuwer is as {build}. Een ding wat {mod} gebruik, het daar verander; Besonderhede is in die boulogboek.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "Gemaak vir {made_for}, wat nuwer is as {build}. {count} dinge wat {mod} gebruik, het daar verander; Besonderhede is in die boulogboek.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "Gemaak vir {made_for}; hierdie instansie voer {build} uit. Sedertdien het die speletjie een ding verander wat {mod} gebruik; Besonderhede is in die boulogboek.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "Gemaak vir {made_for}; hierdie instansie loop {build}. Sedertdien het die spel {count} dinge verander wat {mod} gebruik; Besonderhede is in die boulogboek.",
+  "The game will be built without them; they stay installed.": "Die speletjie sal sonder hulle gebou word; Hulle bly geïnstalleer.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "Die speletjie sal sonder hulle gebou word; Hulle bly geïnstalleer. Vra hul outeurs vir 'n opdatering wat vir hierdie speletjie gemaak is.",
+  "{count} mods aren't compatible with {build}.": "{count}-mods is nie versoenbaar met {build} nie.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} is nog nie vir hierdie weergawe opgedateer nie. Details is in die boulogboek.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} is gemaak vir {made_for}, wat nuwer is as {build}. Details is in die boulogboek.",
+  "{mod} isn't compatible with {build}.": "{mod} is nie versoenbaar met {build} nie."
 }

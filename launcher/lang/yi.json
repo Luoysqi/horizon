@@ -2285,5 +2285,16 @@
   "Don't build": "צי ניט בויען",
   "the fields of {item} changed": "די פעלדער פון {item} געביטן",
   "{item} can no longer be built with a literal": "{item} קענען ניט מער זיין געבויט מיט אַ ליטעראַל",
-  "{item} gained {fields}": "{item} פארדינט {fields}"
+  "{item} gained {fields}": "{item} פארדינט {fields}",
+  "Copy error": "קאָפּי טעות",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "געמאכט פֿאַר {made_for}, וואָס איז נייַער ווי {build}. איין זאַך {mod} ניצט געביטן דאָרט; פרטים זענען אין די בויען קלאָץ.",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "געמאכט פֿאַר {made_for}, וואָס איז נייַער ווי {build}. {count} זאכן {mod} ניצט געביטן דאָרט; פרטים זענען אין די בויען קלאָץ.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "געמאכט פֿאַר {made_for}; דעם בייַשפּיל לויפט {build}. זינט דעמאָלט די שפּיל טשיינדזשד איין זאַך {mod} ניצט; פרטים זענען אין די בויען קלאָץ.",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "געמאכט פֿאַר {made_for}; דעם בייַשפּיל לויפט {build}. זינט דעמאָלט, די שפּיל געביטן {count} זאכן וואָס {mod} ניצט; פרטים זענען אין די בויען קלאָץ.",
+  "The game will be built without them; they stay installed.": "די שפּיל וועט זיין געבויט אָן זיי; זיי בלייבן אינסטאַלירן.",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "די שפּיל וועט זיין געבויט אָן זיי; זיי בלייבן אינסטאַלירן. פרעגן זייער מחברים פֿאַר אַ דערהייַנטיקן געמאכט פֿאַר דעם שפּיל.",
+  "{count} mods aren't compatible with {build}.": "{count} מאָדס זענען נישט קאַמפּאַטאַבאַל מיט {build}.",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} איז נישט דערהייַנטיקט פֿאַר דעם ווערסיע. דעטאַילס זענען אין די בויען קלאָץ.",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} זענען געמאכט פֿאַר {made_for}, וואָס איז נייַער ווי {build}. דעטאַילס זענען אין די בויען קלאָץ.",
+  "{mod} isn't compatible with {build}.": "{mod} איז נישט קאַמפּאַטאַבאַל מיט {build}."
 }

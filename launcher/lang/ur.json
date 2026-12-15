@@ -2285,5 +2285,16 @@
   "Don't build": "تعمیر مت کرو",
   "the fields of {item} changed": "{item} کے فیلڈز تبدیل ہو گئے",
   "{item} can no longer be built with a literal": "{item} کو اب لفظی طور پر نہیں بنایا جا سکتا۔",
-  "{item} gained {fields}": "{item} gain {fields}"
+  "{item} gained {fields}": "{item} gain {fields}",
+  "Copy error": "کاپی ایرر",
+  "Made for {made_for}, which is newer than {build}. One thing {mod} uses changed there; details are in the build log.": "{made_for} کے لیے بنایا گیا، جو {build} سے نیا ہے۔ ایک چیز جو {mod} استعمال کرتا ہے وہاں بدل گئی؛ تفصیلات بلڈ لاگ میں موجود ہیں۔",
+  "Made for {made_for}, which is newer than {build}. {count} things {mod} uses changed there; details are in the build log.": "{made_for} کے لیے بنایا گیا، جو {build} سے نیا ہے۔ {count} میں {mod} کے استعمال میں تبدیلی آ گئی؛ تفصیلات بلڈ لاگ میں موجود ہیں۔",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed one thing {mod} uses; details are in the build log.": "{made_for} کے لیے بنایا گیا؛ یہ انسٹینس {build} چلاتا ہے۔ اس کے بعد سے گیم نے {mod} کی ایک چیز بدل دی؛ تفصیلات بلڈ لاگ میں موجود ہیں۔",
+  "Made for {made_for}; this instance runs {build}. Since then the game changed {count} things {mod} uses; details are in the build log.": "{made_for} کے لیے بنایا گیا؛ یہ انسٹینس {build} چلاتا ہے۔ اس کے بعد سے گیم نے {count} چیزیں تبدیل کیں جو {mod} استعمال کرتی ہیں؛ تفصیلات بلڈ لاگ میں موجود ہیں۔",
+  "The game will be built without them; they stay installed.": "کھیل ان کے بغیر بنایا جائے گا؛ یہ نصب رہتے ہیں۔",
+  "The game will be built without them; they stay installed. Ask their authors for an update made for this game.": "کھیل ان کے بغیر بنایا جائے گا؛ یہ نصب رہتے ہیں۔ ان کے مصنفین سے اس گیم کے لیے اپ ڈیٹ مانگیں۔",
+  "{count} mods aren't compatible with {build}.": "{count} موڈز {build} کے ساتھ مطابقت نہیں رکھتے۔",
+  "{mods} haven't been updated for this version. Details are in the build log.": "{mods} کو اس ورژن کے لیے اپ ڈیٹ نہیں کیا گیا۔ تفصیلات بلڈ لاگ میں موجود ہیں۔",
+  "{mods} were made for {made_for}, which is newer than {build}. Details are in the build log.": "{mods} {made_for} کے لیے بنایا گیا تھا، جو {build} سے نیا ہے۔ تفصیلات بلڈ لاگ میں موجود ہیں۔",
+  "{mod} isn't compatible with {build}.": "{mod} {build} کے ساتھ مطابقت نہیں رکھتا۔"
 }
