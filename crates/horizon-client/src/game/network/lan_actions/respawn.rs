@@ -866,7 +866,7 @@ impl Game<'_> {
     /// The dying guest's last blow (`LivingEntity.getLastDamageSource`), its
     /// damage type and causing entity as the combat record held them, as a
     /// damage source: the projectile as the direct entity.
-    pub(super) fn guest_killing_blow(
+    pub(in crate::game) fn guest_killing_blow(
         &self,
         blow: Option<(String, Option<u32>)>,
         at: [f64; 3],
@@ -883,7 +883,7 @@ impl Game<'_> {
 
     /// The entity behind a combat record's id, as `trigger`'s predicates see
     /// it: the player in place, a guest, or a mob.
-    pub(super) fn guest_entity_view(
+    pub(in crate::game) fn guest_entity_view(
         &self,
         id: u32,
         trigger: &str,
@@ -898,25 +898,28 @@ impl Game<'_> {
             // this view of the killer has the player's records without it.
             return Some(self.player_entity_for_any(&[trigger]));
         }
-        self.lan
-            .as_ref()?
-            .hub
-            .guests
+        // A game with no LAN host (a local player alone) resolves a mob
+        // killer without one.
+        if let Some(host) = self.lan.as_ref()
+            && let Some(view) = host
+                .hub
+                .guests
+                .iter()
+                .find(|g| g.entity_id as u32 == id)
+                .map(|g| horizon_client::advancements::EntityView {
+                    kind: "minecraft:player".into(),
+                    position: g.position,
+                    sneaking: g.sneaking,
+                    input_sneak: g.input & 32 != 0,
+                    ..Default::default()
+                })
+        {
+            return Some(view);
+        }
+        self.mobs
             .iter()
-            .find(|g| g.entity_id as u32 == id)
-            .map(|g| horizon_client::advancements::EntityView {
-                kind: "minecraft:player".into(),
-                position: g.position,
-                sneaking: g.sneaking,
-                input_sneak: g.input & 32 != 0,
-                ..Default::default()
-            })
-            .or_else(|| {
-                self.mobs
-                    .iter()
-                    .find(|m| m.id == id)
-                    .map(|m| self.mob_entity(m))
-            })
+            .find(|m| m.id == id)
+            .map(|m| self.mob_entity(m))
     }
 
     /// The scalar death-tail/death-message source. `living_death` uses the

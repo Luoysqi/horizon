@@ -99,6 +99,10 @@ pub(super) struct CombatTracker {
     /// at removal, in `guest_respawn` (`PlayerList.respawn` removes the dead
     /// player, and `LivingEntity.remove` rechecks the tracker).
     death_leave_pending: bool,
+    /// The local player's `entity_killed_player` already fired for this
+    /// death (`Entity.awardKillScore`, once at `die`); cleared while the
+    /// player is alive, so the next death fires again.
+    killed_player_fired: bool,
     /// Attackers of damage dealt this tick, claimed by the matching
     /// `RecordedDamage` event.
     pending: Vec<PendingAttacker>,
@@ -701,6 +705,42 @@ impl Game<'_> {
         self.combat.projectile_direct = None;
         self.combat.projectile_attacker = None;
         self.combat.fall_before = self.player.as_ref().map_or(0.0, |p| p.fall_distance);
+        // The local (in-place) player's block-contact criteria and death
+        // trigger: a guest turn's events are drained by the guest's own
+        // body (`guest_body`), which shares `drain_motion_triggers`, and a
+        // guest's death fires from `guest_die`.
+        if self.lan_acting.is_none() {
+            self.drain_motion_triggers(events);
+            self.local_killed_player_trigger();
+        }
+    }
+    /// `Entity.awardKillScore` for the local player: when the damage this
+    /// drain recorded killed them, `entity_killed_player` with the entity
+    /// the combat record credits (`LivingEntity.getKillCredit`) and the
+    /// killing blow, once per death.
+    pub(super) fn local_killed_player_trigger(&mut self) {
+        const TRIGGER: &str = "minecraft:entity_killed_player";
+        let Some(player) = self.player.as_ref() else {
+            return;
+        };
+        if !player.health.dead_or_dying() {
+            self.combat.killed_player_fired = false;
+            return;
+        }
+        if self.combat.killed_player_fired {
+            return;
+        }
+        let now = self.world.game_time;
+        let Some(id) = self.combat.kill_credit(now) else {
+            return;
+        };
+        let at = [player.position.x, player.position.y, player.position.z];
+        let Some(killer) = self.guest_entity_view(id, TRIGGER) else {
+            return;
+        };
+        let blow = self.guest_killing_blow(self.combat.killing_blow(), at, TRIGGER);
+        self.combat.killed_player_fired = true;
+        self.trigger_killed_as(TRIGGER, &killer, blow.as_ref());
     }
     /// `FallLocation.getCurrentFallLocation` and the fall distance so far.
     fn fall_location(&self) -> (Option<&'static str>, f32) {
@@ -886,13 +926,13 @@ impl Game<'_> {
                 "chat.square_brackets",
                 &[Text::translate(&format!("{key}.link"), &[])],
             )
-                .with_style(&Style {
-                    click: Some(ClickEvent::OpenUrl(
-                        "https://bugs.mojang.com/browse/MCPE-28723".into(),
-                    )),
-                    hover: Some(std::sync::Arc::new(Text::literal("MCPE-28723"))),
-                    ..Style::default()
-                });
+            .with_style(&Style {
+                click: Some(ClickEvent::OpenUrl(
+                    "https://bugs.mojang.com/browse/MCPE-28723".into(),
+                )),
+                hover: Some(std::sync::Arc::new(Text::literal("MCPE-28723"))),
+                ..Style::default()
+            });
             return Text::translate(&format!("{key}.message"), &[me, link]);
         }
         // `getLocalizedDeathMessage`: the causing entity's name, or the

@@ -468,6 +468,9 @@ impl Game<'_> {
                 }
             });
         }
+        // ServerPlayer.onInsideBlock and HoneyBlock's slide criterion, for
+        // the player who moved: the shared drain the local player uses.
+        self.as_guest(conn, |game| game.drain_motion_triggers(&events));
         for event in events {
             match event {
                 MotionEvent::Health(horizon_client::health::HealthEvent::DamageBroadcast {
@@ -611,22 +614,13 @@ impl Game<'_> {
                     }
                     self.drown_particles(at, [0.0; 3], 8);
                 }
-                // ServerPlayer.onInsideBlock: the enter_block trigger, for the
-                // player who moved.
-                MotionEvent::EnterBlock { state } => {
-                    self.as_guest(conn, |game| game.trigger_enter_block(state));
-                }
-                // HoneyBlock.maybeDoSlideEffects: the sound reaches the
-                // others (Player.playSound excludes the player, whose client
-                // plays it), the entity event 53 everyone around.
+                // HoneyBlock.maybeDoSlideEffects: the slide criterion fired
+                // with the shared drain above; the sound reaches the others
+                // (Player.playSound excludes the player, whose client plays
+                // it), the entity event 53 everyone around.
                 MotionEvent::HoneySlide {
-                    pos,
-                    sound,
-                    particles,
+                    sound, particles, ..
                 } => {
-                    if self.world.game_time % 20 == 0 {
-                        self.as_guest(conn, |game| game.trigger_honey_slide([pos.x, pos.y, pos.z]));
-                    }
                     let Some((id, at)) = self
                         .lan
                         .as_ref()

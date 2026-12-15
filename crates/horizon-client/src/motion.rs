@@ -2476,9 +2476,11 @@ impl MotionWorld<'_, '_, '_> {
         // Only the server broadcasts event 53 (`!level.isClientSide()`).
         let particles = !self.player.client_side
             && random.next_int_bound(5).map_err(|e| format!("{e:?}"))? == 0;
-        // The server also checks the slide criterion every 20 game ticks,
-        // including ticks without a sound or a particle event.
-        let criterion = !self.player.client_side && self.scene.game_time % 20 == 0;
+        // The slide criterion is checked every 20 game ticks, including ticks
+        // without a sound or a particle event (the local player's own tick is
+        // its server's too when it is not client-side, and the drain that
+        // fires criteria gates on the same 20 ticks).
+        let criterion = self.scene.game_time % 20 == 0;
         if sound || particles || criterion {
             self.player.events.push(MotionEvent::HoneySlide {
                 pos,
