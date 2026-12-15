@@ -462,7 +462,10 @@ mod tests {
             .module("horizon_core", &["m69".to_string()])
             .unwrap();
         // Through seventy re-exports the depth limit refuses the lookup...
-        let deep = index.resolve(head, "Target").unwrap_err();
+        let deep = match index.resolve(head, "Target") {
+            Err(error) => error,
+            Ok(_) => panic!("seventy re-exports should run out of depth"),
+        };
         assert!(deep.contains("imports itself"), "{deep}");
         assert!(index.depth_fallbacks > 0);
         // ...and refusing it again proves no truncated answer was cached.
