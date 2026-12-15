@@ -5,7 +5,8 @@
 //!
 //!     cargo run --release -p horizon-core --example spawning_bench -- [--small] [iterations]
 //!
-//! `--small` caps the loop for callgrind. The validation phase prints a
+//! `--small` caps the loop at 200,000 iterations for callgrind, overriding
+//! any iterations argument. The validation phase prints a
 //! checksum over a fixed grid that must match between builds; the loop
 //! checksum likewise folds every result so the work cannot be removed.
 use horizon_core::{
@@ -24,12 +25,18 @@ fn fold(checksum: &mut u64, quart: [i32; 3]) {
 
 fn main() {
     let mut iterations: u64 = 2_000_000;
+    let mut small = false;
     for arg in std::env::args().skip(1) {
         if arg == "--small" || arg.starts_with("--small=") {
-            iterations = 200_000;
+            small = true;
         } else if let Ok(n) = arg.parse() {
             iterations = n;
         }
+    }
+    // Applied after parsing so a trailing iterations argument cannot
+    // silently turn a `--small` run into a full one.
+    if small {
+        iterations = 200_000;
     }
     let zoom = BiomeZoom::new(obfuscate_seed(0x5eed_1234));
     // Validation phase: fixed grid over several quart cells and fractions.
