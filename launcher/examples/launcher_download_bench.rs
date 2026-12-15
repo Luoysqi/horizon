@@ -29,7 +29,7 @@
 //!
 //! `--small` shrinks the fixture (21 files, ~1.25 MiB) so the binary runs
 //! fast enough under callgrind: `valgrind --tool=callgrind <binary>
-//! -- --small --repeats 1 --json`. Timing samples are medians with MAD
+//! --small --repeats 1 --json`. Timing samples are medians with MAD
 //! (mirroring `crates/horizon-world/examples/support/bench_support.rs`);
 //! every repeat sample is emitted so spread on shared VMs stays visible.
 
@@ -310,7 +310,14 @@ fn start_server(bodies: Arc<Vec<Vec<u8>>>) -> Server {
 }
 
 fn phase_download_batch(fixture: &Fixture, server: &Server, dir: &Path) -> (f64, String) {
-    let _ = std::fs::remove_dir_all(dir);
+    // Only an absent dir is fine to skip: any other removal failure leaves
+    // files the downloader would validate-and-skip, silently benchmarking
+    // validation instead of download. Stop before the timer starts.
+    match std::fs::remove_dir_all(dir) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => panic!("remove stale download dir {}: {e}", dir.display()),
+    }
     std::fs::create_dir_all(dir).expect("create download dir");
     let artifacts: Vec<Artifact> = fixture
         .bodies
