@@ -15,6 +15,11 @@ pub const MISSING_MODEL: &str = "minecraft:builtin/missing";
 pub const GENERATED_MODEL: &str = "minecraft:builtin/generated";
 /// Composite children nest through parents that may name the composite again.
 const MAX_LOADER_DEPTH: u8 = 8;
+/// Cycle checks scan the parent chain / alias path directly while it is at most this long
+/// (vanilla chains are a few steps, and most resolves go no further); past it they switch to
+/// a set, so a crafted chain of thousands of slots or parents does not scan per step and go
+/// quadratic. The budget alone does not bound that scan: a failed walk is never charged.
+const CYCLE_SET_THRESHOLD: usize = 16;
 /// What one top-level resolve may copy, in bytes: every model of every parent chain it walks,
 /// composite children included, is charged its name, texture slots and `visibility` names before
 /// they are copied, and every resolved material its slot and sprite name, [`ENTRY_COST`] each
@@ -328,15 +333,26 @@ impl ModelLibrary {
         // The inherited and child slots are copied below too. A composite child handed in was
         // charged by its parent before its label and parent name were built.
         charge(work, slots_cost(fallback) + child.map_or(0, slots_cost))?;
-        // `names` holds every model already in this chain, so it is the cycle check.
+        // `names` holds every model already in this chain, so it is the cycle check;
+        // past `CYCLE_SET_THRESHOLD` steps a set takes over (see there).
+        let mut visited: Option<BTreeSet<String>> = None;
         while let Some(name) = next.take() {
             let model = self.models.get(&name).unwrap_or(&self.missing);
             charge(work, model_cost(name.len(), model))?;
-            if names.contains(&name) {
+            let cyclic = match &visited {
+                Some(visited) => visited.contains(&name),
+                None => names.contains(&name),
+            };
+            if cyclic {
                 return Err(error("cyclic model parent"));
             }
             chain.push(Arc::clone(model));
             names.push(name);
+            if let Some(visited) = &mut visited {
+                visited.insert(names.last().unwrap().clone());
+            } else if names.len() == CYCLE_SET_THRESHOLD {
+                visited = Some(names.iter().cloned().collect());
+            }
             next = model.parent.clone();
         }
         let ambient_occlusion = chain
@@ -489,6 +505,8 @@ impl ModelLibrary {
         for start in &slot_names {
             let mut current = *start;
             let mut path = Vec::new();
+            // Past `CYCLE_SET_THRESHOLD` steps a set takes over from scanning `path`.
+            let mut seen: Option<BTreeSet<&str>> = None;
             let material = loop {
                 if let Some(material) = textures.get(current) {
                     if path.is_empty() {
@@ -497,13 +515,23 @@ impl ModelLibrary {
                     charge(work, walk_cost(&path, material))?;
                     break Some(Some(material.clone()));
                 }
-                if unresolved_textures.contains(current) || path.contains(&current) {
+                if unresolved_textures.contains(current) {
+                    break None;
+                }
+                let cyclic = match &mut seen {
+                    Some(seen) => !seen.insert(current),
+                    None => path.contains(&current),
+                };
+                if cyclic {
                     break None;
                 }
                 let Some(slot) = effective_slot(&chain, fallback, child, current) else {
                     break None;
                 };
                 path.push(current);
+                if seen.is_none() && path.len() == CYCLE_SET_THRESHOLD {
+                    seen = Some(path.iter().copied().collect());
+                }
                 match slot {
                     TextureSlot::Reference(target) => current = target,
                     TextureSlot::Material(material) => {
