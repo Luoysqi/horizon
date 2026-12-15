@@ -259,4 +259,4 @@ Notes on reading this table:
   lead, `horizon_assets::bake::bake_face` is the top Horizon function
   observed (38M).
 
-<!-- gen/chunk rerun results appended here if the stack/brk workaround completes them -->
+Rerun attempts with `--main-stacksize=256MiB` and `MALLOC_MMAP_THRESHOLD_` crash at the same point (~21.96B Ir, rustix vdso auxv init on first `thread_cpu` clock call, exit 139): those two benches need a valgrind-compatible clock path, which is a src change outside this slice.
