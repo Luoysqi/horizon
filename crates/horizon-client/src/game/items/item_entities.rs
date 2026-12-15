@@ -232,10 +232,6 @@ impl Game<'_> {
         let provenance = self.lan.as_ref().is_some_and(|lan| lan.hub.provenance_on());
         let mut gone = Vec::new();
         let item_type = horizon_threads::work::entity_id("minecraft:item");
-        // The rain level every item asks (`Entity.isInRain`'s gate): the
-        // weather does not change during the item tick, so ask it once here
-        // instead of per item.
-        let rain_level = self.weather_levels(1.0).0;
         // The last unpatched stack's fire answer, for `item_hurt_by_in_fire`.
         let mut hurt_cache: Option<(std::sync::Arc<str>, bool)> = None;
         let original_len = items.len();
@@ -477,7 +473,9 @@ impl Game<'_> {
                 // contacts, which may have ignited the item this tick, so the
                 // question is asked every tick. Like Level.precipitationAt, skip
                 // the position checks when the rain level is too low.
-                let in_rain = rain_level > 0.2
+                // Read live, not cached at tick start: an item hook earlier in
+                // this loop (e.g. `entity_tick_pre`) may have set the weather.
+                let in_rain = self.weather_levels(1.0).0 > 0.2
                     && self.in_rain(item.position, item.bounds().max_position().y);
                 let held = provenance_spill_snapshot(provenance && !fake_item, &item.stack);
                 // The stack may have changed since the burning pass (its
