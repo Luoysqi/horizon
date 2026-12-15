@@ -329,11 +329,12 @@ fn a_player_starts_tick_end_lines_reach_the_player() {
     take_report(&game);
 }
 
-/// A dedicated server with one guest (conn 2, owner) on it, on the
-/// dedicated tree: whose connection its `/perf` lines must arrive on.
-fn dedicated_server_with_guest<'a>(
+/// A dedicated server with the given owner guests on it, on the
+/// dedicated tree: whose connections its `/perf` lines must arrive on.
+fn dedicated_server_with_guests<'a>(
     resources: &'a mut Option<Arc<crate::game::Resources>>,
-) -> (Game<'a>, mpsc::Receiver<Out>) {
+    guests: &[(u32, &str)],
+) -> (Game<'a>, Vec<mpsc::Receiver<Out>>) {
     let mut game = dedicated_game(resources);
     game.ui.dispatcher = crate::game::chat::SessionDispatcher(Arc::new(
         horizon_client::command::vanilla::build_for(false, true),
@@ -365,29 +366,41 @@ fn dedicated_server_with_guest<'a>(
         },
     )
     .unwrap();
-    let (tx, rx) = mpsc::channel();
-    let mut guest = Guest::new(
-        Joined {
-            conn: 2,
-            uuid: 2,
-            name: "PerfGuest".into(),
-            properties: Vec::new(),
-            info: ClientInformation::new(2),
-            brand: "test".into(),
-            sender: PlayerSender::new(tx, Arc::default()),
-            latency: Arc::new(AtomicI32::new(0)),
-            address: "127.0.0.1:25565".parse().unwrap(),
-            expected: false,
-        },
-        1002,
-        [8.5, 200.0, 8.5],
-        2,
-    );
-    guest.placed = true;
-    guest.loaded = true;
-    guest.permission = 4;
-    game.lan.as_mut().unwrap().hub.guests.push(guest);
-    (game, rx)
+    let mut receivers = Vec::new();
+    for &(conn, name) in guests {
+        let (tx, rx) = mpsc::channel();
+        let mut guest = Guest::new(
+            Joined {
+                conn,
+                uuid: u128::from(conn),
+                name: name.into(),
+                properties: Vec::new(),
+                info: ClientInformation::new(2),
+                brand: "test".into(),
+                sender: PlayerSender::new(tx, Arc::default()),
+                latency: Arc::new(AtomicI32::new(0)),
+                address: "127.0.0.1:25565".parse().unwrap(),
+                expected: false,
+            },
+            1000 + conn as i32,
+            [8.5, 200.0, 8.5],
+            2,
+        );
+        guest.placed = true;
+        guest.loaded = true;
+        guest.permission = 4;
+        game.lan.as_mut().unwrap().hub.guests.push(guest);
+        receivers.push(rx);
+    }
+    (game, receivers)
+}
+
+/// [`dedicated_server_with_guests`] with the one guest (conn 2) most tests use.
+fn dedicated_server_with_guest<'a>(
+    resources: &'a mut Option<Arc<crate::game::Resources>>,
+) -> (Game<'a>, mpsc::Receiver<Out>) {
+    let (game, mut receivers) = dedicated_server_with_guests(resources, &[(2, "PerfGuest")]);
+    (game, receivers.pop().unwrap())
 }
 
 /// The system-chat lines the guest's connection was sent, decoded.
@@ -410,9 +423,9 @@ fn guest_chats(rx: &mpsc::Receiver<Out>) -> Vec<Value> {
     lines
 }
 
-fn guest_perf(game: &mut Game<'_>, command: &str) -> (bool, Vec<Text>) {
+fn guest_perf(game: &mut Game<'_>, conn: u32, command: &str) -> (bool, Vec<Text>) {
     game.run_guest_command_told(crate::game::lan_actions::GuestCommand {
-        conn: 2,
+        conn,
         command: command.into(),
         permission: 4,
         integrated: false,
@@ -429,7 +442,7 @@ fn guest_perf(game: &mut Game<'_>, command: &str) -> (bool, Vec<Text>) {
 fn a_guests_tick_end_lines_arrive_on_their_connection() {
     let mut resources = None;
     let (mut game, rx) = dedicated_server_with_guest(&mut resources);
-    let (ok, lines) = guest_perf(&mut game, "perf start");
+    let (ok, lines) = guest_perf(&mut game, 2, "perf start");
     assert!(ok, "{lines:?}");
     assert!(
         lines
@@ -438,7 +451,7 @@ fn a_guests_tick_end_lines_arrive_on_their_connection() {
     );
     guest_chats(&rx);
     game.tick_command_extras();
-    let (ok, _) = guest_perf(&mut game, "perf stop");
+    let (ok, _) = guest_perf(&mut game, 2, "perf stop");
     assert!(ok);
     game.tick_command_extras();
     let chats = guest_chats(&rx);
@@ -452,6 +465,50 @@ fn a_guests_tick_end_lines_arrive_on_their_connection() {
         .unwrap_or_else(|| panic!("the guest hears the report line: {chats:?}"));
     let name = saved["with"][0]["text"].as_str().expect("the report name");
     std::fs::remove_file(profiling_dir().join(name)).ok();
+}
+
+/// Guest A typing `/execute as <guest B> run perf start` forks B's
+/// source without entering B's turn (`lan_acting` stays A): the
+/// recording must keep the forked Guest(B) source, so its tick-end
+/// lines reach B's connection, not A's.
+#[test]
+#[ignore = "daily"]
+fn an_execute_as_guests_tick_end_lines_arrive_on_the_forked_guest() {
+    let mut resources = None;
+    let (mut game, mut receivers) =
+        dedicated_server_with_guests(&mut resources, &[(2, "PerfGuestA"), (7, "PerfGuestB")]);
+    let rx_b = receivers.pop().unwrap();
+    let rx_a = receivers.pop().unwrap();
+    let (ok, _) = guest_perf(&mut game, 2, "execute as PerfGuestB run perf start");
+    assert!(ok);
+    guest_chats(&rx_a);
+    guest_chats(&rx_b);
+    game.tick_command_extras();
+    // The stop's source does not matter; the start's does.
+    let (ok, _) = guest_perf(&mut game, 2, "perf stop");
+    assert!(ok);
+    game.tick_command_extras();
+    let chats_b = guest_chats(&rx_b);
+    assert!(
+        chats_b
+            .iter()
+            .any(|l| l["translate"] == "commands.perf.stopped"),
+        "B hears the stopped line: {chats_b:?}"
+    );
+    let saved = chats_b
+        .iter()
+        .find(|l| l["translate"] == "commands.perf.reportSaved")
+        .unwrap_or_else(|| panic!("B hears the report line: {chats_b:?}"));
+    let name = saved["with"][0]["text"].as_str().expect("the report name");
+    std::fs::remove_file(profiling_dir().join(name)).ok();
+    let chats_a = guest_chats(&rx_a);
+    assert!(
+        !chats_a
+            .iter()
+            .any(|l| l["translate"] == "commands.perf.stopped"
+                || l["translate"] == "commands.perf.reportSaved"),
+        "A hears neither tick-end line: {chats_a:?}"
+    );
 }
 
 /// An RCON-started recording finishes and saves its report silently:

@@ -1,5 +1,6 @@
 horizon-client game::commands::extra::perf_command_tests::a_console_starts_tick_end_lines_reach_the_console_log_on_stop lib daily resources
 horizon-client game::commands::extra::perf_command_tests::a_guests_tick_end_lines_arrive_on_their_connection lib daily resources
+horizon-client game::commands::extra::perf_command_tests::an_execute_as_guests_tick_end_lines_arrive_on_the_forked_guest lib daily resources
 horizon-client game::commands::extra::perf_command_tests::a_console_starts_tick_end_lines_reach_the_console_log_on_timeout lib daily resources
 horizon-client game::commands::extra::perf_command_tests::a_player_starts_tick_end_lines_reach_the_player lib daily resources
 horizon-client game::commands::extra::perf_command_tests::a_second_start_while_recording_fails lib daily resources

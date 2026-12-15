@@ -1200,12 +1200,22 @@ impl Game<'_> {
             // falls back to the player-shaped source, so the recording
             // names the guest from `lan_acting` itself — the tick-end
             // lines go to that guest's connection, not the local chat.
-            let mut source = self
-                .command_source
-                .unwrap_or_else(|| self.player_source());
-            if let Some(conn) = self.lan_acting {
-                source.entity = Some(Target::Guest(conn));
-            }
+            // Only then: an explicit source already names its guest —
+            // `/execute as <guest B> run perf start` under guest A's turn
+            // forks `with_source(Guest(B))` without entering B's turn,
+            // and clobbering it with `lan_acting` (A) would send B's
+            // lines to A. (A quiet guest's silent source behaves the
+            // same: captured as-is, its lines stay suppressed.)
+            let source = match self.command_source {
+                Some(explicit) => explicit,
+                None => {
+                    let mut source = self.player_source();
+                    if let Some(conn) = self.lan_acting {
+                        source.entity = Some(Target::Guest(conn));
+                    }
+                    source
+                }
+            };
             self.cmds.perf_delay = Some(PerfStart {
                 source,
                 console: self.console_broadcast.is_some(),
