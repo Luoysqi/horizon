@@ -6989,8 +6989,9 @@ mod fresh_encode_canonical_tests {
         }
     }
 
-    /// The saved tag the canonical pass produces: encode, insert the name, rebuild.
-    fn expected(
+    /// A fresh encode with the name inserted as `CustomName`, before any
+    /// canonical pass.
+    fn fresh_tag(
         p: (i32, i32, i32),
         e: &crate::containers::BlockEntity,
         block: &str,
@@ -7002,6 +7003,17 @@ mod fresh_encode_canonical_tests {
         {
             map.insert("CustomName".into(), name.clone());
         }
+        tag
+    }
+
+    /// The saved tag the canonical pass produces from a fresh encode.
+    fn expected(
+        p: (i32, i32, i32),
+        e: &crate::containers::BlockEntity,
+        block: &str,
+        name: Option<&Tag>,
+    ) -> Tag {
+        let tag = fresh_tag(p, e, block, name);
         crate::block_entity_nbt::canonical(&tag).unwrap_or(tag)
     }
 
@@ -7013,6 +7025,12 @@ mod fresh_encode_canonical_tests {
         slots[26] = Some(stack(1));
         let chest = crate::containers::BlockEntity::Chest(slots);
         let name = Tag::String("Box".into());
+        // Eligible: the save takes the skip and keeps the name as inserted.
+        assert!(fresh_encode_is_canonical(
+            &chest,
+            &fresh_tag(pos, &chest, "minecraft:chest", Some(&name)),
+            Some(&name)
+        ));
         assert_eq!(
             saved_block_entity(pos, &chest, "minecraft:chest", Some(&name), None),
             expected(pos, &chest, "minecraft:chest", Some(&name))
@@ -7022,15 +7040,36 @@ mod fresh_encode_canonical_tests {
         let mut slots: Vec<Option<horizon_items::items::ItemStack>> = vec![None; 27];
         slots[3] = Some(stack(100));
         let chest = crate::containers::BlockEntity::Chest(slots);
+        assert!(!fresh_encode_is_canonical(
+            &chest,
+            &fresh_tag(pos, &chest, "minecraft:chest", None),
+            None
+        ));
         assert_eq!(
             saved_block_entity(pos, &chest, "minecraft:chest", None, None),
             expected(pos, &chest, "minecraft:chest", None)
         );
-        // A lone-`text` name compound canonical rewrites to a plain string.
+        // A lone-`text` name compound canonical rewrites to a plain string. The
+        // chest is otherwise eligible, so only the name guard can be what sends
+        // this save through the canonical pass.
+        let mut slots: Vec<Option<horizon_items::items::ItemStack>> = vec![None; 27];
+        slots[0] = Some(stack(64));
+        let chest = crate::containers::BlockEntity::Chest(slots);
         let text_name = Tag::compound([("text", Tag::String("Box".into()))]);
+        assert!(!fresh_encode_is_canonical(
+            &chest,
+            &fresh_tag(pos, &chest, "minecraft:chest", Some(&text_name)),
+            Some(&text_name)
+        ));
+        let saved = saved_block_entity(pos, &chest, "minecraft:chest", Some(&text_name), None);
         assert_eq!(
-            saved_block_entity(pos, &chest, "minecraft:chest", Some(&text_name), None),
+            saved,
             expected(pos, &chest, "minecraft:chest", Some(&text_name))
+        );
+        assert_eq!(
+            saved.get("CustomName"),
+            Some(&Tag::String("Box".into())),
+            "canonical rewrites the lone-text compound to a plain string"
         );
         let mut furnace = crate::containers::BlockEntity::for_block("minecraft:furnace").unwrap();
         if let crate::containers::BlockEntity::Furnace(f) = &mut furnace {
@@ -7038,6 +7077,11 @@ mod fresh_encode_canonical_tests {
             f.lit_remaining = 120;
             f.cooking_timer = 45;
         }
+        assert!(fresh_encode_is_canonical(
+            &furnace,
+            &fresh_tag(pos, &furnace, "minecraft:furnace", None),
+            None
+        ));
         assert_eq!(
             saved_block_entity(pos, &furnace, "minecraft:furnace", None, None),
             expected(pos, &furnace, "minecraft:furnace", None)
