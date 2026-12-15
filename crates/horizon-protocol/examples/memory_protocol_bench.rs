@@ -13,9 +13,11 @@
 //! balance inside a phase reflects the phase alone. RSS comes from
 //! `/proc/self/status` (`VmRSS`/`VmHWM`; 0 where unavailable).
 //!
-//! The oracle hash covers only deterministic content (phase name, encoded
-//! length, content hash and auxiliary counts), never allocation counts,
-//! RSS or time, so two runs of the same build print the same `oracle_hash`.
+//! The oracle hash covers only deterministic content (phase name and
+//! content hash), never allocation counts, retained/capacity bytes, RSS
+//! or time, so two runs of the same build print the same `oracle_hash`.
+//! Lengths and `aux` stay in the per-phase report as diagnostics only;
+//! they are not oracle inputs.
 //! Every phase also re-encodes what it decoded and compares bytes; a
 //! mismatch, or a phase whose repeats disagree, makes the process exit
 //! nonzero. `--small` cuts iterations and the largest fixtures (the
@@ -26,7 +28,7 @@ use horizon_core::{
     nbt::{JavaString, Tag, clone_tag},
 };
 use horizon_protocol::{
-    buf::{Codec, Reader, Writer},
+    buf::{Codec, Reader, Writer, varint_size},
     item::{Component, Slot, Stack, WrittenBook, component},
     retained::OwnedHeap,
 };
@@ -427,13 +429,17 @@ fn make_compression_data(sizes: &[usize]) -> Vec<Vec<u8>> {
             // Mix of RNG bytes, zero runs and repeated text so both the
             // stored and the compressed paths do real work.
             let mut data = Vec::with_capacity(n);
+            // A separate chunk counter, not `data.len()`: branch 0 adds 64
+            // bytes, so a length-based selection would stay on branch 0.
+            let mut chunk = 0usize;
             while data.len() < n {
-                match data.len() % 4 {
+                match chunk % 4 {
                     0 => data.extend_from_slice(&rng.bytes(64)),
                     1 => data.extend(std::iter::repeat_n(0u8, 64)),
                     2 => data.extend_from_slice(b"the quick brown fox jumps over the lazy dog. "),
                     _ => data.extend_from_slice(&rng.bytes(7)),
                 }
+                chunk += 1;
             }
             data.truncate(n);
             data
@@ -531,6 +537,110 @@ fn stack_fingerprint(stack: &Stack) -> u64 {
         };
     }
     h
+}
+
+/// Modified-UTF-8 length of a Java string's units (1/2/3 bytes per unit).
+fn modified_utf8_len(s: &JavaString) -> usize {
+    s.0.iter()
+        .map(|&u| {
+            if u < 0x80 {
+                1
+            } else if u < 0x800 {
+                2
+            } else {
+                3
+            }
+        })
+        .sum()
+}
+
+/// Network-NBT payload length (no leading type byte), mirroring the writer.
+fn tag_payload_len(tag: &Tag) -> usize {
+    match tag {
+        Tag::End => 0,
+        Tag::Byte(_) => 1,
+        Tag::Short(_) => 2,
+        Tag::Int(_) | Tag::Float(_) => 4,
+        Tag::Long(_) | Tag::Double(_) => 8,
+        Tag::ByteArray(v) => varint_size(v.len() as i32) + v.len(),
+        Tag::String(s) => 2 + modified_utf8_len(s),
+        Tag::List(values) => {
+            1 + varint_size(values.len() as i32) + values.iter().map(tag_payload_len).sum::<usize>()
+        }
+        Tag::Compound(map) => {
+            1 + map
+                .iter()
+                .map(|(k, v)| 1 + 2 + modified_utf8_len(k) + tag_payload_len(v))
+                .sum::<usize>()
+        }
+        Tag::IntArray(v) => varint_size(v.len() as i32) + v.len() * 4,
+        Tag::LongArray(v) => varint_size(v.len() as i32) + v.len() * 8,
+    }
+}
+
+/// Logical content length of a tag on the wire (type byte + payload). Used
+/// as a report figure only; never an oracle input.
+fn tag_content_len(tag: &Tag) -> usize {
+    match tag {
+        Tag::End => 1,
+        _ => 1 + tag_payload_len(tag),
+    }
+}
+
+/// Logical content length of a stack's slot encoding for the component
+/// kinds this bench builds (other kinds contribute their header only).
+/// Report figure only; never an oracle input.
+fn stack_content_len(stack: &Stack) -> usize {
+    let value_len = |value: &Component| -> usize {
+        match value {
+            Component::Int(v) => varint_size(*v),
+            Component::Bool(_) => 1,
+            Component::Unit => 0,
+            Component::Text(t) | Component::Nbt(t) => tag_content_len(t),
+            Component::Ident(s) => varint_size(s.len() as i32) + s.len(),
+            Component::Lore(lines) => {
+                varint_size(lines.len() as i32) + lines.iter().map(tag_content_len).sum::<usize>()
+            }
+            Component::Enchantments(list) | Component::StewEffects(list) => {
+                varint_size(list.len() as i32)
+                    + list
+                        .iter()
+                        .map(|(id, lvl)| varint_size(*id) + varint_size(*lvl))
+                        .sum::<usize>()
+            }
+            Component::Stacks(inner) => {
+                varint_size(inner.len() as i32) + inner.iter().map(stack_content_len).sum::<usize>()
+            }
+            Component::WrittenBook(book) => {
+                varint_size(book.title.len() as i32)
+                    + book.title.len()
+                    + varint_size(book.author.len() as i32)
+                    + book.author.len()
+                    + varint_size(book.generation)
+                    + varint_size(book.pages.len() as i32)
+                    + book.pages.iter().map(tag_content_len).sum::<usize>()
+                    + 2
+            }
+            _ => 0,
+        }
+    };
+    varint_size(stack.count)
+        + varint_size(stack.item)
+        + varint_size(stack.added.len() as i32)
+        + varint_size(stack.removed.len() as i32)
+        + stack
+            .added
+            .iter()
+            .map(|(kind, value)| {
+                let len = value_len(value);
+                varint_size(*kind) + varint_size(len as i32) + len
+            })
+            .sum::<usize>()
+        + stack
+            .removed
+            .iter()
+            .map(|kind| varint_size(*kind))
+            .sum::<usize>()
 }
 
 // --- Phase bodies -------------------------------------------------------------
@@ -654,7 +764,7 @@ fn main() -> ExitCode {
         let (value, ok) = measure("nbt_clone_wide", 50, small, || {
             let cloned = clone_tag(&wide);
             PhaseOut::new(
-                cloned.id() as usize,
+                tag_content_len(&cloned),
                 tag_fingerprint(&cloned, SEED),
                 wide.owned_heap_bytes() as u64,
             )
@@ -665,8 +775,11 @@ fn main() -> ExitCode {
         let (value, ok) = measure("nbt_clone_deep_64", 200, small, || {
             let cloned = clone_tag(&deep64);
             // Hash the clone through its encoding (bounded depth here).
-            let out = nbt_roundtrip(&cloned);
-            PhaseOut::new(out.bytes, out.hash, cloned.id() as u64)
+            // Preserve `out.ok`: rebuilding via `PhaseOut::new` would flip
+            // a failed roundtrip back to success on every repeat.
+            let mut out = nbt_roundtrip(&cloned);
+            out.aux = cloned.id() as u64;
+            out
         });
         run("nbt_clone_deep_64", 200, value, ok);
     }
@@ -691,8 +804,10 @@ fn main() -> ExitCode {
     {
         let (value, ok) = measure("stack_clone_enchanted", 2_000, small, || {
             let cloned = enchanted.clone();
+            // `bytes` is the logical content length and `aux` the retained
+            // heap: both are report figures only, never oracle inputs.
             PhaseOut::new(
-                std::mem::size_of::<Stack>(),
+                stack_content_len(&cloned),
                 stack_fingerprint(&cloned),
                 cloned.owned_heap_bytes() as u64,
             )
@@ -762,31 +877,49 @@ fn main() -> ExitCode {
             w.byte_array(&packet_bytes);
             let encoded = w.data.clone();
             let mut r = Reader::new(&encoded);
-            let packet_id = r.varint();
-            let channel = r.string(32767);
-            let uuid = r.uuid();
-            let tag = r.nbt();
-            let count = r.count(1024);
-            if !matches!(
-                (packet_id, uuid),
-                (Ok(0x1234), Ok(0x0123_4567_89ab_cdef_0123_4567_89ab_cdef))
-            ) || channel.as_deref() != Ok("minecraft:custom_channel")
-                || tag.is_err()
-                || count.is_err()
+            let (Ok(packet_id), Ok(channel), Ok(uuid), Ok(tag), Ok(count)) = (
+                r.varint(),
+                r.string(32767),
+                r.uuid(),
+                r.nbt(),
+                r.count(1024),
+            ) else {
+                return PhaseOut::bad();
+            };
+            if packet_id != 0x1234
+                || channel != "minecraft:custom_channel"
+                || uuid != 0x0123_4567_89ab_cdef_0123_4567_89ab_cdef
             {
                 return PhaseOut::bad();
             }
-            let mut decoded_slots = 0usize;
-            for _ in 0..count.unwrap_or(0) {
+            let mut decoded_slots: Vec<Option<Stack>> = Vec::new();
+            for _ in 0..count {
                 match Slot::read(&mut r) {
-                    Ok(_) => decoded_slots += 1,
+                    Ok(slot) => decoded_slots.push(slot),
                     Err(_) => return PhaseOut::bad(),
                 }
             }
-            if r.long_array().is_err() || r.byte_array(1 << 20).is_err() || r.remaining() != 0 {
+            let (Ok(longs), Ok(bytes)) = (r.long_array(), r.byte_array(1 << 20)) else {
+                return PhaseOut::bad();
+            };
+            if r.remaining() != 0 {
                 return PhaseOut::bad();
             }
-            PhaseOut::new(encoded.len(), fnv(SEED, &encoded), decoded_slots as u64)
+            // Validate the decoded content, not just parsing and full
+            // consumption: every field must equal its fixture, so a reader
+            // returning zero-filled arrays cannot pass on the encoded hash.
+            if tag != item_list
+                || decoded_slots != slot_set
+                || longs.as_slice() != [1_i64, -2, 3, 4_000_000].as_slice()
+                || bytes != packet_bytes
+            {
+                return PhaseOut::bad();
+            }
+            PhaseOut::new(
+                encoded.len(),
+                fnv(SEED, &encoded),
+                decoded_slots.len() as u64,
+            )
         });
         run("packet_roundtrip", 200, value, ok);
     }
@@ -810,19 +943,20 @@ fn main() -> ExitCode {
         run(&name.clone(), iters, value, ok);
     }
 
-    // Oracle hash: content only, in phase order.
+    // Oracle hash: content only (phase name + content hash), in phase
+    // order. `encoded_bytes` and `aux` in the report carry logical lengths
+    // and memory measurements (retained heap, capacities); neither is an
+    // oracle input, so a storage-layout change cannot move the hash.
     let mut oracle: u64 = SEED;
     for phase in &phases {
         oracle = fnv(
             oracle,
             phase["name"].as_str().unwrap_or_default().as_bytes(),
         );
-        oracle = fnv_u64(oracle, phase["encoded_bytes"].as_u64().unwrap_or(0));
         oracle = fnv_u64(
             oracle,
             u64::from_str_radix(phase["content_hash"].as_str().unwrap_or("0"), 16).unwrap_or(0),
         );
-        oracle = fnv_u64(oracle, phase["aux"].as_u64().unwrap_or(0));
     }
     let oracle_hash = format!("{oracle:016x}");
     let (rss_kb_now, hwm_kb) = rss_kb();
