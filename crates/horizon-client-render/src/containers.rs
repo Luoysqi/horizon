@@ -512,6 +512,7 @@ fn is_vanilla_shelf(name: &str) -> bool {
                 | "bamboo_shelf"
                 | "crimson_shelf"
                 | "warped_shelf"
+                | "poplar_shelf"
         )
     )
 }
@@ -1176,6 +1177,10 @@ mod tests {
         assert_eq!(entity.slots().len(), 3);
         assert!(entity.fits("minecraft:oak_shelf"));
         assert!(entity.fits("minecraft:shelf"));
+        // Poplar is the thirteenth vanilla wood (`BlockEntityTypes.SHELF`).
+        let poplar = BlockEntity::for_block("minecraft:poplar_shelf").expect("poplar shelf block");
+        assert!(matches!(poplar, BlockEntity::Shelf(_)));
+        assert!(poplar.fits("minecraft:poplar_shelf"));
     }
 
     /// A mod block templated on a vanilla chest or shulker box inherits the
