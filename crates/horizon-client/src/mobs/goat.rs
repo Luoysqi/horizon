@@ -129,12 +129,13 @@ impl WalkToLookTarget {
         if m.ai.look.cooldown <= 0 {
             return None;
         }
-        let wanted = Vec3::new(m.ai.look.wanted[0], m.ai.look.wanted[1], m.ai.look.wanted[2]);
-        cx.w
-            .level_players()
-            .find(|(_, p)| {
-                wanted.distance_squared(Vec3::new(p.eye[0], p.eye[1], p.eye[2])) <= 0.25
-            })
+        let wanted = Vec3::new(
+            m.ai.look.wanted[0],
+            m.ai.look.wanted[1],
+            m.ai.look.wanted[2],
+        );
+        cx.w.level_players()
+            .find(|(_, p)| wanted.distance_squared(Vec3::new(p.eye[0], p.eye[1], p.eye[2])) <= 0.25)
             .map(|(key, p)| (key, p.position))
     }
     fn block_of(at: Vec3) -> [i32; 3] {

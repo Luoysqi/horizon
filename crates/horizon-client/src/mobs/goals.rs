@@ -2297,9 +2297,8 @@ impl Tempt {
         let Some(p) = w.selected_player() else {
             return false;
         };
-        let wants = p.alive
-            && !p.spectator
-            && (self.wants(&p.main_hand) || self.wants(&p.off_hand));
+        let wants =
+            p.alive && !p.spectator && (self.wants(&p.main_hand) || self.wants(&p.off_hand));
         // With no visibility hook to answer, a player who is not tempting or
         // past the widest possible range (visibility clamps to 10, so the
         // reach is at most 100 blocks) cannot start the goal whatever the
