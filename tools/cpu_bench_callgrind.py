@@ -122,7 +122,7 @@ run_cg() {{
         runargs+=("$a")
     done
     log "callgrind $label"
-    timeout "$BENCH_TIMEOUT" valgrind --tool=callgrind \\
+    timeout "$BENCH_TIMEOUT" valgrind --tool=callgrind --main-stacksize={cfg.get('valgrind_main_stacksize', 268435456)} \\
         --callgrind-out-file="$RUN_DIR/callgrind-$label.out.%p" \\
         "$bin" "${{runargs[@]}}" > "$RUN_DIR/stdout-$label.txt" 2> "$RUN_DIR/valgrind-$label.log"
     echo "$?" > "$RUN_DIR/exit-$label.txt"
@@ -140,6 +140,7 @@ log "job done"
         )
         head = f"""#!/usr/bin/env bash
 set -u
+ulimit -s unlimited 2>/dev/null || true
 CHECKOUT="$1"
 RUN_ID={_q(cfg['run_id'])}
 RUN_DIR="$HOME/cpu-bench/$RUN_ID"
@@ -174,6 +175,7 @@ log "profile-all job start"
         builds_bash = 'build_one branch "$RUN_DIR/target-branch" "$RUN_DIR/work-branch"'
     head = f"""#!/usr/bin/env bash
 set -u
+ulimit -s unlimited 2>/dev/null || true
 CHECKOUT="$1"
 RUN_ID={_q(cfg['run_id'])}
 RUN_DIR="$HOME/cpu-bench/$RUN_ID"
@@ -217,7 +219,7 @@ run_cg() {{
         runargs+=("$a")
     done
     log "callgrind $side"
-    timeout "$BENCH_TIMEOUT" valgrind --tool=callgrind \\
+    timeout "$BENCH_TIMEOUT" valgrind --tool=callgrind --main-stacksize={cfg.get('valgrind_main_stacksize', 268435456)} \\
         --callgrind-out-file="$RUN_DIR/callgrind-$side.out.%p" \\
         "$bin" "${{runargs[@]}}" > "$RUN_DIR/stdout-$side.txt" 2> "$RUN_DIR/valgrind-$side.log"
     echo "$?" > "$RUN_DIR/exit-$side.txt"
@@ -354,6 +356,8 @@ def parse_args(argv=None):
     p.add_argument("--base-ref", default=None)
     p.add_argument("--extra-cargo-arg", action="append", default=[])
     p.add_argument("--bench-timeout", type=int, default=1800)
+    p.add_argument("--valgrind-main-stacksize", type=int, default=268435456,
+                   help="bytes; Horizon benches overflow valgrind's default 16MiB main stack")
     p.add_argument("--checksum-regex", help="regex with (?P<value>...) on bench stdout (oracle)")
     p.add_argument("--debuginfo", action="store_true",
                    help="build with debuginfo (default off: valgrind often fails to read the testbox/mold-linked debug info and falls back to raw addresses; the symbol table still gives function names)")
@@ -504,6 +508,7 @@ def main(argv=None) -> int:
         "extra_cargo": " ".join(args.extra_cargo_arg),
         "bench_args": args.bench_args,
         "bench_timeout": args.bench_timeout,
+        "valgrind_main_stacksize": args.valgrind_main_stacksize,
         "debuginfo": args.debuginfo,
         "checksum_regex": args.checksum_regex,
         "require_differ": args.require_differ,

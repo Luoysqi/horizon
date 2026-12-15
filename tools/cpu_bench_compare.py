@@ -314,6 +314,7 @@ def make_abba_job(cfg: dict) -> str:
     args_decl = f"ARGS=({args_bash})" if cfg["bench_args"] else "ARGS=()"
     head = f"""#!/usr/bin/env bash
 set -u
+ulimit -s unlimited 2>/dev/null || true
 CHECKOUT="$1"
 RUN_ID={_q(cfg['run_id'])}
 RUN_DIR="$HOME/cpu-bench/$RUN_ID"
