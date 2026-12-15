@@ -432,3 +432,78 @@ pub(super) fn uses(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    /// A `Target` re-exported through seventy modules: resolving it from the
+    /// head runs out of depth, from the tail it does not.
+    fn chain_root() -> PathBuf {
+        let root = std::env::temp_dir().join(format!("index-depth-chain-{}", std::process::id()));
+        let src = root.join("crates/horizon-core/src");
+        std::fs::create_dir_all(&src).unwrap();
+        let mut lib = String::new();
+        for i in 0..70 {
+            lib.push_str(&format!("pub mod m{i} {{ pub use crate::m{}::Target; }}\n", i + 1));
+        }
+        lib.push_str("pub mod m70 { pub struct Target; }\n");
+        std::fs::write(src.join("lib.rs"), lib).unwrap();
+        root
+    }
+
+    #[test]
+    fn depth_limited_resolution_is_not_cached_as_a_success() {
+        let root = chain_root();
+        let mut index = Index::new(&root, &[]);
+        let head = index.module("horizon_core", &["m0".to_string()]).unwrap();
+        let tail = index
+            .module("horizon_core", &["m69".to_string()])
+            .unwrap();
+        // Through seventy re-exports the depth limit refuses the lookup...
+        let deep = index.resolve(head, "Target").unwrap_err();
+        assert!(deep.contains("imports itself"), "{deep}");
+        assert!(index.depth_fallbacks > 0);
+        // ...and refusing it again proves no truncated answer was cached.
+        assert!(index.resolve(head, "Target").is_err());
+        // The same name from the shallow end resolves to the struct, twice
+        // (the second time through the caches), to that same item.
+        let shallow = index.resolve(tail, "Target").unwrap();
+        let Found::Item(id) = shallow else {
+            panic!("Target should resolve to its struct");
+        };
+        let Item::Struct(item) = index.item(id) else {
+            panic!("Target should be the struct in m70");
+        };
+        assert_eq!(item.ident, "Target");
+        let api = index.module("horizon_core", &[]).unwrap();
+        let by_path = index
+            .resolve_path(
+                api,
+                &["crate".to_string(), "m69".to_string(), "Target".to_string()],
+            )
+            .unwrap();
+        assert!(matches!(by_path, Found::Item(found) if found == id));
+        assert!(matches!(
+            index.resolve(tail, "Target").unwrap(),
+            Found::Item(found) if found == id
+        ));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn clear_resolutions_drops_cached_answers() {
+        let root = chain_root();
+        let mut index = Index::new(&root, &[]);
+        let tail = index
+            .module("horizon_core", &["m69".to_string()])
+            .unwrap();
+        index.resolve(tail, "Target").unwrap();
+        assert!(!index.resolved.is_empty());
+        index.clear_resolutions();
+        assert!(index.resolved.is_empty() && index.resolved_paths.is_empty());
+        assert!(index.resolve(tail, "Target").is_ok());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
