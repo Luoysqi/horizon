@@ -423,7 +423,7 @@ impl Game<'_> {
             return;
         }
         if let Some(title) = self.title.as_mut() {
-            title.mode = mode;
+            title.apply_mode(mode);
         }
         self.build_screen();
         self.screen_state.observed = self.observed_now();

@@ -510,6 +510,12 @@ pub struct Title {
     /// `LogoRenderer.keepLogoThroughFade`: the logo stays opaque through the
     /// fade (true when `Gui.addInitialScreens` queued the onboarding screen).
     keep_logo_through_fade: bool,
+    /// This `Title` is vanilla's initial `TitleScreen(true, …)`: set by
+    /// `start_title_fade`, cleared only when a fresh `TitleScreen()` takes
+    /// its place (`discard_title_fade`). The ban chain ends by constructing
+    /// that initial screen, so its completion re-arms the fade from
+    /// `initial_title` even if a pre-ban main draw already ran it out.
+    initial_title: bool,
     search: String,
     search_focused: bool,
     /// The focused text field's cursor, selection and scroll.
@@ -954,6 +960,17 @@ impl Title {
     /// Opens `mode` (`Minecraft.setScreen`). While `gated`, a screen with a
     /// different id waits in `requested` for the game; the same screen again
     /// (its id unchanged) is applied at once.
+    ///
+    /// Every transition here is internal to this one `Title`: vanilla opens
+    /// these as sub-screens over the same `TitleScreen` instance (a
+    /// `SelectWorldScreen(this)`, an `OptionsScreen(this)`, …) and returns
+    /// to that instance (`setScreen(lastScreen)`), so the cold-start fade
+    /// is neither discarded nor restarted — it resumes on its original
+    /// `fadeInStart` clock. The onboarding and ban prefixes precede the
+    /// initial title's construction, and the fade clock only starts on the
+    /// main title's first draw. A fresh vanilla `TitleScreen()` is a new
+    /// `Title` here (unfaded by construction); the rare fresh entry on a
+    /// reused `Title` calls `discard_title_fade` first.
     pub fn set_mode(&mut self, mut mode: Mode) {
         if matches!(mode, Mode::Main) {
             self.request_folder = None;
@@ -965,15 +982,27 @@ impl Title {
         if self.gated && mode.id() != self.mode.id() {
             self.requested = Some(mode);
         } else {
-            self.requested = None;
-            self.mode = mode;
-            if !matches!(self.mode, Mode::Main | Mode::Onboarding(_)) {
-                // Leaving the title (the onboarding prefix still precedes it)
-                // discards this TitleScreen: vanilla returns with a fresh,
-                // unfaded `new TitleScreen()`.
-                self.fading.set(false);
-            }
+            self.apply_mode(mode);
         }
+    }
+    /// Applies `mode` now, with no gating and no preparation: the tail of
+    /// `set_mode`, for the game settling a gated request it approved, and
+    /// for a fresh `Title`'s opening mode. The fade decision is `set_mode`'s
+    /// (resume on the original clock); a fresh-title entry on a reused
+    /// `Title` discards the fade first (`discard_title_fade`).
+    pub fn apply_mode(&mut self, mode: Mode) {
+        self.requested = None;
+        self.mode = mode;
+    }
+    /// `new TitleScreen()` taking this `Title`'s place (`Gui.setScreen(null)`
+    /// with no level, a disconnect screen's "Back to Title Screen"): the
+    /// cold-start fade is gone and never re-arms. Most fresh titles are new
+    /// `Title` objects, unfaded by construction; this covers the reused ones.
+    pub fn discard_title_fade(&mut self) {
+        self.fading.set(false);
+        self.fade_in_start.set(None);
+        self.keep_logo_through_fade = false;
+        self.initial_title = false;
     }
     /// The screen `set_mode` left for the game to announce and apply.
     pub fn take_requested(&mut self) -> Option<Mode> {
@@ -1011,6 +1040,7 @@ impl Title {
         self.fading.set(true);
         self.fade_in_start.set(None);
         self.keep_logo_through_fade = keep_logo_through_fade;
+        self.initial_title = true;
     }
 
     /// `TitleScreen.extractRenderState`'s fade at `now`: 1 once unfaded or
@@ -1101,6 +1131,7 @@ impl Title {
             fading: Cell::new(false),
             fade_in_start: Cell::new(None),
             keep_logo_through_fade: false,
+            initial_title: false,
             search: String::new(),
             search_focused: false,
             caret: RefCell::default(),
@@ -1388,7 +1419,7 @@ impl Title {
             // opened from (the configuration screen, or the list for a new Realm).
             let mut screen = crate::realms::Screen::with_saves(Some(self.saves.clone()));
             screen.cancel_create_world(request);
-            self.mode = Mode::Realms(screen);
+            self.set_mode(Mode::Realms(screen));
             return;
         }
         if self.create_return_to_main {
@@ -2355,7 +2386,7 @@ impl Title {
         };
         let mut screen = crate::realms::Screen::with_saves(Some(self.saves.clone()));
         screen.start_create_world_upload(request, world);
-        self.mode = Mode::Realms(screen);
+        self.set_mode(Mode::Realms(screen));
         Action::None
     }
     /// The folder a new world named `name` gets (`findResultFolder`).
@@ -2903,8 +2934,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             }
             (Mode::Main, Some(8)) => {
                 // The upload screen lists the game's own worlds (`saves`).
-                self.mode =
-                    Mode::Realms(crate::realms::Screen::from_title(Some(self.saves.clone())));
+                self.set_mode(Mode::Realms(crate::realms::Screen::from_title(Some(
+                    self.saves.clone(),
+                ))));
                 Action::None
             }
             (Mode::Realms(screen), hit) => {
@@ -2916,7 +2948,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 }
                 match outcome {
                     crate::realms::Outcome::Back => {
-                        self.mode = Mode::Main;
+                        self.set_mode(Mode::Main);
                         Action::None
                     }
                     crate::realms::Outcome::Connect(address) => Action::Connect {
@@ -2932,7 +2964,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                         // upload into the Realm's slot instead of a local world.
                         self.realms_create = Some(request);
                         self.create_return_to_main = false;
-                        self.mode = self.new_world();
+                        self.set_mode(self.new_world());
                         Action::None
                     }
                     crate::realms::Outcome::None => Action::None,
@@ -2944,6 +2976,15 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             }
             (Mode::Multiplayer(_), hit) => match self.multiplayer_click(hit, x, y, (w, h)) {
                 crate::multiplayer::Outcome::Back => {
+                    if matches!(
+                        self.mode,
+                        Mode::Multiplayer(crate::multiplayer::Screen::Disconnected { .. })
+                    ) {
+                        // `DisconnectedScreen`'s button opens a fresh
+                        // `TitleScreen()`; the server list's Back resumes the
+                        // title it was opened from.
+                        self.discard_title_fade();
+                    }
                     self.set_mode(Mode::Main);
                     Action::None
                 }
@@ -4121,10 +4162,19 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
     }
     /// `Gui.buildInitialScreens`' chain: the next queued ban notice, else the title.
     fn next_ban_notice(&mut self) {
+        let was_ban_notice = matches!(self.mode, Mode::BanNotice(_));
         let mode = match self.ban_queue.pop_front() {
             Some(notice) => Mode::BanNotice(notice),
             None => Mode::Main,
         };
+        if was_ban_notice && matches!(mode, Mode::Main) && self.initial_title {
+            // The chain's last `next` constructs the initial
+            // `TitleScreen(true, …)`: its fade runs from the first main draw
+            // after the chain, whatever a main draw before the (async) chain
+            // opened did to the clock.
+            self.fading.set(true);
+            self.fade_in_start.set(None);
+        }
         self.set_mode(mode);
     }
     /// `DisconnectedScreen.init`: while the account may not play multiplayer, the disconnect
@@ -4258,6 +4308,12 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             Mode::Onboarding(_) => self.onboarding_close(),
             // ConfirmScreen.keyPressed: Escape answers no, which runs `next`.
             Mode::BanNotice(_) => self.next_ban_notice(),
+            // A disconnect screen's Escape runs its button, which opens a
+            // fresh `TitleScreen()`.
+            Mode::Multiplayer(crate::multiplayer::Screen::Disconnected { .. }) => {
+                self.discard_title_fade();
+                self.set_mode(Mode::Main);
+            }
             _ => self.set_mode(Mode::Main),
         }
     }
@@ -4915,13 +4971,94 @@ mod classic_tests {
         assert_eq!(title.logo_tint(title.title_fade(at(3.5))), u32::MAX);
         assert!((title.title_fade(at(4.5)) - 0.5).abs() < 1e-3);
 
-        // Leaving the title discards it: the return is unfaded.
+        // A sub-screen excursion resumes the same TitleScreen instance on
+        // its original clock (vanilla `SelectWorldScreen(this)` returning to
+        // `lastScreen`): neither discarded nor restarted. The fade above
+        // started at 3 s, so 1 s in is still at the curve's foot and 1.5 s
+        // in is halfway.
         title.set_mode(Mode::Select {
             worlds: Vec::new(),
             selected: None,
         });
+        assert!(title.fading.get());
+        title.set_mode(Mode::Main);
+        assert_eq!(title.title_fade(at(4.0)), 0.0);
+        assert!((title.title_fade(at(4.5)) - 0.5).abs() < 1e-3);
+
+        // A fresh `TitleScreen()` discards it for good.
+        title.discard_title_fade();
         assert!(!title.fading.get());
-        assert_eq!(title.title_fade(at(5.0)), 1.0);
+        assert!(!title.initial_title);
+        assert_eq!(title.title_fade(at(4.5)), 1.0);
+    }
+
+    #[test]
+    fn the_ban_chain_constructs_the_initial_title_with_a_fresh_fade() {
+        let mut title = Title::new(
+            PathBuf::new(),
+            Path::new("/nonexistent/horizon-test-resources"),
+            "",
+        );
+        let t0 = std::time::Instant::now();
+        let at = |s: f32| t0 + std::time::Duration::from_secs_f32(s);
+        title.start_title_fade(false);
+        // A main draw before the async account fetch landed starts the clock.
+        assert_eq!(title.title_fade(t0), 0.0);
+        title.ban_queue = [crate::ban_notice::Notice::Name("Steve".into())].into();
+        title.next_ban_notice();
+        assert!(matches!(title.mode, Mode::BanNotice(_)));
+        // The ban prefix does not discard the fade...
+        assert!(title.fading.get());
+        title.next_ban_notice();
+        assert!(matches!(title.mode, Mode::Main));
+        // ...but `Gui.buildInitialScreens` constructs the initial title
+        // only after the chain, so its fade runs from the first main draw
+        // after it, not from the pre-ban draw.
+        assert_eq!(title.fade_in_start.get(), None);
+        assert_eq!(title.title_fade(at(30.0)), 0.0);
+        assert!((title.title_fade(at(31.5)) - 0.5).abs() < 1e-3);
+
+        // A title that never opted into the initial fade stays unfaded
+        // through the chain.
+        let mut plain = Title::new(
+            PathBuf::new(),
+            Path::new("/nonexistent/horizon-test-resources"),
+            "",
+        );
+        plain.ban_queue = [crate::ban_notice::Notice::Skin].into();
+        plain.next_ban_notice();
+        plain.next_ban_notice();
+        assert!(matches!(plain.mode, Mode::Main));
+        assert_eq!(plain.title_fade(at(31.5)), 1.0);
+    }
+
+    #[test]
+    fn a_disconnect_screens_escape_opens_a_fresh_unfaded_title() {
+        let mut title = Title::new(
+            PathBuf::new(),
+            Path::new("/nonexistent/horizon-test-resources"),
+            "",
+        );
+        let t0 = std::time::Instant::now();
+        title.start_title_fade(false);
+        assert_eq!(title.title_fade(t0), 0.0);
+        title.mode = Mode::Multiplayer(crate::multiplayer::Screen::Disconnected {
+            title: crate::multiplayer::DisconnectTitle::Lost,
+            reason: Text::empty(),
+            retry: None,
+            lines: std::cell::Cell::new(1),
+            back: crate::multiplayer::DisconnectBack::SinglePlayer,
+            report: None,
+            bug_report: None,
+        });
+        // `DisconnectedScreen`'s button constructs a fresh `TitleScreen()`.
+        title.escape();
+        assert!(matches!(title.mode, Mode::Main));
+        assert!(!title.fading.get());
+        assert_eq!(
+            title.title_fade(t0 + std::time::Duration::from_millis(500)),
+            1.0
+        );
     }
 
     #[test]
