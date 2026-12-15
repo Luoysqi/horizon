@@ -45,7 +45,7 @@ pub(in crate::game) fn stage_texture_atlases(
     textures.sort_unstable();
     let reader = SourceResourceReader::new(source);
     let mut files = BTreeMap::new();
-    let mut removed = AtlasRemovals::default();
+    let mut edits = BuiltinEdits::default();
     let mut blocks = root.runtime_block_sprites().to_vec();
     let mut seen = Vec::new();
     let mut sprites = 0;
@@ -94,26 +94,32 @@ pub(in crate::game) fn stage_texture_atlases(
             source,
             &textures,
             &reader,
-            &mut files,
-            &mut removed,
+            &mut edits,
             &mut blocks,
             &mut sprites,
         );
     }
-    if removed.blocks == removed.items {
-        return root.with_runtime_texture_changes(files, &removed.items, blocks);
+    if !edits.diverged {
+        files.extend(edits.items_files);
+        return root.with_runtime_texture_changes(files, &edits.removed_items, blocks);
     }
+    let mut block_files = files.clone();
+    block_files.extend(edits.blocks_files);
+    files.extend(edits.items_files);
     let block_view =
         root.clone()
-            .with_runtime_texture_changes(files.clone(), &removed.blocks, blocks.clone());
-    root.with_runtime_texture_changes(files, &removed.items, blocks)
+            .with_runtime_texture_changes(block_files, &edits.removed_blocks, blocks.clone());
+    root.with_runtime_texture_changes(files, &edits.removed_items, blocks)
         .with_block_source(block_view.source().clone())
 }
 
 #[derive(Default)]
-struct AtlasRemovals {
-    blocks: BTreeSet<String>,
-    items: BTreeSet<String>,
+struct BuiltinEdits {
+    blocks_files: BTreeMap<String, Resource>,
+    items_files: BTreeMap<String, Resource>,
+    removed_blocks: BTreeSet<String>,
+    removed_items: BTreeSet<String>,
+    diverged: bool,
 }
 
 /// Run mod-registered sprite sources listed in the built-in `minecraft:blocks` and
@@ -123,8 +129,7 @@ fn stage_builtin_atlases(
     source: &ResourceSource,
     textures: &[String],
     reader: &SourceResourceReader<'_>,
-    files: &mut BTreeMap<String, Resource>,
-    removed: &mut AtlasRemovals,
+    edits: &mut BuiltinEdits,
     blocks: &mut Vec<String>,
     sprites: &mut usize,
 ) {
@@ -183,13 +188,16 @@ fn stage_builtin_atlases(
                     blocks.retain(|entry| entry != id);
                 }
                 let shared = other.is_some_and(|sprites| sprites.contains_key(id));
+                if shared {
+                    edits.diverged = true;
+                }
                 if pass.is_blocks || !shared {
-                    removed.blocks.insert(format!("{path}.mcmeta"));
-                    removed.blocks.insert(path.clone());
+                    edits.removed_blocks.insert(format!("{path}.mcmeta"));
+                    edits.removed_blocks.insert(path.clone());
                 }
                 if !pass.is_blocks || !shared {
-                    removed.items.insert(format!("{path}.mcmeta"));
-                    removed.items.insert(path);
+                    edits.removed_items.insert(format!("{path}.mcmeta"));
+                    edits.removed_items.insert(path);
                 }
             }
         }
@@ -210,10 +218,31 @@ fn stage_builtin_atlases(
             }
             let path = atlas_sources::texture_resource(id, "textures");
             let mcmeta_path = format!("{path}.mcmeta");
-            if stage_sprite(source, origin, &path, files) {
-                if !files.contains_key(&mcmeta_path) {
-                    removed.blocks.insert(mcmeta_path.clone());
-                    removed.items.insert(mcmeta_path);
+            let mut staged = BTreeMap::new();
+            if stage_sprite(source, origin, &path, &mut staged) {
+                let has_mcmeta = staged.contains_key(&mcmeta_path);
+                let shared = other.is_some_and(|sprites| sprites.contains_key(id));
+                if shared {
+                    edits.diverged = true;
+                    let (target_files, target_removed) = if pass.is_blocks {
+                        (&mut edits.blocks_files, &mut edits.removed_blocks)
+                    } else {
+                        (&mut edits.items_files, &mut edits.removed_items)
+                    };
+                    target_files.remove(&mcmeta_path);
+                    target_files.extend(staged);
+                    if !has_mcmeta {
+                        target_removed.insert(mcmeta_path);
+                    }
+                } else {
+                    edits.blocks_files.remove(&mcmeta_path);
+                    edits.items_files.remove(&mcmeta_path);
+                    edits.blocks_files.extend(staged.clone());
+                    edits.items_files.extend(staged);
+                    if !has_mcmeta {
+                        edits.removed_blocks.insert(mcmeta_path.clone());
+                        edits.removed_items.insert(mcmeta_path);
+                    }
                 }
                 if pass.is_blocks && !blocks.iter().any(|entry| entry == id) {
                     blocks.push(id.clone());
@@ -981,6 +1010,171 @@ mod tests {
             assert_eq!(
                 horizon_client::hud::decode_bytes(&replaced).unwrap(),
                 (1, 1, vec![10, 20, 30, 255])
+            );
+        });
+    }
+
+    #[test]
+    fn builtin_shared_sprite_edits_and_item_removals_stay_isolated_per_atlas() {
+        struct SplitSharedMod;
+        #[mod_api::__subscriptions]
+        impl mod_api::Hooks for SplitSharedMod {
+            fn register_sprite_sources(
+                &self,
+                _: &mod_api::RegistrationContext,
+                event: &mut mod_api::RegisterSpriteSourcesEvent<'_>,
+            ) {
+                event.sources.push("split_mod:edit".into());
+            }
+            fn sprite_source_read(
+                &self,
+                _: &mod_api::RegistrationContext,
+                event: &mut mod_api::SpriteSourceReadEvent<'_>,
+            ) {
+                if event.source != "split_mod:edit" {
+                    return;
+                }
+                match event.atlas.to_string().as_str() {
+                    "minecraft:blocks" => {
+                        event.output.push(mod_api::SpriteSourceOutput::Pixels {
+                            sprite: Identifier::parse("split_mod:divergent").unwrap(),
+                            width: 1,
+                            height: 1,
+                            rgba: vec![255, 0, 0, 255],
+                        });
+                        event.output.push(mod_api::SpriteSourceOutput::Pixels {
+                            sprite: Identifier::parse("split_mod:shared_anim").unwrap(),
+                            width: 1,
+                            height: 1,
+                            rgba: vec![0, 255, 0, 255],
+                        });
+                    }
+                    "minecraft:items" => {
+                        event.output.push(mod_api::SpriteSourceOutput::Remove {
+                            sprite: Identifier::parse("split_mod:item_removed").unwrap(),
+                        });
+                        event.output.push(mod_api::SpriteSourceOutput::Pixels {
+                            sprite: Identifier::parse("split_mod:divergent").unwrap(),
+                            width: 1,
+                            height: 1,
+                            rgba: vec![0, 0, 255, 255],
+                        });
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        let orig = encode((1, 1, vec![90, 90, 90, 255])).unwrap();
+        let blocks_def = r#"{"sources":[
+            {"type":"single","resource":"split_mod:item_removed"},
+            {"type":"single","resource":"split_mod:divergent"},
+            {"type":"single","resource":"split_mod:shared_anim"},
+            {"type":"split_mod:edit"}
+        ]}"#;
+        let items_def = r#"{"sources":[
+            {"type":"single","resource":"split_mod:item_removed"},
+            {"type":"single","resource":"split_mod:divergent"},
+            {"type":"single","resource":"split_mod:shared_anim"},
+            {"type":"split_mod:edit"}
+        ]}"#;
+        let base = ResourceSource::indexed(BTreeMap::from([
+            (
+                "assets/minecraft/atlases/blocks.json".into(),
+                Resource::bytes(blocks_def.as_bytes().to_vec()),
+            ),
+            (
+                "assets/minecraft/atlases/items.json".into(),
+                Resource::bytes(items_def.as_bytes().to_vec()),
+            ),
+            (
+                "assets/split_mod/textures/item_removed.png".into(),
+                Resource::bytes(orig.clone()),
+            ),
+            (
+                "assets/split_mod/textures/divergent.png".into(),
+                Resource::bytes(orig.clone()),
+            ),
+            (
+                "assets/split_mod/textures/shared_anim.png".into(),
+                Resource::bytes(orig.clone()),
+            ),
+            (
+                "assets/split_mod/textures/shared_anim.png.mcmeta".into(),
+                Resource::bytes(br#"{"animation":{"frametime":2}}"#.to_vec()),
+            ),
+        ]));
+        let input = ResourceRoot::new("prepared".into(), "cache".into(), base);
+        let mods: mod_api::Mods = vec![mod_api::ModEntry::new(
+            "split_mod",
+            Box::new(SplitSharedMod),
+        )]
+        .into();
+        mod_platform::testing::with_mods(mods, || {
+            let mut types = Vec::new();
+            Game::native_register_sprite_sources(&mod_api::RegistrationContext::new(), &mut types);
+            horizon_client_render::mod_sprite_sources::register(types);
+
+            let staged = stage_texture_atlases(input, &[]);
+            // Items-side Remove hides the sprite from items (root.source), while blocks keeps it.
+            assert!(
+                !staged
+                    .source()
+                    .contains("assets/split_mod/textures/item_removed.png")
+            );
+            let mut blocks = horizon_client_render::sprites::Sprites::with_disk_cache(&staged);
+            assert!(blocks.try_insert("split_mod:item_removed").is_ok());
+
+            // Divergent replacements stay per-atlas.
+            assert_eq!(
+                horizon_client::hud::decode_bytes(
+                    &staged
+                        .block_source()
+                        .read("assets/split_mod/textures/divergent.png")
+                        .unwrap()
+                )
+                .unwrap(),
+                (1, 1, vec![255, 0, 0, 255])
+            );
+            assert_eq!(
+                horizon_client::hud::decode_bytes(
+                    &staged
+                        .source()
+                        .read("assets/split_mod/textures/divergent.png")
+                        .unwrap()
+                )
+                .unwrap(),
+                (1, 1, vec![0, 0, 255, 255])
+            );
+
+            // Blocks-side Pixels replacement of a shared animated sprite replaces and drops
+            // `.mcmeta` only in block_source; items retains the original PNG and `.mcmeta`.
+            assert!(
+                !staged
+                    .block_source()
+                    .contains("assets/split_mod/textures/shared_anim.png.mcmeta")
+            );
+            assert_eq!(
+                horizon_client::hud::decode_bytes(
+                    &staged
+                        .block_source()
+                        .read("assets/split_mod/textures/shared_anim.png")
+                        .unwrap()
+                )
+                .unwrap(),
+                (1, 1, vec![0, 255, 0, 255])
+            );
+            assert!(
+                staged
+                    .source()
+                    .contains("assets/split_mod/textures/shared_anim.png.mcmeta")
+            );
+            assert_eq!(
+                staged
+                    .source()
+                    .read("assets/split_mod/textures/shared_anim.png")
+                    .unwrap(),
+                orig
             );
         });
     }

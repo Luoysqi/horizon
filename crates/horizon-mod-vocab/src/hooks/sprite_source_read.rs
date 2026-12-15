@@ -9,7 +9,9 @@ pub trait Hooks {
     /// object converted to a `Tag`, `atlas` the atlas being listed, and `resources` reads the
     /// active client resource packs for the duration of the callback. Push `SpriteSourceOutput`s
     /// (`Texture`, `Pixels`, `Remove`) to `output` only for a source your mod owns; they apply in
-    /// order once every mod has answered.
+    /// order once every mod has answered. Implement either `sprite_source` or `sprite_source_read`
+    /// for a given source type (not both); when both hooks have listeners, `sprite_source` outputs
+    /// are collected first, followed by `sprite_source_read` outputs.
     #[hook(
         side = "client",
         contract = "collect",

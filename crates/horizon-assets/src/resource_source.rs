@@ -237,12 +237,20 @@ impl ResourceRoot {
         // The generated layer sits over the same resolved files, whose own
         // underlay stays what a file they replace shadows.
         let underlay = source.underlay().unwrap_or(source).clone();
-        files.extend(
-            textures
-                .into_iter()
-                .filter(|(name, _)| !removed.contains(name)),
-        );
-        root.source = ResourceSource::layered(files, underlay);
+        let mut shadowed = source.shadowed_without(removed);
+        for (name, resource) in textures {
+            if removed.contains(&name) {
+                continue;
+            }
+            if source.contains(&name) && !source.forwards_to(&name, &underlay) {
+                shadowed
+                    .entry(name.clone())
+                    .or_default()
+                    .push(Resource::file(source.clone(), name.clone()));
+            }
+            files.insert(name, resource);
+        }
+        root.source = ResourceSource::layered_stack(files, shadowed, underlay);
         root.runtime_block_sprites = block_sprites;
         self
     }
@@ -688,6 +696,16 @@ impl ResourceSource {
             ));
         }
         Ok(bytes)
+    }
+    fn shadowed_without(&self, removed: &BTreeSet<String>) -> BTreeMap<String, Vec<Resource>> {
+        match self.0.as_ref() {
+            Storage::Index { shadowed, .. } => shadowed
+                .iter()
+                .filter(|(name, _)| !removed.contains(name.as_str()))
+                .map(|(name, entries)| (name.clone(), entries.clone()))
+                .collect(),
+            _ => BTreeMap::new(),
+        }
     }
     fn forwards_to(&self, name: &str, base: &ResourceSource) -> bool {
         self.same_generation(base)
@@ -1345,6 +1363,31 @@ mod tests {
         assert_eq!(
             read_resource_stack(&[&multi.subdirectory("p").unwrap()], "x.txt", 64),
             expected
+        );
+
+        // Runtime texture overlays preserve intermediate pack copies for unrelated files and
+        // append the runtime override on top when replacing a layered file.
+        let root = ResourceRoot::new(PathBuf::from("prepared"), PathBuf::from("cache"), multi)
+            .with_runtime_textures(
+                BTreeMap::from([("p/runtime.txt".to_owned(), Resource::bytes(b"rt".to_vec()))]),
+                Vec::new(),
+            );
+        assert_eq!(
+            read_resource_stack(&[root.source()], "p/x.txt", 64),
+            expected
+        );
+        let replaced = root.with_runtime_textures(
+            BTreeMap::from([("p/x.txt".to_owned(), Resource::bytes(b"rt_x".to_vec()))]),
+            Vec::new(),
+        );
+        assert_eq!(
+            read_resource_stack(&[replaced.source()], "p/x.txt", 64),
+            vec![
+                b"base".to_vec(),
+                b"pack1".to_vec(),
+                b"pack2".to_vec(),
+                b"rt_x".to_vec(),
+            ]
         );
     }
 }
