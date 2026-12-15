@@ -406,6 +406,13 @@ fn official_in(index: Option<&Index>, id: &str) -> bool {
     index.and_then(|i| i.project(id)).is_some_and(official)
 }
 
+/// The registry's project `id` as the browser shows it, by the index already read (never the
+/// network): none when no index was read or it doesn't hold `id`.
+pub fn project_known(id: &str) -> Option<Project> {
+    let index = known_index()?;
+    project_of(&index, index.project(id)?)
+}
+
 /// What the player reads about a registry project before installing it: who made it, whether its
 /// files are signed, and for a mod what it may do, in the game's words (Options > Mods). A native
 /// mod says it runs with the player's rights, and how it fits the Horizon `instance` plays.
@@ -416,6 +423,26 @@ pub fn trust_and_capabilities(
     let Ok(index) = index() else {
         return Vec::new();
     };
+    trust_and_capabilities_in(&index, id, instance)
+}
+
+/// Like [`trust_and_capabilities`], by the index read last (never the network): for the UI thread,
+/// which must not wait on a registry refresh when the window's language changes.
+pub fn trust_and_capabilities_known(
+    id: &str,
+    instance: Option<&crate::instances::Instance>,
+) -> Vec<String> {
+    let Some(index) = known_index() else {
+        return Vec::new();
+    };
+    trust_and_capabilities_in(&index, id, instance)
+}
+
+fn trust_and_capabilities_in(
+    index: &Index,
+    id: &str,
+    instance: Option<&crate::instances::Instance>,
+) -> Vec<String> {
     let Some(p) = index.project(id) else {
         return Vec::new();
     };
@@ -440,7 +467,7 @@ pub fn trust_and_capabilities(
         lines.push(
             tr("Native code: it is built into the game and runs with full access to your computer. Its source was reviewed before it was listed").to_string(),
         );
-        if let Some(pin) = installable(&index, p).and_then(native_pin) {
+        if let Some(pin) = installable(index, p).and_then(native_pin) {
             lines.push(
                 instance
                     .and_then(|i| crate::native_fit::line(i, pin))

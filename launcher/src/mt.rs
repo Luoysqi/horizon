@@ -216,13 +216,49 @@ fn google_rpc_translate(language: Language, text: &str) -> Option<String> {
 /// endpoint where it supports the language and Google's web RPC otherwise. Returns `None` when
 /// the services can't be reached or answer oddly.
 fn translate(language: Language, text: &str) -> Option<String> {
-    let (masked, tokens) = mask(text);
-    let translated =
-        edge_translate(language, &masked).or_else(|| google_rpc_translate(language, &masked))?;
-    if translated.trim().is_empty() {
+    translate_with(text, |core| {
+        edge_translate(language, core).or_else(|| google_rpc_translate(language, core))
+    })
+}
+
+/// The longest piece of text sent to a translation service at once, in characters.
+const MAX_CHARS: usize = 1600;
+
+/// Translates `text` through `service`. The whitespace around it, and around each piece of a
+/// long text, stays as written: the services drop a trailing newline, and Markdown paragraphs
+/// and code fences depend on it.
+fn translate_with(text: &str, mut service: impl FnMut(&str) -> Option<String>) -> Option<String> {
+    let trimmed = text.trim_start();
+    let lead = &text[..text.len() - trimmed.len()];
+    let (core, trail) = trimmed.split_at(trimmed.trim_end().len());
+    if core.is_empty() {
         return None;
     }
-    Some(unmask(&translated, &tokens))
+    let (masked, tokens) = mask(core);
+    // Long text goes in pieces of at most `MAX_CHARS`, split after masking so a placeholder (the
+    // code span or link it stands for) is never cut in two.
+    let mut body = String::new();
+    for piece in tokens.split(&masked, MAX_CHARS) {
+        let trimmed = piece.trim();
+        if trimmed.is_empty() {
+            body.push_str(&piece);
+            continue;
+        }
+        let start = piece.len() - piece.trim_start().len();
+        let translated = service(trimmed)?;
+        if translated.trim().is_empty() {
+            return None;
+        }
+        body.push_str(&piece[..start]);
+        body.push_str(translated.trim());
+        body.push_str(&piece[start + trimmed.len()..]);
+    }
+    let body = tokens.restore(&body);
+    let mut out = String::with_capacity(lead.len() + body.len() + trail.len());
+    out.push_str(lead);
+    out.push_str(&body);
+    out.push_str(trail);
+    Some(out)
 }
 
 fn encode(text: &str) -> String {
@@ -240,42 +276,57 @@ fn encode(text: &str) -> String {
 }
 
 /// Replaces inline code spans and bare URLs with tokens the translator leaves alone.
-fn mask(text: &str) -> (String, HashMap<String, String>) {
+///
+/// A token is `ZXQMT{index}QZX`, with a prefix chosen so that no literal occurrence in `text`
+/// can be taken for one: a code span followed by the literal text `ZXQMT0QZX` still comes back
+/// as written.
+fn mask(text: &str) -> (String, Tokens) {
+    let prefix = token_prefix(text);
+    let token = |next: usize| format!("{prefix}{next}QZX");
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
-    let mut tokens = HashMap::new();
+    let mut originals: Vec<String> = Vec::new();
     let mut i = 0;
-    let mut next = 0;
     while i < chars.len() {
         let rest: String = chars[i..].iter().collect();
         let lower = rest.to_ascii_lowercase();
-        let link = if lower.starts_with("https://") || lower.starts_with("http://") {
-            let len = rest
+        if lower.starts_with("https://") || lower.starts_with("http://") {
+            // `char_indices` counts bytes: take the slice up to the delimiter, then count its
+            // characters to move past it.
+            let end = rest
                 .char_indices()
                 .find(|&(_, c)| c.is_whitespace() || matches!(c, ')' | ']' | '>' | '"' | '\''))
                 .map_or(rest.len(), |(at, _)| at);
-            Some(len)
-        } else {
-            None
-        };
-        if let Some(len) = link {
-            let original: String = rest.chars().take(len).collect();
+            let original = rest[..end].to_owned();
             let count = original.chars().count();
-            let token = format!("ZXQMT{next}QZX");
-            next += 1;
-            tokens.insert(token.clone(), original);
+            let token = token(originals.len());
+            originals.push(original);
             out.push_str(&token);
             i += count;
             continue;
         }
         if chars[i] == '`' {
-            if let Some(close) = chars[i + 1..].iter().position(|&c| c == '`') {
-                let end = i + 1 + close;
+            // A code span is delimited by runs of backticks of the same length: find the closing
+            // run of exactly this length (` ``a ` b`` ` may hold a single backtick inside).
+            let open = chars[i..].iter().take_while(|&&c| c == '`').count();
+            let mut at = i + open;
+            let mut close = None;
+            while at < chars.len() {
+                if chars[at] == '`' {
+                    let run = chars[at..].iter().take_while(|&&c| c == '`').count();
+                    if run == open {
+                        close = Some(at + run - 1);
+                        break;
+                    }
+                    at += run;
+                } else {
+                    at += 1;
+                }
+            }
+            if let Some(end) = close {
                 let original: String = chars[i..=end].iter().collect();
-                // A single-character code span like `a` is still code; keep it masked.
-                let token = format!("ZXQMT{next}QZX");
-                next += 1;
-                tokens.insert(token.clone(), original);
+                let token = token(originals.len());
+                originals.push(original);
                 out.push_str(&token);
                 i = end + 1;
                 continue;
@@ -284,74 +335,215 @@ fn mask(text: &str) -> (String, HashMap<String, String>) {
         out.push(chars[i]);
         i += 1;
     }
-    (out, tokens)
+    (out, Tokens { prefix, originals })
 }
 
-fn unmask(text: &str, tokens: &HashMap<String, String>) -> String {
-    let mut out = text.to_owned();
-    for (token, original) in tokens {
-        out = out.replace(token, original);
-    }
-    out
+/// The masked tokens of one text: what [`mask`] replaced, and the prefix its placeholders use.
+struct Tokens {
+    prefix: String,
+    originals: Vec<String>,
 }
 
-/// Splits `text` into translatable pieces at most `max` chars long, keeping every original char
-/// in order so the translated pieces join back into the whole text.
-fn split_long(text: &str, max: usize) -> Vec<String> {
-    if text.chars().count() <= max {
-        return vec![text.to_owned()];
+impl Tokens {
+    fn placeholder(&self, index: usize) -> String {
+        format!("{}{index}QZX", self.prefix)
     }
-    let mut pieces = Vec::new();
-    let mut current = String::new();
-    for line in text.split_inclusive('\n') {
-        if current.chars().count() + line.chars().count() > max && !current.is_empty() {
-            pieces.push(std::mem::take(&mut current));
+
+    /// Puts the original code spans and links back in a translation, in one pass: restored text
+    /// is never scanned again, so a restored original can't be taken for another placeholder.
+    fn restore(&self, text: &str) -> String {
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text;
+        while !rest.is_empty() {
+            let next = (0..self.originals.len())
+                .filter_map(|i| {
+                    let placeholder = self.placeholder(i);
+                    rest.find(&placeholder).map(|at| (at, i, placeholder))
+                })
+                .min_by_key(|(at, _, _)| *at);
+            let Some((at, index, placeholder)) = next else {
+                out.push_str(rest);
+                break;
+            };
+            out.push_str(&rest[..at]);
+            out.push_str(&self.originals[index]);
+            rest = &rest[at + placeholder.len()..];
         }
-        if line.chars().count() > max {
-            for chunk in line.chars().collect::<Vec<_>>().chunks(max) {
-                pieces.push(chunk.iter().collect());
+        out
+    }
+
+    /// Splits masked text into pieces at most `max` chars long, at line breaks, between words,
+    /// or after a placeholder, and never inside a placeholder, so no code span or link is cut in
+    /// two. An original counts as the characters it has, not its placeholder's length.
+    fn split(&self, masked: &str, max: usize) -> Vec<String> {
+        if masked.chars().count() <= max {
+            return vec![masked.to_owned()];
+        }
+        // The placeholders in order, as (byte offset, byte length, original's chars).
+        let mut found: Vec<(usize, usize, usize)> = Vec::new();
+        let mut rest = masked;
+        let mut base = 0;
+        while !rest.is_empty() {
+            let next = (0..self.originals.len())
+                .filter_map(|i| {
+                    let placeholder = self.placeholder(i);
+                    rest.find(&placeholder).map(|at| (at, i, placeholder.len()))
+                })
+                .min_by_key(|(at, _, _)| *at);
+            let Some((at, index, len)) = next else {
+                break;
+            };
+            found.push((base + at, len, self.originals[index].chars().count().max(1)));
+            base += at + len;
+            rest = &rest[at + len..];
+        }
+        // Units kept whole: a placeholder, a run of whitespace, or a word up to any whitespace
+        // (a URL or inline code in the making, or plain letters); a word longer than `max` is
+        // cut every `max` chars.
+        struct Unit {
+            chars: usize,
+            text: String,
+            keep: bool,
+        }
+        let mut units: Vec<Unit> = Vec::new();
+        let mut i = 0;
+        let mut next = 0;
+        while i < masked.len() {
+            if let Some(&(_, len, chars)) = found.get(next).filter(|&&(at, _, _)| at == i) {
+                units.push(Unit {
+                    chars,
+                    text: masked[i..i + len].to_owned(),
+                    keep: true,
+                });
+                i += len;
+                next += 1;
+                continue;
             }
-        } else {
-            current.push_str(line);
+            let c = masked[i..].chars().next().unwrap_or('\u{0}');
+            let end = if c.is_whitespace() {
+                i + masked[i..]
+                    .char_indices()
+                    .find(|&(_, ch)| !ch.is_whitespace())
+                    .map_or(masked.len() - i, |(at, _)| at)
+            } else {
+                i + masked[i..]
+                    .char_indices()
+                    .find(|&(_, ch)| ch.is_whitespace())
+                    .map_or(masked.len() - i, |(at, _)| at)
+            };
+            let text = masked[i..end].to_owned();
+            let chars = text.chars().count();
+            let keep = chars <= max;
+            units.push(Unit {
+                chars: chars.min(max),
+                text,
+                keep,
+            });
+            i = end;
         }
+        // A cut happens before a unit (or, for a unit longer than `max`, inside it) when the
+        // current piece can't take it.
+        let mut pieces: Vec<String> = Vec::new();
+        let mut current = String::new();
+        let mut chars = 0;
+        let mut push_current = |current: &mut String, chars: &mut usize| {
+            if !current.is_empty() {
+                pieces.push(std::mem::take(current));
+                *chars = 0;
+            }
+        };
+        for unit in units {
+            if chars + unit.chars > max {
+                push_current(&mut current, &mut chars);
+            }
+            if unit.keep {
+                current.push_str(&unit.text);
+                chars += unit.chars;
+            } else {
+                // Longest word: cut it every `max` chars.
+                for ch in unit.text.chars() {
+                    if chars == max {
+                        push_current(&mut current, &mut chars);
+                    }
+                    current.push(ch);
+                    chars += 1;
+                }
+            }
+        }
+        push_current(&mut current, &mut chars);
+        pieces
     }
-    if !current.is_empty() {
-        pieces.push(current);
-    }
-    pieces
 }
 
-fn is_fence(line: &str) -> bool {
+/// A placeholder prefix that `text` doesn't contain as `{prefix}<number>QZX`, so a token of the
+/// mask can't collide with the author's own text.
+fn token_prefix(text: &str) -> String {
+    let mut prefix = String::from("ZXQMT");
+    loop {
+        let mut rest = text;
+        let mut collision = false;
+        while let Some(at) = rest.find(&prefix) {
+            let after = &rest[at + prefix.len()..];
+            let digits = after.chars().take_while(|c| c.is_ascii_digit()).count();
+            if digits > 0 && after[digits..].starts_with("QZX") {
+                collision = true;
+                break;
+            }
+            rest = after;
+        }
+        if !collision {
+            return prefix;
+        }
+        prefix.push('X');
+    }
+}
+
+/// The opening line of a fenced code block: the marker character and how many of it.
+fn fence_open(line: &str) -> Option<(char, usize)> {
     let trimmed = line.trim_start();
-    trimmed.starts_with("```") || trimmed.starts_with("~~~")
+    let marker = trimmed.chars().next().filter(|&c| c == '`' || c == '~')?;
+    let len = trimmed.chars().take_while(|&c| c == marker).count();
+    (len >= 3).then_some((marker, len))
+}
+
+/// Whether `line` closes a block opened by `(marker, len)`: the same marker, at least as many
+/// times, and nothing else on the line.
+fn fence_close(line: &str, open: (char, usize)) -> bool {
+    let trimmed = line.trim();
+    let marker = match trimmed.chars().next() {
+        Some(c) if c == open.0 => c,
+        _ => return false,
+    };
+    let len = trimmed.chars().take_while(|&c| c == marker).count();
+    len >= open.1 && trimmed[len..].trim().is_empty()
 }
 
 /// A description as translatable and untouched pieces, in order. Fenced code blocks and blank
 /// lines are passed through; paragraphs are translated whole.
 fn markdown_parts(body: &str) -> Vec<(bool, String)> {
-    const MAX: usize = 1600;
     let mut parts = Vec::new();
     let mut buffer = String::new();
-    let mut fence = false;
+    let mut fence: Option<(char, usize)> = None;
     let flush = |buffer: &mut String, parts: &mut Vec<(bool, String)>| {
         if buffer.is_empty() {
             return;
         }
         let text = std::mem::take(buffer);
-        for piece in split_long(&text, MAX) {
-            if !piece.trim().is_empty() {
-                parts.push((true, piece));
-            }
+        if !text.trim().is_empty() {
+            parts.push((true, text));
         }
     };
     for line in body.split_inclusive('\n') {
-        if is_fence(line) {
-            flush(&mut buffer, &mut parts);
-            fence = !fence;
+        if let Some(open) = fence {
             parts.push((false, line.to_owned()));
+            if fence_close(line, open) {
+                fence = None;
+            }
             continue;
         }
-        if fence {
+        if let Some(open) = fence_open(line) {
+            flush(&mut buffer, &mut parts);
+            fence = Some(open);
             parts.push((false, line.to_owned()));
             continue;
         }
@@ -427,6 +619,10 @@ where
             .spawn(done);
         return;
     }
+    // This batch's own texts, so finishing it never clears another batch's reservations
+    // (a search and an open project translate at the same time).
+    let batch: Vec<String> = todo.clone();
+    let inner = batch.clone();
     let spawned = std::thread::Builder::new()
         .name("mt-prefetch".into())
         .spawn(move || {
@@ -451,7 +647,7 @@ where
                     });
                 }
             });
-            let mut done_entries = results.into_inner().unwrap_or_else(|e| e.into_inner());
+            let done_entries = results.into_inner().unwrap_or_else(|e| e.into_inner());
             {
                 let mut cache = cache().lock().unwrap_or_else(|e| e.into_inner());
                 if cache.language == Some(language) {
@@ -459,18 +655,22 @@ where
                         cache.entries.insert(text.clone(), translated.clone());
                     }
                     save(&cache, language);
-                    for (text, _) in &done_entries {
+                    // Every text of this batch leaves `pending`, translated or not: one that
+                    // failed can be asked for again by a later view.
+                    for text in &inner {
                         cache.pending.remove(text);
                     }
                 }
-                // Entries that failed to translate are no longer pending, so a later view retries.
-                cache.pending.clear();
-                done_entries.clear();
             }
             done();
         });
     if spawned.is_err() {
-        // No thread: leave the originals on screen.
+        // No thread: release this batch's reservations so a later view tries again, and leave
+        // the originals on screen.
+        let mut cache = cache().lock().unwrap_or_else(|e| e.into_inner());
+        for text in &batch {
+            cache.pending.remove(text);
+        }
     }
 }
 
@@ -504,7 +704,118 @@ mod tests {
         let (masked, tokens) = mask("Use `toggle` from https://example.com/a?b=1 now");
         assert!(!masked.contains("toggle"));
         assert!(!masked.contains("https://"));
-        let restored = unmask(&masked, &tokens);
+        let restored = tokens.restore(&masked);
         assert_eq!(restored, "Use `toggle` from https://example.com/a?b=1 now");
+    }
+
+    #[test]
+    fn a_url_with_accents_is_masked_whole() {
+        let (masked, tokens) = mask("See https://example.com/ééé end");
+        assert_eq!(masked, "See ZXQMT0QZX end");
+        assert_eq!(tokens.restore(&masked), "See https://example.com/ééé end");
+    }
+
+    #[test]
+    fn a_placeholder_in_the_text_comes_back_as_written() {
+        let original = "`a` and ZXQMT0QZX both stay";
+        let (masked, tokens) = mask(original);
+        // The mask's own token can't collide with the literal one: the prefix grew.
+        assert!(masked.contains("ZXQMTX0QZX"));
+        assert!(masked.contains("ZXQMT0QZX"));
+        assert_eq!(tokens.restore(&masked), original);
+        // A translation that leaves placeholders alone restores both parts as written.
+        let translated = masked.replace(" and ", " et ");
+        assert_eq!(tokens.restore(&translated), "`a` et ZXQMT0QZX both stay");
+    }
+
+    #[test]
+    fn double_backtick_code_spans_keep_inner_backticks() {
+        let original = "Write ``hello ` world`` here";
+        let (masked, tokens) = mask(original);
+        assert_eq!(masked, "Write ZXQMT0QZX here");
+        assert_eq!(tokens.restore(&masked), original);
+        let original = "A ``a`` and `b`";
+        let (masked, tokens) = mask(original);
+        assert_eq!(masked, "A ZXQMT0QZX and ZXQMT1QZX");
+        assert_eq!(tokens.restore(&masked), original);
+    }
+
+    #[test]
+    fn long_lines_split_between_words_and_never_inside_code() {
+        let head = "a ".repeat(1599);
+        let original = format!("{head}`hello world` tail");
+        let (masked, tokens) = mask(&original);
+        let pieces = tokens.split(&masked, MAX_CHARS);
+        assert!(pieces.len() > 1);
+        for piece in &pieces {
+            assert!(piece.chars().count() <= MAX_CHARS);
+            // No piece holds half a placeholder: every placeholder in it is complete.
+            let opens = piece.matches("ZXQMT").count();
+            let closes = piece.matches("QZX").count();
+            assert_eq!(opens, closes);
+        }
+        let joined: String = pieces.concat();
+        assert_eq!(tokens.restore(&joined), original);
+    }
+
+    #[test]
+    fn a_word_longer_than_the_limit_is_cut() {
+        let masked = "a".repeat(MAX_CHARS + 5);
+        let tokens = Tokens {
+            prefix: "ZXQMT".into(),
+            originals: Vec::new(),
+        };
+        let pieces = tokens.split(&masked, MAX_CHARS);
+        assert_eq!(pieces, vec!["a".repeat(MAX_CHARS), "aaaaa".to_owned()]);
+    }
+
+    #[test]
+    fn a_four_backtick_fence_holds_triple_backticks() {
+        let body = "Before.\n\n````md\n```rust\nfn main() {}\n```\n````\n\nAfter.";
+        let parts = markdown_parts(body);
+        let translatable: Vec<&str> = parts
+            .iter()
+            .filter(|(t, _)| *t)
+            .map(|(_, s)| s.as_str())
+            .collect();
+        assert_eq!(translatable, vec!["Before.\n", "After."]);
+        let untouched: Vec<&str> = parts
+            .iter()
+            .filter(|(t, _)| !*t)
+            .map(|(_, s)| s.as_str())
+            .collect();
+        assert!(untouched.contains(&"```rust\n"));
+        assert!(untouched.contains(&"```\n"));
+        assert!(untouched.contains(&"````\n"));
+    }
+
+    #[test]
+    fn markdown_boundary_whitespace_survives_translation() {
+        // The service drops the trailing newline, as Google's does: the paragraph keeps it.
+        let out = translate_with("Hello world.\n", |core| {
+            assert_eq!(core, "Hello world.");
+            Some("Bonjour le monde.".to_owned())
+        });
+        assert_eq!(out.as_deref(), Some("Bonjour le monde.\n"));
+        // A leading newline and trailing one both stay.
+        let out = translate_with("  Hello world.\n", |core| Some(format!("[{core}]")));
+        assert_eq!(out.as_deref(), Some("  [Hello world.]\n"));
+    }
+
+    #[test]
+    fn long_text_is_translated_in_pieces_and_rejoined_with_its_newlines() {
+        let text = format!("{}\n\n{}", "x ".repeat(1000), "y ".repeat(10));
+        let mut seen = Vec::new();
+        let out = translate_with(&text, |core| {
+            seen.push(core.to_owned());
+            Some(core.to_uppercase())
+        });
+        assert!(seen.len() > 1);
+        for piece in &seen {
+            assert!(piece.chars().count() <= MAX_CHARS);
+        }
+        let out = out.unwrap();
+        assert!(out.contains("\n\n"));
+        assert_eq!(out.matches("Y").count(), 10);
     }
 }

@@ -772,11 +772,18 @@ impl Launcher {
                                 .as_ref()
                                 .map(|o| (o.project.source, o.project.id.clone()));
                             if let Some((source, id)) = open_key {
+                                // The open project may come from a later page, which page zero
+                                // doesn't list: refresh it by itself from the index in memory.
                                 let fresh = m
                                     .results
                                     .iter()
                                     .find(|p| p.source == source && p.id == id)
-                                    .cloned();
+                                    .cloned()
+                                    .or_else(|| {
+                                        (source == SourceId::Horizon)
+                                            .then(|| horizon::project_known(&id))
+                                            .flatten()
+                                    });
                                 if let (Some(o), Some(fresh)) = (m.browse.open.as_mut(), fresh) {
                                     o.project = fresh;
                                 }
@@ -967,14 +974,17 @@ impl Launcher {
         {
             about.insert(
                 p.id.clone(),
-                horizon_launcher::browser::horizon::trust_and_capabilities(&p.id, Some(&instance)),
+                horizon_launcher::browser::horizon::trust_and_capabilities_known(
+                    &p.id,
+                    Some(&instance),
+                ),
             );
         }
         if let Some(o) = &self.mods.browse.open {
             if o.project.source == SourceId::Horizon && !about.contains_key(&o.project.id) {
                 about.insert(
                     o.project.id.clone(),
-                    horizon_launcher::browser::horizon::trust_and_capabilities(
+                    horizon_launcher::browser::horizon::trust_and_capabilities_known(
                         &o.project.id,
                         Some(&instance),
                     ),
@@ -988,8 +998,11 @@ impl Launcher {
         self.mods.native_routes.borrow_mut().take();
         self.mods.native_update.borrow_mut().take();
         self.instance_mods_changed();
+        // The search runs again with the query already submitted: what is typed in the box but
+        // not searched yet must not replace it. The rows stay until the new ones arrive.
         if self.mods.submitted.is_some() {
-            self.mods_search_keeping(0, true);
+            self.mods.installed_list.reset();
+            self.fetch_mods_page(0);
         }
         self.mods_prefetch_text();
     }

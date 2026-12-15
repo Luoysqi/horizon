@@ -63,6 +63,16 @@ fn native_registry_entries_are_mods_that_say_they_run_native_code() {
 }
 
 #[test]
+fn trust_lines_are_built_from_the_index_given() {
+    let index = sample();
+    let p = index.projects[0].clone();
+    let lines = trust_and_capabilities_in(&index, &p.id, None);
+    assert!(lines.len() >= 2, "{lines:?}");
+    assert!(lines[0].contains("Made by"), "{lines:?}");
+    assert!(trust_and_capabilities_in(&index, "no_such_project", None).is_empty());
+}
+
+#[test]
 fn build_filter_checks_the_install_target_before_paging() {
     let mut index = sample();
     let mut native = index.projects[0].clone();
