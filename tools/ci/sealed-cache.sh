@@ -294,6 +294,10 @@ case "$mode" in
     [ "$status" -eq 0 ] || discard "it did not unpack"
     for path in "${excluded[@]}"; do
       if [ -e "$unpacked$path" ] || [ -L "$unpacked$path" ]; then
+        # Its archived mode may by now deny the write access removing it needs.
+        if [ -d "${unpacked}$path" ] && [ ! -L "${unpacked}$path" ]; then
+          chmod -R u+rwX "${unpacked:?}$path" || true
+        fi
         rm -rf "${unpacked:?}$path"
         echo "::warning::the $label cache entry held an excluded path: removed before it is placed"
       fi
