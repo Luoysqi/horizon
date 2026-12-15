@@ -516,11 +516,26 @@ fn priority(i: usize) -> TickPriority {
     ][i % 7]
 }
 
-fn hash_tick(h: &mut Fnv, kind: TickTypeId, pos: BlockPos) {
-    h.u32v(kind.0);
-    h.i32v(pos.x);
-    h.i32v(pos.y);
-    h.i32v(pos.z);
+/// Every `ScheduledTick` field, priority included: priority need not affect
+/// heap order (trigger time usually decides it first), but the oracle must
+/// still catch a schedule that stored the wrong priority.
+fn hash_tick(h: &mut Fnv, t: ScheduledTick) {
+    h.u32v(t.kind.0);
+    h.i32v(t.pos.x);
+    h.i32v(t.pos.y);
+    h.i32v(t.pos.z);
+    h.u64v(t.trigger_tick as u64);
+    let priority = match t.priority {
+        TickPriority::ExtremelyHigh => -3i64,
+        TickPriority::VeryHigh => -2,
+        TickPriority::High => -1,
+        TickPriority::Normal => 0,
+        TickPriority::Low => 1,
+        TickPriority::VeryLow => 2,
+        TickPriority::ExtremelyLow => 3,
+    };
+    h.u64v(priority as u64);
+    h.u64v(t.sub_tick_order as u64);
 }
 
 // --- one suite pass --------------------------------------------------------------
@@ -772,9 +787,7 @@ fn run_suite(scale: &Scale, values: &[Tag], biomes: &[Tag]) -> (Vec<Phase>, u64)
         let mut h = Fnv::new();
         h.usizev(ticks.count());
         for t in ticks.queued() {
-            hash_tick(&mut h, t.kind, t.pos);
-            h.u64v(t.trigger_tick as u64);
-            h.u64v(t.sub_tick_order as u64);
+            hash_tick(&mut h, *t);
         }
         let hash = h.0;
         let (count, queued) = (ticks.count(), ticks.queued().len());
@@ -806,9 +819,7 @@ fn run_suite(scale: &Scale, values: &[Tag], biomes: &[Tag]) -> (Vec<Phase>, u64)
         let mut h = Fnv::new();
         h.usizev(ticks.count());
         for t in ticks.queued() {
-            hash_tick(&mut h, t.kind, t.pos);
-            h.u64v(t.trigger_tick as u64);
-            h.u64v(t.sub_tick_order as u64);
+            hash_tick(&mut h, *t);
         }
         let hash = h.0;
         let count = ticks.count();
