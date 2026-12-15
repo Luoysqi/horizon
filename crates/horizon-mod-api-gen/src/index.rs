@@ -49,10 +49,16 @@ pub(super) struct Index<'a> {
     /// Every source file read, for the build script to track.
     pub(super) read: std::cell::RefCell<Vec<std::path::PathBuf>>,
     /// Successful [`Index::resolve`] answers by `(module, name)`. Modules are only
-    /// appended and their items never change, so an answer cannot go stale.
+    /// appended, so an answer cannot go stale unless macro expansion replaces a
+    /// module's items, which clears both caches ([`Index::clear_resolutions`]).
     resolved: HashMap<(usize, String), Found>,
     /// Successful top-level [`Index::resolve_path`] answers by `(module, path)`.
     resolved_paths: HashMap<(usize, Vec<String>), Found>,
+    /// How many times resolution ran out of depth (see [`Index::resolve`]). An answer
+    /// built from the truncated external path that follows is not cached, so callers
+    /// compare this before and after a lookup; `depth` alone cannot tell, because it
+    /// resets to zero when the limit is hit.
+    depth_fallbacks: usize,
     /// Crates added for one consumer beside [`CRATES`] ([`Index::add_crate`]).
     extra: Vec<(&'static str, &'static str)>,
 }
@@ -92,6 +98,7 @@ impl<'a> Index<'a> {
             read: Default::default(),
             resolved: HashMap::new(),
             resolved_paths: HashMap::new(),
+            depth_fallbacks: 0,
             extra: Vec::new(),
         }
     }
@@ -223,6 +230,7 @@ impl<'a> Index<'a> {
         self.depth += 1;
         if self.depth > 64 {
             self.depth = 0;
+            self.depth_fallbacks += 1;
             let m = &self.modules[module];
             return Err(format!(
                 "{name} in {}::{} imports itself",
@@ -230,15 +238,27 @@ impl<'a> Index<'a> {
                 m.path.join("::")
             ));
         }
+        let fallbacks = self.depth_fallbacks;
         let found = self.lookup(module, name, &mut Vec::new());
         self.depth = self.depth.saturating_sub(1);
         let found = found?.ok_or_else(|| {
             let m = &self.modules[module];
             format!("{name} not found in {}::{}", m.krate, m.path.join("::"))
         })?;
-        self.resolved
-            .insert((module, name.to_owned()), found.clone());
+        // An answer built from a depth-limit fallback must not be cached: a later
+        // lookup would return the truncated path instead of resolving in full.
+        if self.depth_fallbacks == fallbacks {
+            self.resolved
+                .insert((module, name.to_owned()), found.clone());
+        }
         Ok(found)
+    }
+
+    /// Drops cached resolutions after module items are replaced (macro expansion
+    /// shifts item indices, so a cached `ItemId` may name a different item).
+    pub(super) fn clear_resolutions(&mut self) {
+        self.resolved.clear();
+        self.resolved_paths.clear();
     }
 
     fn lookup(
@@ -293,8 +313,10 @@ impl<'a> Index<'a> {
         {
             return Ok(found.clone());
         }
+        let fallbacks = self.depth_fallbacks;
         let found = self.resolve_path_inner(module, path);
         if self.depth == 0
+            && self.depth_fallbacks == fallbacks
             && let Ok(answer) = &found
         {
             self.resolved_paths
