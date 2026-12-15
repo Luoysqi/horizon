@@ -7,7 +7,11 @@
 //! `FileUtil.findAvailableName`. Both literals answer 0.
 use super::*;
 use crate::game::native_machines::tests::server_game;
+use horizon_client::lan::{Joined, NetConfig, Out, PlayerSender, guest::Guest, hub::HubConfig};
 use horizon_core::geometry::Vec3;
+use horizon_protocol::packets::{configuration::ClientInformation, play::Clientbound};
+use serde_json::Value;
+use std::sync::{Arc, atomic::AtomicI32, mpsc};
 use std::time::{Duration, Instant};
 
 /// A game on a dedicated server's tree (`Commands.includeDedicated`).
@@ -323,6 +327,174 @@ fn a_player_starts_tick_end_lines_reach_the_player() {
         "{seen:?}"
     );
     take_report(&game);
+}
+
+/// A dedicated server with one guest (conn 2, owner) on it, on the
+/// dedicated tree: whose connection its `/perf` lines must arrive on.
+fn dedicated_server_with_guest<'a>(
+    resources: &'a mut Option<Arc<crate::game::Resources>>,
+) -> (Game<'a>, mpsc::Receiver<Out>) {
+    let mut game = dedicated_game(resources);
+    game.ui.dispatcher = crate::game::chat::SessionDispatcher(Arc::new(
+        horizon_client::command::vanilla::build_for(false, true),
+    ));
+    game.lan_host(
+        crate::game::lan::LanSettings {
+            port: 0,
+            guest_commands: true,
+            force_game_mode: false,
+        },
+        NetConfig {
+            announce: false,
+            ..NetConfig::loopback(0, "perf-command".into(), 4)
+        },
+        HubConfig {
+            default_game_mode: 0,
+            guest_commands: true,
+            force_game_mode: false,
+            hardcore: false,
+            view_distance: 2,
+            simulation_distance: 2,
+            dimension: "minecraft:overworld".into(),
+            allow_flight: false,
+            seed: 0,
+            max_players: 4,
+            integrated: false,
+            levels: Default::default(),
+            level_seeds: Default::default(),
+        },
+    )
+    .unwrap();
+    let (tx, rx) = mpsc::channel();
+    let mut guest = Guest::new(
+        Joined {
+            conn: 2,
+            uuid: 2,
+            name: "PerfGuest".into(),
+            properties: Vec::new(),
+            info: ClientInformation::new(2),
+            brand: "test".into(),
+            sender: PlayerSender::new(tx, Arc::default()),
+            latency: Arc::new(AtomicI32::new(0)),
+            address: "127.0.0.1:25565".parse().unwrap(),
+            expected: false,
+        },
+        1002,
+        [8.5, 200.0, 8.5],
+        2,
+    );
+    guest.placed = true;
+    guest.loaded = true;
+    guest.permission = 4;
+    game.lan.as_mut().unwrap().hub.guests.push(guest);
+    (game, rx)
+}
+
+/// The system-chat lines the guest's connection was sent, decoded.
+fn guest_chats(rx: &mpsc::Receiver<Out>) -> Vec<Value> {
+    let mut lines = Vec::new();
+    for sent in rx.try_iter() {
+        let bodies = match sent {
+            Out::Packet(p) => vec![p],
+            Out::Packets(p) => p,
+            Out::Disconnect(_) => panic!("unexpected disconnect"),
+        };
+        for body in bodies {
+            let mut reader = horizon_protocol::buf::Reader::new(&body);
+            let id = reader.varint().unwrap();
+            if let Clientbound::SystemChat(p) = Clientbound::decode(id, reader.rest()).unwrap() {
+                lines.push(horizon_client::scoreboard::tag_to_json(&p.content));
+            }
+        }
+    }
+    lines
+}
+
+fn guest_perf(game: &mut Game<'_>, command: &str) -> (bool, Vec<Text>) {
+    game.run_guest_command_told(crate::game::lan_actions::GuestCommand {
+        conn: 2,
+        command: command.into(),
+        permission: 4,
+        integrated: false,
+        quiet: false,
+    })
+    .expect("the guest is connected")
+}
+
+/// A guest's typed `/perf start` records that guest (from `lan_acting`,
+/// since a guest turn's source is player-shaped), so the tick-end
+/// finish — told outside any turn — reaches the guest's connection.
+#[test]
+#[ignore = "daily"]
+fn a_guests_tick_end_lines_arrive_on_their_connection() {
+    let mut resources = None;
+    let (mut game, rx) = dedicated_server_with_guest(&mut resources);
+    let (ok, lines) = guest_perf(&mut game, "perf start");
+    assert!(ok, "{lines:?}");
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.translation_key() == Some("commands.perf.started"))
+    );
+    guest_chats(&rx);
+    game.tick_command_extras();
+    let (ok, _) = guest_perf(&mut game, "perf stop");
+    assert!(ok);
+    game.tick_command_extras();
+    let chats = guest_chats(&rx);
+    assert!(
+        chats.iter().any(|l| l["translate"] == "commands.perf.stopped"),
+        "{chats:?}"
+    );
+    let saved = chats
+        .iter()
+        .find(|l| l["translate"] == "commands.perf.reportSaved")
+        .unwrap_or_else(|| panic!("the guest hears the report line: {chats:?}"));
+    let name = saved["with"][0]["text"].as_str().expect("the report name");
+    std::fs::remove_file(profiling_dir().join(name)).ok();
+}
+
+/// An RCON-started recording finishes and saves its report silently:
+/// `RconConsoleSource` clears its buffer per command, so the tick-end
+/// lines are lost for it where the console's are logged.
+#[test]
+#[ignore = "daily"]
+fn an_rcon_starts_tick_end_lines_are_lost_as_vanillas_are() {
+    let mut resources = None;
+    let mut game = dedicated_game(&mut resources);
+    game.level.name = "RconPerfRound2".into();
+    game.rcon_source = true;
+    let inform = game.console_broadcast.replace(true);
+    let started = run_dedicated(&mut game, "perf start", 4);
+    game.console_broadcast = inform;
+    game.rcon_source = false;
+    assert_eq!(started.unwrap(), 0);
+    game.tick_command_extras();
+    assert!(game.cmds.perf.is_some());
+    assert_eq!(run_dedicated(&mut game, "perf stop", 4).unwrap(), 0);
+    let lines = crate::game::dedicated::capture_log(|| game.tick_command_extras());
+    assert!(game.cmds.perf.is_none(), "the tick end finished it");
+    assert!(
+        !lines
+            .iter()
+            .any(|l| l.contains("Stopped performance profiling")),
+        "{lines:?}"
+    );
+    assert!(
+        !lines.iter().any(|l| l.contains("Created debug report")),
+        "{lines:?}"
+    );
+    // Silently, but saved: take the report by its level name.
+    let mut found = 0;
+    for entry in std::fs::read_dir(profiling_dir()).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy();
+        if name.contains("RconPerfRound2") && name.ends_with(".zip") {
+            found += 1;
+            std::fs::remove_file(&path).ok();
+        }
+    }
+    assert_eq!(found, 1, "the finish saved its report");
 }
 
 #[test]

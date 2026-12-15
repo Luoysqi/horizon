@@ -46,14 +46,19 @@ pub(in crate::game) struct PerfRecording {
     /// its lines go to the console log, wherever they are told at the
     /// tick's end, not to a player's chat.
     console: bool,
+    /// Started over RCON (`RconConsoleSource`): its buffer is cleared
+    /// per command, so the tick-end lines are lost, as vanilla loses
+    /// them — the recording and its report still happen.
+    rcon: bool,
     kill: bool,
 }
 
 /// A `/perf start` waiting for its tick (`willStartRecordingMetrics`):
-/// the source that asked, and whether it was the console.
+/// the source that asked, and whether it was the console or RCON.
 pub(in crate::game) struct PerfStart {
     source: super::execute::Source,
     console: bool,
+    rcon: bool,
 }
 
 /// `PerfCommand.saveResults`' two failures: allocating the report name
@@ -298,6 +303,7 @@ impl Game<'_> {
                 ticks: self.ticks,
                 source: start.source,
                 console: start.console,
+                rcon: start.rcon,
                 kill: false,
             });
         }
@@ -1189,11 +1195,21 @@ impl Game<'_> {
             if self.cmds.perf.is_some() {
                 return Err(err("commands.perf.alreadyRunning", &[]));
             }
+            // A guest's typed command runs with the guest's body swapped
+            // in and `lan_acting` set, but no `command_source`: capture
+            // falls back to the player-shaped source, so the recording
+            // names the guest from `lan_acting` itself — the tick-end
+            // lines go to that guest's connection, not the local chat.
+            let mut source = self
+                .command_source
+                .unwrap_or_else(|| self.player_source());
+            if let Some(conn) = self.lan_acting {
+                source.entity = Some(Target::Guest(conn));
+            }
             self.cmds.perf_delay = Some(PerfStart {
-                source: self
-                    .command_source
-                    .unwrap_or_else(|| self.player_source()),
+                source,
                 console: self.console_broadcast.is_some(),
+                rcon: self.rcon_source,
             });
             self.feedback(Text::translate("commands.perf.started", &[]));
             return Ok(0);
@@ -1267,6 +1283,12 @@ impl Game<'_> {
     fn deliver_perf_lines(&mut self, rec: &PerfRecording, lines: Vec<Text>) {
         use horizon_protocol::packets::play::{Clientbound as C, SystemChat};
 
+        if rec.rcon {
+            // `RconConsoleSource` clears its buffer per command: the
+            // tick-end lines were told to it after its command ended,
+            // and are lost — the finish and its report still happened.
+            return;
+        }
         if rec.console {
             // `console_run_line` logs a console command's captured lines
             // the same way; at the tick's end no command owns the capture.
