@@ -13,6 +13,13 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+/// A control's label in the launcher's language. Controls used to leave this to each caller;
+/// translating here means a new label, and a new button, is translatable by construction.
+fn said(label: impl Into<SharedString>) -> SharedString {
+    let label: SharedString = label.into();
+    SharedString::from(crate::i18n::tr(&label).to_string())
+}
+
 thread_local! {
     /// Whether this frame's pages draw the glass look (the dark appearance).
     static ON: Cell<bool> = const { Cell::new(false) };
@@ -954,6 +961,7 @@ pub fn solid(
     t: &Theme,
 ) -> Stateful<Div> {
     let id = id.into();
+    let label = said(label);
     keyboard(
         div()
             .id(id)
@@ -987,7 +995,7 @@ pub fn solid(
             .text_size(px(size))
             .font_weight(FontWeight::MEDIUM)
             .text_color(on_paper())
-            .child(label.into()),
+            .child(label),
         t,
     )
 }
@@ -1125,6 +1133,7 @@ pub fn quiet_icon(
     t: &Theme,
 ) -> Stateful<Div> {
     let id = id.into();
+    let label = said(label);
     let d = div()
         .id(id.clone())
         .relative()
@@ -1147,7 +1156,7 @@ pub fn quiet_icon(
         .text_color(white(ink::FULL))
         .child(hover_edge(&id, radius::CONTROL, 0.06, true))
         .children(name.map(|n| icon(n, 16., white(ink::FULL)).relative()))
-        .child(div().relative().child(label.into()));
+        .child(div().relative().child(label));
     keyboard(track_hover(d, id), t)
 }
 
@@ -1244,13 +1253,14 @@ pub fn link(
     label: impl Into<SharedString>,
     t: &Theme,
 ) -> Stateful<Div> {
+    let label = said(label);
     let d = div()
         .id(id.into())
         .font_weight(FontWeight::MEDIUM)
         .text_color(white(ink::FULL))
         .cursor_pointer()
         .hover(|s| s.underline())
-        .child(label.into());
+        .child(label);
     keyboard(d, t)
 }
 
@@ -1684,7 +1694,8 @@ pub fn segments<T: Copy + PartialEq + 'static>(
 /// (`clamp(2.25rem, 3.6vw, 3rem)`), its note under it at 15 px on 1.55, white at 70 %, at most
 /// 62 characters wide; 40 px above, 28 below.
 pub fn page_head(title: impl Into<SharedString>, note: impl Into<SharedString>) -> Div {
-    let note: SharedString = note.into();
+    let title = said(title);
+    let note = said(note);
     div()
         .flex()
         .flex_col()
@@ -1698,7 +1709,7 @@ pub fn page_head(title: impl Into<SharedString>, note: impl Into<SharedString>) 
                 .text_size(px(32.))
                 .line_height(px(36.))
                 .text_color(white(ink::FULL))
-                .child(title.into()),
+                .child(title),
         )
         .when(!note.is_empty(), |d| {
             d.child(
@@ -1713,16 +1724,18 @@ pub fn page_head(title: impl Into<SharedString>, note: impl Into<SharedString>) 
 
 /// A small heading in a card (`h3`): 13 px, medium, white at 70 %.
 pub fn card_heading(label: impl Into<SharedString>) -> Div {
+    let label = said(label);
     text(13., FontWeight::MEDIUM, ink::BODY)
         .line_height(px(19.5))
-        .child(label.into())
+        .child(label)
 }
 
 /// A card's note: 13 px on 1.5, white at 55 %.
 pub fn card_note(label: impl Into<SharedString>) -> Div {
+    let label = said(label);
     text(13., FontWeight::NORMAL, ink::QUIET)
         .line_height(px(19.5))
-        .child(label.into())
+        .child(label)
 }
 
 /// A tooltip's view: one line on a solid float, for controls shown by their icon alone.
@@ -1747,7 +1760,7 @@ impl Render for Tip {
 
 /// `.tooltip(ui::tip(label))`: the label of an icon-only control, on hover.
 pub fn tip(label: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> gpui::AnyView {
-    let label: SharedString = label.into();
+    let label = said(label);
     move |_, cx| cx.new(|_| Tip(label.clone())).into()
 }
 

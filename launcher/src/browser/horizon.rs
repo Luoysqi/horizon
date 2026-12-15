@@ -458,7 +458,7 @@ pub fn trust_and_capabilities(
             v.capabilities
                 .known()
                 .iter()
-                .map(|c| trf("May {what}", &[("what", tr(c.describe()))])),
+                .map(|c| trf("It may {what}", &[("what", tr(c.describe()))])),
         );
         // Capabilities this Horizon lacks are the project's verdict (`Project::blocked`), said once.
         if v.capabilities.is_empty() {
