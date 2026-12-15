@@ -279,7 +279,7 @@ pub(super) fn potion_cloud_to_nbt(c: &Breath, uuid: [i32; 4], raw: Option<&Tag>)
     tag
 }
 
-pub(in crate::game) use cloud_particle::particle_options;
+pub(in crate::game) use cloud_particle::{block_state_text, item_particle_stack, particle_options};
 /// An entity a cloud has affected (`AreaEffectCloud.victims`).
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Victim {
@@ -314,7 +314,9 @@ pub(super) struct PotionCloud {
 }
 impl PotionCloud {
     /// `AreaEffectCloud.updateParticle`: the custom particle when one is set,
-    /// else an entity effect in the potion's colour.
+    /// else an entity effect in the potion's colour. Block and item payloads
+    /// resolve only against a game (`Game::resolved_cloud_particle`); this is
+    /// what they (and anything undecodable) fall back to here.
     pub(super) fn particle(&self) -> ParticleOptions {
         self.custom_particle
             .as_ref()
@@ -323,6 +325,75 @@ impl PotionCloud {
                 let c = |shift: u32| (self.color >> shift & 255) as f32 / 255.0;
                 ParticleOptions::colored(ParticleType::EntityEffect, [c(16), c(8), c(0), 1.0])
             })
+    }
+}
+
+impl Game<'_> {
+    /// `AreaEffectCloud.updateParticle`'s options resolved against this game:
+    /// a block payload becomes its sprite, tint and wire state, an item
+    /// payload its ground-model layers over the stack a LAN host sends.
+    /// Anything else is the codec's own decode; an undecodable
+    /// `custom_particle` falls back to the potion-coloured entity effect.
+    pub(in crate::game) fn resolved_cloud_particle(
+        &self,
+        cloud: &PotionCloud,
+        at: [f64; 3],
+    ) -> (
+        ParticleOptions,
+        Option<horizon_world::registry::BlockStateId>,
+    ) {
+        let fallback = || (cloud.particle(), None);
+        let Some(Tag::Compound(map)) = cloud.custom_particle.as_ref() else {
+            return fallback();
+        };
+        let Some(Tag::String(name)) = map.get(&"type".into()) else {
+            return fallback();
+        };
+        let Some(ty) = ParticleType::from_name(&name.to_string_lossy()) else {
+            return fallback();
+        };
+        match ty {
+            ParticleType::Block
+            | ParticleType::BlockCrumble
+            | ParticleType::BlockMarker
+            | ParticleType::FallingDust
+            | ParticleType::DustPillar => {
+                let Some(field) = map.get(&"block_state".into()) else {
+                    return fallback();
+                };
+                let Some((id, props)) = cloud_particle::block_state_parts(field) else {
+                    return fallback();
+                };
+                let state = horizon_world::chunk::BlockState {
+                    name: id,
+                    properties: props.into_iter().collect(),
+                };
+                let Ok(state) = self.pack.assets.registry.resolve(&state) else {
+                    return fallback();
+                };
+                let pos = at.map(|v| v.floor() as i32);
+                let (sprite, tint) = self
+                    .particle_sprite(state, pos)
+                    .unwrap_or_else(|| ("block/stone".into(), 0xFFFFFF));
+                let options = ParticleOptions::block(ty, sprite, tint)
+                    .with_source(&self.res.facts().get(state).name);
+                (options, Some(state))
+            }
+            ParticleType::Item => {
+                let Some(field) = map.get(&"item".into()) else {
+                    return fallback();
+                };
+                let Some(stack) = cloud_particle::item_particle_stack(field) else {
+                    return fallback();
+                };
+                let options = ParticleOptions {
+                    item_stack: Some(stack.clone()),
+                    ..self.item_particle(&stack)
+                };
+                (options, None)
+            }
+            _ => fallback(),
+        }
     }
 }
 /// `Projectile.getOwner` of a thrown potion: what its `indirectMagic` damage
@@ -2044,12 +2115,13 @@ impl Game<'_> {
             return false;
         }
         let waiting = c.age < potion.settings.wait_time;
+        let (cloud_particle, _) = self.resolved_cloud_particle(potion, c.at);
         cloud_client_tick(
             &mut self.particles,
             c.at,
             c.radius,
             waiting,
-            &potion.particle(),
+            &cloud_particle,
         );
         if waiting {
             return true;

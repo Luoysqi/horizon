@@ -11,7 +11,9 @@ horizon-client game::commands::teleport_pitch_tests::teleport_to_the_current_pos
 horizon-client game::commands::terrain_cmds::loot_slot_tests::loot_mine_reads_a_hand_only_when_named_and_only_a_living_ones lib daily resources
 horizon-client game::commands::world_cmds::attribute_equipment_tests::a_lowered_maximum_lowers_health_and_gear_counts_for_attributes lib daily resources
 horizon-client game::commands::world_cmds::particle_command_tests::particle_options_are_decoded_before_a_particle_is_made lib daily resources
+horizon-client game::commands::world_cmds::particle_command_tests::particle_options_the_codec_refuses_fail_without_success lib daily resources
 horizon-client game::commands::world_cmds::particle_command_tests::the_success_line_names_the_registry_key lib daily resources
+horizon-client game::commands::world_cmds::particle_command_tests::trail_and_item_options_reach_the_guest_packet lib daily resources
 horizon-client game::creatures::loaded_arrow_shot_tests::a_landing_orb_runs_the_blocks_fall_on lib daily resources
 horizon-client game::creatures::loaded_arrow_shot_tests::an_anvils_wear_leaves_the_level_random_alone lib daily resources
 horizon-client game::creatures::loaded_arrow_shot_tests::an_item_dropping_through_water_onto_honey_slides_before_it_splashes lib daily resources
@@ -26,6 +28,7 @@ horizon-client game::golems::copper_golem_tests::copper_above_below_or_beside_th
 horizon-client game::item_entities::item_cactus_damage_tests::a_burning_item_that_dies_in_a_cactus_is_heard_once_where_its_tick_started lib daily resources
 horizon-client game::item_entities::item_cactus_damage_tests::a_cactus_hurts_an_item_a_point_a_tick_and_posts_entity_damage_for_each_hit lib daily resources
 horizon-client game::item_entities::item_cactus_damage_tests::an_item_expiring_in_a_cactus_is_hurt_before_it_despawns lib daily resources
+horizon-client game::potions::cloud_particle::tests::cloud_block_and_item_payloads_resolve_against_the_game lib daily resources
 horizon-client game::lan::mob_states::tests::deferred_states_match_those_built_in_place lib daily resources
 horizon-client game::melee::spawn_protection_tests::a_guest_cannot_knock_a_decoration_off_inside_spawn_protection lib daily resources
 horizon-client game::melee::spawn_protection_tests::the_protected_area_follows_the_world_spawns_dimension lib daily resources

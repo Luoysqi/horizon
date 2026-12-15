@@ -1768,8 +1768,9 @@ pub(super) fn level_sound_playable(at: [f64; 3], volume: f32, pitch: f32) -> boo
 }
 
 /// Whether a native mod's particles can be sent. Block particle types need
-/// a known state (`state_ok`), item particles a validated stack; trail and vibration
-/// aren't supported by the network dispatch. A mod's own type must be namespaced.
+/// a known state (`state_ok`); item, trail and vibration particles need the
+/// option fields the network dispatch encodes (a stack, a target, a
+/// destination). A mod's own type must be namespaced.
 pub(super) fn mod_particles_ok(
     options: &ParticleOptions,
     state: Option<BlockStateId>,
@@ -1904,7 +1905,8 @@ impl GameLevel<'_> {
     /// Queue particles in this authoritative level. A zero count sends one
     /// directional particle. The return value means accepted, not delivered.
     /// Block particle types require their block state; item, trail and
-    /// vibration particles are not supported by the current network dispatch.
+    /// vibration particles require their option fields (stack, target,
+    /// destination).
     /// `ParticleOptions::named("mymod:spark")` sends a mod's own type
     ///: Horizon clients draw it from the sprite
     /// set in the mod's `assets/<namespace>/particles/<path>.json`, a client
