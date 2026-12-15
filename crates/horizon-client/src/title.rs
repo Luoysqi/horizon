@@ -1063,7 +1063,9 @@ impl Title {
 
     #[cfg(test)]
     fn fade_now(&self) -> std::time::Instant {
-        self.fade_now_override.get().unwrap_or_else(std::time::Instant::now)
+        self.fade_now_override
+            .get()
+            .unwrap_or_else(std::time::Instant::now)
     }
 
     #[cfg(not(test))]
@@ -5192,7 +5194,9 @@ mod classic_tests {
 
         // Halfway (1.5 s of 2 s): the logo is half-transparent white and the
         // splash (a widget) is at half alpha.
-        title.fade_now_override.set(Some(t0 + std::time::Duration::from_millis(1500)));
+        title
+            .fade_now_override
+            .set(Some(t0 + std::time::Duration::from_millis(1500)));
         let mut halfway = HudBatch::scratch([854, 480]);
         title.draw(&atlas, &mut halfway, (0.0, 0.0), false, &mut |_, _| {});
         assert_eq!(halfway.vertices[0].color, 0x7FFF_FFFF);
@@ -5207,7 +5211,9 @@ mod classic_tests {
         assert!((120..=135).contains(&splash_alpha), "{splash_alpha}");
 
         // Done (past 2 s): logo opaque again, splash at full alpha.
-        title.fade_now_override.set(Some(t0 + std::time::Duration::from_secs(3)));
+        title
+            .fade_now_override
+            .set(Some(t0 + std::time::Duration::from_secs(3)));
         let mut done = HudBatch::scratch([854, 480]);
         title.draw(&atlas, &mut done, (0.0, 0.0), false, &mut |_, _| {});
         assert_eq!(done.vertices[0].color, u32::MAX);
