@@ -47,6 +47,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -345,11 +346,15 @@ build_one base "$TARGET_BASE" "$RUN_DIR/work-base"
 build_one branch "$TARGET_BRANCH" "$RUN_DIR/work-branch"
 { cd "$RUN_DIR/bin-base" && sha256sum "$EXAMPLE"; } > "$RUN_DIR/sha256.txt"
 { cd "$RUN_DIR/bin-branch" && sha256sum "$EXAMPLE"; } >> "$RUN_DIR/sha256.txt"
+N_SHA="$(grep -c . "$RUN_DIR/sha256.txt" || true)"
+if [ "$REQUIRE_DIFFER" = 1 ] && [ "$N_SHA" != 2 ]; then
+    fail "expected exactly 2 sha256 lines (base+branch), got $N_SHA; see bin-base/bin-branch"
+fi
 BASE_SHA="$(head -1 "$RUN_DIR/sha256.txt" | cut -d' ' -f1)"
 BRANCH_SHA="$(tail -1 "$RUN_DIR/sha256.txt" | cut -d' ' -f1)"
 log "base sha256 $BASE_SHA"
 log "branch sha256 $BRANCH_SHA"
-if [ "$BASE_SHA" = "$BRANCH_SHA" ]; then
+if [ "$N_SHA" = 2 ] && [ "$BASE_SHA" = "$BRANCH_SHA" ]; then
     log "WARNING: binaries identical"
     [ "$REQUIRE_DIFFER" = 1 ] && fail "binaries identical (sha256 $BASE_SHA); pass --no-require-differ for a base-vs-base smoke test"
 fi
@@ -383,9 +388,11 @@ for i in $(seq 1 "$PAIRS"); do
         run_one "$side" "pair$i-$side-$n"
     done
 done
-tar czf "$RUN_DIR/results.tar.gz" -C "$RUN_DIR" \
-    runs sha256.txt status job.log build-base.log build-branch.log bin-base bin-branch 2>/dev/null \
-  || tar czf "$RUN_DIR/results.tar.gz" -C "$RUN_DIR" runs sha256.txt status job.log
+ls "$RUN_DIR"/runs/pair*.out >/dev/null 2>&1 || fail "no pair run outputs produced; see runs/ and job.log"
+( cd "$RUN_DIR" && tar czf results.tar.gz \
+    runs sha256.txt status job.log build-base.log build-branch.log bin-base bin-branch ) \
+  || fail "packaging results.tar.gz failed"
+tar tzf "$RUN_DIR/results.tar.gz" >/dev/null || fail "results.tar.gz unreadable after packaging"
 echo done > "$RUN_DIR/status"
 log "job done"
 """
@@ -393,6 +400,23 @@ log "job done"
 
 
 # ---------------------------------------------------------------- analysis
+
+
+def validate_regex(name: str, pattern) -> None:
+    """Reject bad metric/checksum regexes before any remote work starts."""
+    if not pattern:
+        return
+    try:
+        rx = re.compile(pattern)
+    except re.error as exc:
+        raise SystemExit(f"invalid {name} {pattern!r}: {exc}")
+    if "value" not in rx.groupindex:
+        raise SystemExit(f"{name} must contain a (?P<value>...) group: {pattern!r}")
+
+
+def validate_cfg_regexes(cfg: dict) -> None:
+    validate_regex("--metric-regex", cfg.get("metric_regex"))
+    validate_regex("--checksum-regex", cfg.get("checksum_regex"))
 
 
 def _walk(data, key: str):
@@ -451,15 +475,17 @@ def extract_value(run_dir: Path, stem: str, cfg: dict, what: str):
         raise ValueError(f"{stem}: no metric configured and no .timing file")
     else:
         key = cfg.get("checksum_json_key")
-        if not key:
+        regex = cfg.get("checksum_regex")
+        if not key and not regex:
             return None
-        for cand in (json_text, text):
-            if cand:
-                data = _find_json(cand)
-                if data is not None:
-                    return str(_walk(data, key))
-        if cfg.get("checksum_regex"):
-            m = re.search(cfg["checksum_regex"], text)
+        if key:
+            for cand in (json_text, text):
+                if cand:
+                    data = _find_json(cand)
+                    if data is not None:
+                        return str(_walk(data, key))
+        if regex:
+            m = re.search(regex, text)
             return m.group("value") if m else None
         return None
 
@@ -481,29 +507,46 @@ def analyze(results_dir: Path, cfg: dict) -> dict:
         exit_file = runs_dir / f"{stem}.exit"
         rc = int(exit_file.read_text().strip()) if exit_file.is_file() else None
         entry = {"stem": stem, "exit": rc}
-        try:
-            entry["metric"] = extract_value(runs_dir, stem, cfg, "metric")
-        except Exception as exc:  # recorded, not fatal to the table
-            entry["metric_error"] = str(exc)
-        try:
-            entry["checksum"] = extract_value(runs_dir, stem, cfg, "checksum")
-        except Exception as exc:
-            entry["checksum_error"] = str(exc)
+        # Failed executions are invalid evidence, never faster samples:
+        # their metric/checksum are not accepted at all.
+        if rc != 0:
+            entry["metric_error"] = f"run exited {rc}"
+            entry["valid"] = False
+        else:
+            try:
+                entry["metric"] = extract_value(runs_dir, stem, cfg, "metric")
+                entry["valid"] = True
+            except Exception as exc:  # recorded, not fatal to the table
+                entry["metric_error"] = str(exc)
+                entry["valid"] = False
+            try:
+                entry["checksum"] = extract_value(runs_dir, stem, cfg, "checksum")
+            except Exception as exc:
+                entry["checksum_error"] = str(exc)
         per_pair.setdefault(pair, {}).setdefault(side, []).append(entry)
 
     pairs_out = []
     base_vals, branch_vals = [], []
     checksums = set()
+    failed_stems = []
+    valid_runs = 0
+    checksum_configured = bool(cfg.get("checksum_json_key") or cfg.get("checksum_regex"))
+    checksum_present = 0
     for pair in sorted(per_pair):
         sides = per_pair[pair]
         row = {"pair": pair}
         for side in ("base", "branch"):
-            vals = [e["metric"] for e in sides.get(side, []) if "metric" in e]
+            entries = [e for e in sides.get(side, []) if e.get("valid")]
+            failed_stems.extend(e["stem"] for e in sides.get(side, []) if not e.get("valid"))
+            vals = [e["metric"] for e in entries if "metric" in e]
             row[side] = vals
+            row[f"{side}_valid"] = len(entries)
             (base_vals if side == "base" else branch_vals).extend(vals)
-            for e in sides.get(side, []):
+            valid_runs += len(entries)
+            for e in entries:
                 if e.get("checksum"):
                     checksums.add(e["checksum"])
+                    checksum_present += 1
         if row["base"] and row["branch"]:
             b = statistics.fmean(row["base"])
             n = statistics.fmean(row["branch"])
@@ -520,30 +563,59 @@ def analyze(results_dir: Path, cfg: dict) -> dict:
         return (max(vals) - min(vals)) / med * 100.0 if med else 0.0
 
     spread = max(spread_pct(base_vals), spread_pct(branch_vals))
+    expected_pairs = int(cfg.get("pairs") or len(pairs_out))
+    # Complete evidence: every requested pair, both repetitions per side valid.
+    complete = len(pairs_out) == expected_pairs and all(
+        r.get("base_valid") == 2 and r.get("branch_valid") == 2
+        and r.get("delta_pct") is not None
+        for r in pairs_out
+    )
     pair_deltas = [r["delta_pct"] for r in pairs_out if r.get("delta_pct") is not None]
-    every_better = bool(pair_deltas) and all(d < 0 for d in pair_deltas)
+    every_better = bool(pair_deltas) and len(pair_deltas) == len(pairs_out) and all(d < 0 for d in pair_deltas)
     beyond_spread = every_better and min(abs(d) for d in pair_deltas) > spread
-    verdict = "WIN" if beyond_spread else ("NO WIN" if not every_better else "INCONCLUSIVE (within spread)")
+    if complete and beyond_spread:
+        verdict = "WIN"
+    elif not complete:
+        verdict = "INCONCLUSIVE (incomplete evidence)"
+    elif not every_better:
+        verdict = "NO WIN"
+    else:
+        verdict = "INCONCLUSIVE (within spread)"
     sha_lines = []
     sha_file = results_dir / "sha256.txt"
     if sha_file.is_file():
         sha_lines = [ln.strip() for ln in sha_file.read_text().splitlines() if ln.strip()]
+    # Oracle agreement is verified only when every valid run produced a
+    # checksum; missing readings make it unavailable (None), never identical.
+    if not checksum_configured or checksum_present < valid_runs or valid_runs == 0:
+        oracle_identical = None
+    else:
+        oracle_identical = len(checksums) == 1
     summary = {
         "verdict": verdict,
         "evidence": "every pair lower and smallest |delta%| beyond within-side spread"
         if verdict == "WIN"
-        else "no win: not every pair lower beyond spread",
+        else (
+            "incomplete evidence: failed/missing runs excluded, WIN requires "
+            "every requested pair with both repetitions per side"
+            if verdict.startswith("INCONCLUSIVE (incomplete")
+            else "no win: not every pair lower beyond spread"
+        ),
         "pairs": pairs_out,
         "n_pairs": len(pairs_out),
+        "expected_pairs": expected_pairs,
+        "complete_evidence": complete,
+        "failed_runs": sorted(failed_stems),
+        "valid_runs": valid_runs,
         "spread_pct": spread,
         "base_median": statistics.median(base_vals) if base_vals else None,
         "branch_median": statistics.median(branch_vals) if branch_vals else None,
-        "binaries_differ": len(sha_lines) >= 2 and sha_lines[0].split()[0] != sha_lines[1].split()[0]
-        if len(sha_lines) >= 2
-        else None,
+        "binaries_differ": (sha_lines[0].split()[0] != sha_lines[1].split()[0]
+                            if len(sha_lines) == 2 else None),
         "sha256": sha_lines,
         "checksums": sorted(checksums),
-        "oracle_checksum_identical": len(checksums) == 1 if checksums else None,
+        "checksum_present": checksum_present,
+        "oracle_checksum_identical": oracle_identical,
         "config": {k: cfg.get(k) for k in (
             "package", "example", "profile", "base_ref", "pairs", "bench_args",
             "metric_json_key", "metric_regex", "checksum_json_key", "box_id")},
@@ -551,13 +623,22 @@ def analyze(results_dir: Path, cfg: dict) -> dict:
     return summary
 
 
+def _fmt_med(v) -> str:
+    return "n/a" if v is None else f"{v:.6g}"
+
+
 def print_table(summary: dict) -> None:
     print(f"\nverdict: {summary['verdict']}  ({summary['evidence']})")
     print(f"within-side spread (max-min)/median: {summary['spread_pct']:.3f}%")
-    if summary["base_median"] is not None:
-        print(f"median base {summary['base_median']:.6g}  branch {summary['branch_median']:.6g}")
-    print(f"binaries differ: {summary['binaries_differ']}  sha256: {summary['sha256']}")
-    print(f"oracle checksums: {summary['checksums']} identical={summary['oracle_checksum_identical']}")
+    print(f"median base {_fmt_med(summary.get('base_median'))}  branch {_fmt_med(summary.get('branch_median'))}")
+    if summary.get("failed_runs"):
+        print(f"failed/invalid runs excluded from evidence: {summary['failed_runs']}")
+    differ = summary.get("binaries_differ")
+    differ_txt = "unknown (need exactly 2 sha256 lines)" if differ is None else str(differ)
+    print(f"binaries differ: {differ_txt}  sha256: {summary['sha256']}")
+    oracle = summary.get("oracle_checksum_identical")
+    oracle_txt = "unavailable (checksum missing on some valid runs)" if oracle is None else str(oracle)
+    print(f"oracle checksums: {summary['checksums']} identical={oracle_txt}")
     print("\npair  order      base mean      branch mean    delta %")
     for row in summary["pairs"]:
         order = "ABBA" if row["pair"] % 2 == 1 else "BAAB"
@@ -612,6 +693,7 @@ def main(argv=None) -> int:
     if args.analyze_only:
         results = Path(args.analyze_only)
         cfg = json.loads((results / "config.json").read_text())
+        validate_cfg_regexes(cfg)
         summary = analyze(results, cfg)
         print_table(summary)
         (results / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
@@ -622,6 +704,7 @@ def main(argv=None) -> int:
             raise SystemExit("--attach needs --box-id")
         out_dir = Path(args.out_dir) if args.out_dir else repo_root() / ".local" / "cpu-bench" / args.attach
         cfg = json.loads((out_dir / "config.json").read_text())
+        validate_cfg_regexes(cfg)
         status = poll_job(args.box_id, args.attach, args.job_timeout_minutes)
         if status.startswith("failed"):
             print(f"job failed: {status}", flush=True)
@@ -638,10 +721,18 @@ def main(argv=None) -> int:
     if args.pairs < 4:
         raise SystemExit("--pairs must be >= 4 (evidence bar); use --analyze-only for smaller done runs")
 
+    validate_regex("--metric-regex", args.metric_regex)
+    validate_regex("--checksum-regex", args.checksum_regex)
+
     root = repo_root()
     base_ref = resolve_base_ref(args.base_ref) if args.base_ref else default_base_ref()
-    run_id = time.strftime("%Y%m%dT%H%M%S") + f"-{args.example}"
+    run_id = time.strftime("%Y%m%dT%H%M%S") + f"-{args.example}-{uuid.uuid4().hex[:6]}"
     out_dir = Path(args.out_dir) if args.out_dir else root / ".local" / "cpu-bench" / run_id
+    if out_dir.exists() and any(out_dir.iterdir()):
+        raise SystemExit(
+            f"out-dir {out_dir} is not empty; refusing to mix runs "
+            "(use a fresh directory, or --analyze-only for existing results)"
+        )
     out_dir.mkdir(parents=True, exist_ok=True)
 
     uses_resources = any("{RESOURCES}" in a for a in args.bench_args)
@@ -684,7 +775,7 @@ def main(argv=None) -> int:
 
     if status.startswith("failed"):
         print(f"job failed: {status}", flush=True)
-        if not args.keep_box and (args.stop_on_error or not owned_box):
+        if not args.keep_box and args.stop_on_error:
             stop_box(box_id)
         else:
             print(f"box left running for debugging: {box_id} (~/cpu-bench/{run_id}/job.log)", flush=True)

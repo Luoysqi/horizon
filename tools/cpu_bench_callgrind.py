@@ -38,6 +38,7 @@ import json
 import re
 import sys
 import time
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -104,6 +105,12 @@ def make_callgrind_job(cfg: dict) -> str:
         body = (
             cbc.snapshot_and_build(need_base=False)
             + f"""
+if ! command -v valgrind >/dev/null; then
+    log "installing valgrind on box"
+    sudo -n apt-get update -y >>"$RUN_DIR/valgrind-install.log" 2>&1
+    sudo -n DEBIAN_FRONTEND=noninteractive apt-get install -y valgrind >>"$RUN_DIR/valgrind-install.log" 2>&1 \\
+      || fail "valgrind install failed; see valgrind-install.log"
+fi
 build_preset() {{
     i="$1"; pkg="$2"; ex="$3"
     log "building preset $i ($pkg --example $ex)"
@@ -131,9 +138,11 @@ run_cg() {{
 {builds_bash}
 {{ cd "$RUN_DIR" && sha256sum bin-preset*/* >> sha256.txt 2>/dev/null || true; }}
 {runs_bash}
-( cd "$RUN_DIR" && tar czf results.tar.gz \\
+ls "$RUN_DIR"/callgrind-*.out.* >/dev/null 2>&1 || fail "no callgrind output produced; see valgrind-*.log and exit-*.txt"
+( cd "$RUN_DIR" && shopt -s nullglob && tar czf results.tar.gz \\
     callgrind-*.out.* stdout-*.txt exit-*.txt valgrind-*.log sha256.txt status job.log build-preset*.log ) \\
-  || ( cd "$RUN_DIR" && tar czf results.tar.gz callgrind-*.out.* stdout-*.txt status job.log )
+  || fail "packaging results.tar.gz failed"
+tar tzf "$RUN_DIR/results.tar.gz" >/dev/null || fail "results.tar.gz unreadable after packaging"
 echo done > "$RUN_DIR/status"
 log "job done"
 """
@@ -207,8 +216,11 @@ fi
 {{ cd "$RUN_DIR/bin-base" && sha256sum "$EXAMPLE"; }} > "$RUN_DIR/sha256.txt" 2>/dev/null || true
 {{ cd "$RUN_DIR/bin-branch" && sha256sum "$EXAMPLE"; }} >> "$RUN_DIR/sha256.txt" 2>/dev/null || true
 if [ "{'compare' if mode == 'compare' else ''}" = compare ] && [ "{1 if cfg.get('require_differ') else 0}" = 1 ]; then
+    nsha="$(grep -c . "$RUN_DIR/sha256.txt" || true)"
+    [ "$nsha" = 2 ] || fail "expected exactly 2 sha256 lines (base+branch), got $nsha"
     b="$(head -1 "$RUN_DIR/sha256.txt" | cut -d' ' -f1)"; n="$(tail -1 "$RUN_DIR/sha256.txt" | cut -d' ' -f1)"
-    [ -n "$b" ] && [ "$b" = "$n" ] && fail "binaries identical (sha256 $b); pass --no-require-differ for a base-vs-base smoke test"
+    [ -n "$b" ] && [ -n "$n" ] || fail "empty sha256 hash line(s)"
+    [ "$b" = "$n" ] && fail "binaries identical (sha256 $b); pass --no-require-differ for a base-vs-base smoke test"
     log "binaries differ: base $b branch $n"
 fi
 run_cg() {{
@@ -226,9 +238,11 @@ run_cg() {{
     log "callgrind $side exit $(cat "$RUN_DIR/exit-$side.txt")"
 }}
 {runs_bash}
-( cd "$RUN_DIR" && tar czf results.tar.gz \\
+ls "$RUN_DIR"/callgrind-*.out.* >/dev/null 2>&1 || fail "no callgrind output produced; see valgrind-*.log and exit-*.txt"
+( cd "$RUN_DIR" && shopt -s nullglob && tar czf results.tar.gz \\
     callgrind-*.out.* stdout-*.txt exit-*.txt valgrind-*.log sha256.txt status job.log build-*.log ) \\
-  || ( cd "$RUN_DIR" && tar czf results.tar.gz callgrind-*.out.* stdout-*.txt status job.log )
+  || fail "packaging results.tar.gz failed"
+tar tzf "$RUN_DIR/results.tar.gz" >/dev/null || fail "results.tar.gz unreadable after packaging"
 echo done > "$RUN_DIR/status"
 log "job done"
 """
@@ -275,10 +289,13 @@ def parse_callgrind_file(path: Path):
         elif line.startswith("cfn="):
             _fn_ref(line[4:], idmap)  # definitions here name later fn= refs
             current = None
-        elif line.startswith(("calls=", "cob=", "fi=", "pv=", "sim=", "jump=")):
+        elif line.startswith(("fe=", "fi=")):
+            pass  # source-file change within a function: keep the active fn
+        elif line.startswith(("calls=", "cob=", "pv=", "sim=", "jump=")):
             current = None
         elif current is not None:
-            m = re.match(r"^(?:\*|\d+)\s+(\d+)", line)
+            # Compressed positions: `* cost`, `+n cost`, `-n cost`, `line cost`.
+            m = re.match(r"^(?:\*|[+-]?\d+)\s+(\d+)", line)
             if m:
                 funcs[current] = funcs.get(current, 0) + int(m.group(1))
     return summary, funcs
@@ -396,11 +413,27 @@ def analyze(results_dir: Path, cfg: dict) -> dict:
                 "stdout_sha256": stdout_hash(results_dir, label),
                 "top_functions": [[demangle_short(n), v] for n, v in top],
             })
-        rows.sort(key=lambda r: (r["ir"] is None, -(r["ir"] or 0)))
-        total = sum(r["ir"] or 0 for r in rows)
+        # Partial profiles (nonzero exit or no Ir) keep their counts and hot
+        # functions for diagnosis but are excluded from the completed-work
+        # ranking, total and shares.
         for r in rows:
-            r["share_pct"] = (r["ir"] / total * 100.0) if r["ir"] and total else None
-        return {"mode": "profile-all", "ranked_by_ir": rows, "total_ir": total, "config": cfg}
+            r["completed"] = r["exit"] == 0 and r["ir"] is not None
+        completed = sorted(
+            (r for r in rows if r["completed"]), key=lambda r: -r["ir"]
+        )
+        partial = [r for r in rows if not r["completed"]]
+        total = sum(r["ir"] for r in completed)
+        for r in completed:
+            r["share_pct"] = r["ir"] / total * 100.0 if total else None
+        for r in partial:
+            r["share_pct"] = None
+        return {
+            "mode": "profile-all",
+            "ranked_by_ir": completed,
+            "partial_profiles": partial,
+            "total_ir": total,
+            "config": cfg,
+        }
 
     out = {"mode": cfg.get("mode"), "config": cfg}
     sides = ["base", "branch"] if cfg.get("mode") == "compare" else ["branch"]
@@ -418,28 +451,55 @@ def analyze(results_dir: Path, cfg: dict) -> dict:
         }
     sha_file = results_dir / "sha256.txt"
     out["sha256"] = [ln.strip() for ln in sha_file.read_text().splitlines() if ln.strip()] if sha_file.is_file() else []
-    if len(out["sha256"]) >= 2:
-        out["binaries_differ"] = out["sha256"][0].split()[0] != out["sha256"][1].split()[0]
-    if cfg.get("mode") == "compare" and irs.get("base") and irs.get("branch") is not None:
-        out["delta_ir"] = irs["branch"] - irs["base"]
-        out["delta_pct"] = out["delta_ir"] / irs["base"] * 100.0
-        out["verdict"] = "WIN (Ir drop)" if out["delta_ir"] < 0 else "NO WIN"
+    out["binaries_differ"] = (
+        out["sha256"][0].split()[0] != out["sha256"][1].split()[0]
+        if len(out["sha256"]) == 2 else None
+    )
+
+    def oracle(a, b):
+        # True only for two present, equal readings; a missing reading on
+        # either side is unavailable (None), never a match.
+        if a is None or b is None:
+            return None
+        return a == b
+
+    if cfg.get("mode") == "compare":
+        both_completed = all(
+            out[s]["exit"] == 0 and out[s]["ir"] is not None for s in ("base", "branch")
+        )
+        if irs.get("base") and irs.get("branch") is not None:
+            out["delta_ir"] = irs["branch"] - irs["base"]
+            out["delta_pct"] = out["delta_ir"] / irs["base"] * 100.0
+        if not both_completed:
+            out["verdict"] = "INCOMPLETE (a side exited nonzero or produced no Ir; partial counts kept for diagnosis)"
+        elif "delta_ir" in out:
+            out["verdict"] = "WIN (Ir drop)" if out["delta_ir"] < 0 else "NO WIN"
     if sides == ["base", "branch"]:
-        out["oracle_stdout_identical"] = out["base"]["stdout_sha256"] == out["branch"]["stdout_sha256"]
+        out["oracle_stdout_identical"] = oracle(
+            out["base"]["stdout_sha256"], out["branch"]["stdout_sha256"]
+        )
         if regex:
-            out["oracle_checksum_identical"] = out["base"]["checksum"] == out["branch"]["checksum"]
+            out["oracle_checksum_identical"] = oracle(
+                out["base"]["checksum"], out["branch"]["checksum"]
+            )
     return out
 
 
 def print_summary(summary: dict) -> None:
     if summary.get("mode") == "profile-all":
-        print("\nranked by total Ir (descending):")
-        print(f"{'bench':<22} {'Ir':>16} {'share%':>8}  top self-Ir function")
-        for r in summary["ranked_by_ir"]:
+        def _row(r):
             top = r["top_functions"][0] if r["top_functions"] else ["-", 0]
-            print(f"{r['bench']:<22} {r['ir'] if r['ir'] is not None else '':>16} "
-                  f"{(r['share_pct'] or 0):>7.1f}%  {top[0]} ({top[1]:,})")
-        print(f"total Ir: {summary['total_ir']:,}")
+            share = f"{r['share_pct']:.1f}%" if r.get("share_pct") is not None else "-"
+            print(f"{r['bench']:<22} exit={r['exit']} Ir={r['ir']} share={share}  top: {top[0]} ({top[1]:,})")
+
+        print("\ncompleted profiles ranked by total Ir (descending):")
+        for r in summary["ranked_by_ir"]:
+            _row(r)
+        print(f"total Ir (completed only): {summary['total_ir']:,}")
+        if summary.get("partial_profiles"):
+            print("\npartial profiles (nonzero exit / no Ir; excluded from totals above):")
+            for r in summary["partial_profiles"]:
+                _row(r)
         return
     for side in ("base", "branch"):
         if side in summary:
@@ -449,9 +509,15 @@ def print_summary(summary: dict) -> None:
                 print(f"    {v:>14,}  {name}")
     if "delta_pct" in summary:
         print(f"delta Ir {summary['delta_ir']:+,} ({summary['delta_pct']:+.3f}%)  verdict: {summary['verdict']}")
+    elif "verdict" in summary:
+        print(f"verdict: {summary['verdict']}")
+
+    def _oracle_txt(v):
+        return "unavailable (missing reading)" if v is None else str(v)
+
     if "oracle_stdout_identical" in summary:
-        print(f"oracle stdout identical: {summary['oracle_stdout_identical']}"
-              + (f" checksum identical: {summary.get('oracle_checksum_identical')}" if "oracle_checksum_identical" in summary else ""))
+        print(f"oracle stdout identical: {_oracle_txt(summary['oracle_stdout_identical'])}"
+              + (f" checksum identical: {_oracle_txt(summary.get('oracle_checksum_identical'))}" if "oracle_checksum_identical" in summary else ""))
 
 
 def main(argv=None) -> int:
@@ -460,6 +526,7 @@ def main(argv=None) -> int:
     if args.analyze_only:
         results = Path(args.analyze_only)
         cfg = json.loads((results / "config.json").read_text())
+        cbc.validate_cfg_regexes(cfg)
         summary = analyze(results, cfg)
         print_summary(summary)
         (results / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
@@ -470,6 +537,7 @@ def main(argv=None) -> int:
             raise SystemExit("--attach needs --box-id")
         out_dir = Path(args.out_dir) if args.out_dir else cbc.repo_root() / ".local" / "cpu-bench" / args.attach
         cfg = json.loads((out_dir / "config.json").read_text())
+        cbc.validate_cfg_regexes(cfg)
         status = cbc.poll_job(args.box_id, args.attach, args.job_timeout_minutes)
         if status.startswith("failed"):
             print(f"job failed: {status}", flush=True)
@@ -484,13 +552,26 @@ def main(argv=None) -> int:
     mode = "profile-all" if args.profile_all else ("single" if args.single else "compare")
     if mode != "profile-all" and (not args.package or not args.example):
         raise SystemExit("--package/-p and --example are required (or use --profile-all)")
+    if mode == "profile-all" and (
+        args.package or args.example or args.bench_args or args.extra_cargo_arg
+    ):
+        raise SystemExit(
+            "--profile-all uses fixed presets: --package/--example/bench args/"
+            "--extra-cargo-arg are not supported with it"
+        )
+    cbc.validate_regex("--checksum-regex", args.checksum_regex)
 
     root = cbc.repo_root()
     base_ref = None
     if mode == "compare":
         base_ref = cbc.resolve_base_ref(args.base_ref) if args.base_ref else cbc.default_base_ref()
-    run_id = time.strftime("%Y%m%dT%H%M%S") + f"-callgrind-{mode}"
+    run_id = time.strftime("%Y%m%dT%H%M%S") + f"-callgrind-{mode}-{uuid.uuid4().hex[:6]}"
     out_dir = Path(args.out_dir) if args.out_dir else root / ".local" / "cpu-bench" / run_id
+    if out_dir.exists() and any(out_dir.iterdir()):
+        raise SystemExit(
+            f"out-dir {out_dir} is not empty; refusing to mix runs "
+            "(use a fresh directory, or --analyze-only for existing results)"
+        )
     out_dir.mkdir(parents=True, exist_ok=True)
 
     needs_resources = mode == "profile-all" or any("{RESOURCES}" in a for a in args.bench_args)
@@ -521,12 +602,16 @@ def main(argv=None) -> int:
     print(f"[box {box_id}] {'warmed' if owned_box else 'reusing'}; mode={mode} base={base_ref}", flush=True)
     cbc.remote_ok(box_id, "true")
     if resources_from:
-        # skip the copy when the reused box already has the resources
-        have = cbc.remote_ok(box_id, f"test -f {cbc.REMOTE_RESOURCES}/facts.json && echo HAVE || echo MISSING")
-        if "HAVE" in have:
-            print("[resources] already on box, skipping copy", flush=True)
-        else:
+        # Skip the copy only for the implicit source on a reused box; an
+        # explicit --copy-resources-from is always honored.
+        if args.copy_resources_from:
             cbc.copy_resources(box_id, resources_from)
+        else:
+            have = cbc.remote_ok(box_id, f"test -f {cbc.REMOTE_RESOURCES}/facts.json && echo HAVE || echo MISSING")
+            if "HAVE" in have:
+                print("[resources] already on box, skipping copy", flush=True)
+            else:
+                cbc.copy_resources(box_id, resources_from)
     (out_dir / "config.json").write_text(json.dumps(cfg, indent=2) + "\n")
 
     script = make_callgrind_job(cfg)
@@ -536,7 +621,7 @@ def main(argv=None) -> int:
 
     if status.startswith("failed"):
         print(f"job failed: {status}", flush=True)
-        if not args.keep_box and (args.stop_on_error or not owned_box):
+        if not args.keep_box and args.stop_on_error:
             cbc.stop_box(box_id)
         else:
             print(f"box left running for debugging: {box_id} (~/cpu-bench/{run_id}/job.log)", flush=True)

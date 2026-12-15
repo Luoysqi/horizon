@@ -27,8 +27,18 @@ A change claims a win only with one of:
 `cpu_bench_compare.py` implements (2) literally: per-pair mean delta %, the
 within-side `(max-min)/median` spread for each side, and `WIN` only when every
 pair is lower *and* the smallest |pair delta| exceeds the larger spread.
+Runs that exit nonzero are excluded from the evidence entirely, and `WIN`
+additionally requires complete evidence (every requested pair, both
+repetitions per side valid) — otherwise the verdict is
+`INCONCLUSIVE (incomplete evidence)`.
 `cpu_bench_callgrind.py` implements (1): `WIN (Ir drop)` iff branch Ir < base
-Ir on identical fixed input. Base-vs-base runs must report no win — the smoke
+Ir on identical fixed input **and both sides exited 0 with a usable Ir**;
+otherwise the comparison is reported incomplete with partial counts kept for
+diagnosis. In `--profile-all`, partial profiles (nonzero exit) are likewise
+listed separately and excluded from the completed-work ranking/total/shares.
+Checksum agreement is reported `identical` only when every valid run produced
+a checksum and all agree; a missing reading on any run makes the oracle
+unavailable, never a match. Base-vs-base runs must report no win — the smoke
 test used while developing these instruments (see results below).
 
 ## `tools/cpu_bench_compare.py`
@@ -65,7 +75,7 @@ schema:
 | `--metric-json-key a.b.0.c` | dotted path into the bench's JSON stdout (last JSON line wins) or its `--json out.json` file |
 | `--metric-regex '(?P<value>[0-9.]+)'` | first match with a `value` group in stdout |
 | *(neither)* | per-run wall seconds from the `.timing` sidecar |
-| `--checksum-json-key` / `--checksum-regex` | oracle value collected from every run; summary reports whether all runs agree |
+| `--checksum-json-key` / `--checksum-regex` | oracle value collected from every valid run; agreement is reported only when every valid run produced one (either option alone works) |
 
 Bench arguments go after `--`. Two placeholders are substituted on the box:
 `{RESOURCES}` (prepared client resources at `~/.local/horizon-client/26.3`,
