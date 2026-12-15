@@ -1,8 +1,8 @@
 use super::*;
 use std::collections::BTreeSet;
+use std::path::Path;
 use syn::parse::Parser as _;
 use syn::punctuated::Punctuated;
-use std::path::Path;
 
 /// Every Rust file of the launcher's sources.
 fn sources(dir: &Path, out: &mut Vec<String>) {
@@ -66,7 +66,10 @@ fn strings_in(
             TokenTree::Ident(name) if !helper_label_args(&name.to_string()).is_empty() => {
                 if let Some(TokenTree::Group(args)) = tokens.peek() {
                     if args.delimiter() == Delimiter::Parenthesis {
-                        if let Ok(parsed) = Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated.parse2(args.stream()) {
+                        if let Ok(parsed) =
+                            Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated
+                                .parse2(args.stream())
+                        {
                             let exprs: Vec<_> = parsed.into_iter().collect();
                             for &i in helper_label_args(&name.to_string()) {
                                 if let Some(syn::Expr::Lit(syn::ExprLit {
@@ -84,7 +87,10 @@ fn strings_in(
             TokenTree::Ident(name) if name == "segments" => {
                 if let Some(TokenTree::Group(args)) = tokens.peek() {
                     if args.delimiter() == Delimiter::Parenthesis {
-                        if let Ok(parsed) = Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated.parse2(args.stream()) {
+                        if let Ok(parsed) =
+                            Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated
+                                .parse2(args.stream())
+                        {
                             if let Some(options) = parsed.into_iter().nth(1) {
                                 let mut found = BTreeSet::new();
                                 collect_literal_strings(&options, &mut found);

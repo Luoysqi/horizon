@@ -95,7 +95,11 @@ pub fn text(text: &str) -> String {
     }
     let mut cache = cache().lock().unwrap_or_else(|e| e.into_inner());
     ensure_loaded(&mut cache, language);
-    cache.entries.get(text).cloned().unwrap_or_else(|| text.to_owned())
+    cache
+        .entries
+        .get(text)
+        .cloned()
+        .unwrap_or_else(|| text.to_owned())
 }
 
 /// The browser user agent the translation services require; a library request without one is
@@ -131,9 +135,7 @@ fn edge_code(language: Language) -> Option<&'static str> {
 
 fn edge_translate(language: Language, text: &str) -> Option<String> {
     let code = edge_code(language)?;
-    let url = format!(
-        "https://edge.microsoft.com/translate/translatetext?from=en&to={code}"
-    );
+    let url = format!("https://edge.microsoft.com/translate/translatetext?from=en&to={code}");
     let body = serde_json::to_string(&[text]).ok()?;
     let response = crate::backend::agent(&url)
         .post(&url)
@@ -162,16 +164,22 @@ fn google_rpc_translate(language: Language, text: &str) -> Option<String> {
         [serde_json::Value::Null]
     ]))
     .ok()?;
-    let f_req = serde_json::to_string(&serde_json::json!([[
-        ["MkEWBc", inner, serde_json::Value::Null, "generic"]
-    ]]))
+    let f_req = serde_json::to_string(&serde_json::json!([[[
+        "MkEWBc",
+        inner,
+        serde_json::Value::Null,
+        "generic"
+    ]]]))
     .ok()?;
     let body = format!("f.req={}", encode(&f_req));
     let url = "https://translate.google.com/_/TranslateWebserverUi/data/batchexecute\
         ?rpcids=MkEWBc&hl=en&soc-app=1&soc-platform=1&soc-device=1&rt=c";
     let response = crate::backend::agent(url)
         .post(url)
-        .set("content-type", "application/x-www-form-urlencoded;charset=UTF-8")
+        .set(
+            "content-type",
+            "application/x-www-form-urlencoded;charset=UTF-8",
+        )
         .set("User-Agent", BROWSER_AGENT)
         .set("origin", "https://translate.google.com")
         .set("referer", "https://translate.google.com/")
@@ -184,8 +192,7 @@ fn google_rpc_translate(language: Language, text: &str) -> Option<String> {
             continue;
         }
         let arr: serde_json::Value = serde_json::from_str(line).ok()?;
-        let inner: serde_json::Value =
-            serde_json::from_str(arr.get(0)?.get(2)?.as_str()?).ok()?;
+        let inner: serde_json::Value = serde_json::from_str(arr.get(0)?.get(2)?.as_str()?).ok()?;
         let sentences = inner.get(1)?.get(0)?.get(0)?.get(5)?.as_array()?;
         let mut translated = String::new();
         for sentence in sentences {
@@ -205,8 +212,8 @@ fn google_rpc_translate(language: Language, text: &str) -> Option<String> {
 /// the services can't be reached or answer oddly.
 fn translate(language: Language, text: &str) -> Option<String> {
     let (masked, tokens) = mask(text);
-    let translated = edge_translate(language, &masked)
-        .or_else(|| google_rpc_translate(language, &masked))?;
+    let translated =
+        edge_translate(language, &masked).or_else(|| google_rpc_translate(language, &masked))?;
     if translated.trim().is_empty() {
         return None;
     }
@@ -370,7 +377,13 @@ pub fn markdown(body: &str) -> String {
     }
     markdown_parts(body)
         .into_iter()
-        .map(|(translatable, text)| if translatable { self::text(&text) } else { text })
+        .map(|(translatable, text)| {
+            if translatable {
+                self::text(&text)
+            } else {
+                text
+            }
+        })
         .collect()
 }
 
@@ -393,7 +406,10 @@ where
             if text.trim().is_empty() || !text.chars().any(|c| c.is_alphabetic()) {
                 continue;
             }
-            if cache.entries.contains_key(&text) || cache.pending.contains(&text) || !seen.insert(text.clone()) {
+            if cache.entries.contains_key(&text)
+                || cache.pending.contains(&text)
+                || !seen.insert(text.clone())
+            {
                 continue;
             }
             cache.pending.insert(text.clone());
@@ -411,14 +427,15 @@ where
         .spawn(move || {
             let queue = Mutex::new(VecDeque::from(todo));
             let results = Mutex::new(Vec::<(String, String)>::new());
-            let workers = queue.lock().unwrap_or_else(|e| e.into_inner()).len().clamp(1, 4);
+            let workers = queue
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .len()
+                .clamp(1, 4);
             std::thread::scope(|scope| {
                 for _ in 0..workers {
                     scope.spawn(|| loop {
-                        let next = queue
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner())
-                            .pop_front();
+                        let next = queue.lock().unwrap_or_else(|e| e.into_inner()).pop_front();
                         let Some(text) = next else { break };
                         if let Some(translated) = translate(language, &text) {
                             results
@@ -461,7 +478,10 @@ mod tests {
         let body = "Hello world.\n\n```rust\nfn main() {}\n```\n\nSecond paragraph.";
         let parts = markdown_parts(body);
         assert_eq!(
-            parts.iter().map(|(t, s)| (*t, s.as_str())).collect::<Vec<_>>(),
+            parts
+                .iter()
+                .map(|(t, s)| (*t, s.as_str()))
+                .collect::<Vec<_>>(),
             vec![
                 (true, "Hello world.\n"),
                 (false, "\n"),

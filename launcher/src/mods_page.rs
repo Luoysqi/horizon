@@ -777,9 +777,7 @@ impl Launcher {
                                     .iter()
                                     .find(|p| p.source == source && p.id == id)
                                     .cloned();
-                                if let (Some(o), Some(fresh)) =
-                                    (m.browse.open.as_mut(), fresh)
-                                {
+                                if let (Some(o), Some(fresh)) = (m.browse.open.as_mut(), fresh) {
                                     o.project = fresh;
                                 }
                             }
@@ -2600,7 +2598,11 @@ impl Launcher {
             let detail = div()
                 .flex()
                 .flex_col()
-                .child(div().truncate().child(horizon_launcher::mt::text(&p.summary)))
+                .child(
+                    div()
+                        .truncate()
+                        .child(horizon_launcher::mt::text(&p.summary)),
+                )
                 .child(by.join(" · "))
                 .children(
                     (p.source == SourceId::Horizon)
