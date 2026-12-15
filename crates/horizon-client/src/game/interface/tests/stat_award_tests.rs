@@ -26,7 +26,7 @@ impl Hooks for Rewrite {
     }
     fn player_stat_award(
         &self,
-        _: &mut dyn ServerHost,
+        host: &mut dyn ServerHost,
         event: &mut PlayerStatAwardEvent<'_>,
     ) -> Flow {
         match self.0.load(Ordering::Relaxed) {
@@ -56,6 +56,12 @@ impl Hooks for Rewrite {
                 }
                 .into();
                 event.value = 99;
+            }
+            8 => {
+                // The first objective arrives during the award itself.
+                let _ = host.commands().run_command(
+                    "scoreboard objectives add listener_created minecraft.custom:minecraft.jump",
+                );
             }
             _ => return Flow::Cancel,
         }
@@ -147,6 +153,76 @@ fn an_award_without_objectives_counts_without_queueing_a_criteria_event() {
             game.stats.events.pop(),
             Some(("minecraft:mined".into(), "minecraft:stone".into(), Some(2)))
         );
+    });
+}
+
+/// An award whose listener creates the first objective still queues its criteria event:
+/// the board is read after the listener returns, not before it ran.
+#[test]
+#[ignore = "daily"]
+fn a_listener_created_objective_receives_the_awards_criteria_event() {
+    let mode = Arc::new(AtomicUsize::new(8));
+    let mods: mod_api::Mods = vec![mod_api::ModEntry::new(
+        "rewrite",
+        Box::new(Rewrite(mode)),
+    )]
+    .into();
+    mod_platform::testing::with_mods(mods, || {
+        crate::game::native_entity_refs::tests::with_game(|game| {
+            game.build_registries();
+            game.set_allow_commands(true);
+            game.lan_acting_uuid = Some(12);
+            game.lan_acting_name = Some("player".into());
+            assert!(game.score.board.objectives.is_empty());
+            game.award_stat("custom", "minecraft:jump", 1);
+            assert_eq!(game.stats.get("custom", "minecraft:jump"), 1);
+            assert!(game.score.board.objectives.iter().any(|o| o.name == "listener_created"));
+            assert_eq!(
+                game.stats.events.pop(),
+                Some(("minecraft:custom".into(), "minecraft:jump".into(), Some(1)))
+            );
+        });
+    });
+}
+
+/// An award made before the scoreboard's one-time load (a frozen `HORIZON_STILL` start
+/// reaches neither load in `tick_first_level` nor `tick_mobs`) still queues its event for
+/// an objective already saved in `scoreboard.dat`: the award loads the board first.
+#[test]
+#[ignore = "daily"]
+fn an_award_before_scoreboard_load_queues_its_criteria_event() {
+    crate::game::native_entity_refs::tests::with_game(|game| {
+        use horizon_core::nbt::Tag;
+        let scratch = std::env::temp_dir().join(format!(
+            "horizon-stat-award-load-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let dat = scratch.join("data/minecraft/scoreboard.dat");
+        std::fs::create_dir_all(dat.parent().unwrap()).unwrap();
+        game.world_root = scratch.clone();
+        with_objective(game);
+        horizon_client::save::write_dat(
+            &dat,
+            Tag::compound([
+                ("data", game.score.board.pack()),
+                ("DataVersion", Tag::Int(horizon_world::DATA_VERSION)),
+            ]),
+        )
+        .unwrap();
+        // The board in memory is the unloaded one: no objective until the load.
+        game.score.board = Default::default();
+        game.award_stat("custom", "minecraft:jump", 1);
+        assert_eq!(game.stats.get("custom", "minecraft:jump"), 1);
+        assert!(game.score.board.objectives.iter().any(|o| o.name == "stats_test"));
+        assert_eq!(
+            game.stats.events.pop(),
+            Some(("minecraft:custom".into(), "minecraft:jump".into(), Some(1)))
+        );
+        let _ = std::fs::remove_dir_all(&scratch);
     });
 }
 
