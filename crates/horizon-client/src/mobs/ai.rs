@@ -3127,7 +3127,9 @@ fn sun_burn_tick(m: &mut Mob, w: &MobWorld) -> bool {
         m.position.z.floor_i32(),
     );
     let (br, sees_sky) = w.brightness_and_can_see_sky(x, y, z);
-    if br <= 0.5 {
+    // Not `br <= 0.5`: NaN brightness (an extreme `ambient_light`) must also
+    // reject here, with no RNG draw, as `br > 0.5 && ...` did before.
+    if !(br > 0.5) {
         return false;
     }
     // The draw vanilla makes exactly when the light is bright enough. The
@@ -7150,6 +7152,42 @@ mod burn_and_rose_tests {
                 // It waits that one tick before the sun reaches it.
                 m.was_in_powder_snow = false;
                 assert!(burns(&mut m), "the tick after it stepped out");
+            },
+        );
+        assert!(ran, "vanilla data is missing");
+    }
+
+    /// NaN brightness (an `ambient_light` that overflows to infinity at light
+    /// level 15, where the curve is 1) rejects in `isSunBurnTick` without
+    /// consuming the draw, as the `br > 0.5 && ...` form did: `br <= 0.5`
+    /// would let NaN through to the draw and the ignition.
+    #[test]
+    #[ignore = "daily"]
+    fn nan_brightness_keeps_a_zombie_from_burning_without_a_draw() {
+        let ran = crate::mobs::world::with_built_test_world(
+            &[],
+            build_with("minecraft:powder_snow"),
+            |w, types| {
+                let mut dt = (*w.dimension_type).clone();
+                dt.ambient_light = f32::INFINITY;
+                let mut day = w.clone();
+                day.monsters_burn = true;
+                day.dimension_type = &dt;
+                let mut m = zombie(types);
+                m.position = Vec3::new(3.5, 64.0, 3.5);
+                let eye = (
+                    m.position.x.floor_i32(),
+                    m.eye_y().floor_i32(),
+                    m.position.z.floor_i32(),
+                );
+                assert!(day.brightness(eye.0, eye.1, eye.2).is_nan());
+                assert!(!sun_burn_tick(&mut m, &day));
+                let mut untouched = zombie(types);
+                assert_eq!(
+                    m.random.next_float(),
+                    untouched.random.next_float(),
+                    "no draw consumed"
+                );
             },
         );
         assert!(ran, "vanilla data is missing");
