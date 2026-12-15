@@ -2815,143 +2815,57 @@ mod tests {
         );
     }
 
-    /// Microbenchmark of `Finder::find` on a fixed scatter of obstacles, with a
-    /// digest of every path it returns: `cargo test --release -p horizon-client
-    /// --lib finder_bench -- --ignored --nocapture`. A change that keeps the
-    /// digest and lowers the time found the same paths faster.
+    /// The world's path-type cache keeps an entry across a write that does not tell it
+    /// (`path_type_cache.rs`: raw writes do not clear it). Without hooks, a neighbour's type
+    /// comes from its state now, as vanilla reads it (it has no cache), so a retained
+    /// `Water` where the block is air no longer gives the cell a water border.
     #[test]
-    #[ignore = "times 60 path searches per scene and prints a digest of the paths"]
-    fn finder_bench() {
-        for hazards in [true, false] {
-            finder_bench_scene(hazards);
-        }
-    }
-
-    fn finder_bench_scene(hazards: bool) {
-        use std::time::Instant;
+    #[ignore = "daily"]
+    fn a_retained_cache_entry_no_longer_outvotes_the_block_beside_a_cell() {
         let ran = crate::mobs::world::with_built_test_world(
             &[],
             |world, registry| {
                 world.enable_path_type_cache();
-                for cx in -1..=1 {
-                    for cz in -1..=1 {
-                        world
-                            .chunks
-                            .insert((cx, cz), std::sync::Arc::new(Chunk::empty(cx, cz)));
-                    }
-                }
+                world
+                    .chunks
+                    .insert((0, 0), std::sync::Arc::new(Chunk::empty(0, 0)));
                 let stone = registry.default_state("minecraft:stone").unwrap();
                 let water = registry.default_state("minecraft:water").unwrap();
-                let berry = registry
-                    .default_state("minecraft:sweet_berry_bush")
-                    .unwrap();
-                for x in -12..=28 {
-                    for z in -12..=28 {
+                let air = registry.default_state("minecraft:air").unwrap();
+                for x in 0..16 {
+                    for z in 0..16 {
                         world.set(x, 64, z, stone).unwrap();
                     }
                 }
-                let mut seed = 0x2545_f491_4f6c_dd1d_u64;
-                let mut next = move || {
-                    seed ^= seed << 13;
-                    seed ^= seed >> 7;
-                    seed ^= seed << 17;
-                    seed
-                };
-                for x in -12..=28 {
-                    for z in -12..=28 {
-                        let r = next() % 100;
-                        if r < 10 {
-                            world.set(x, 65, z, stone).unwrap();
-                            world.set(x, 66, z, stone).unwrap();
-                        } else if hazards && r < 13 {
-                            world.set(x, 65, z, berry).unwrap();
-                        } else if hazards && r < 18 {
-                            world.set(x, 64, z, water).unwrap();
-                        }
-                    }
-                }
+                // Water at (7, 64, 7) answered once, then a write that tells nothing makes it air.
+                world.set(7, 64, 7, water).unwrap();
+                let at = BlockPos::new(7, 64, 7);
+                assert_eq!(
+                    world.cached_path_type(at, || PathType::Water),
+                    PathType::Water
+                );
+                world.set(7, 64, 7, air).unwrap();
             },
             |w, _| {
-                let chicken = test_path_mob(Vec3::new(0.5, 65.0, 0.5), 0.4, 0.7);
-                let man = test_path_mob(Vec3::new(0.5, 65.0, 0.5), 0.6, 1.8);
-                let big = test_path_mob(Vec3::new(0.5, 65.0, 0.5), 1.4, 2.7);
-                let mut swimmer = test_path_mob(Vec3::new(0.5, 64.0, 0.5), 0.6, 0.6);
-                swimmer.in_water = true;
-                let flyer = test_path_mob(Vec3::new(0.5, 70.0, 0.5), 0.6, 0.6);
-                let mut pairs = Vec::new();
-                let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
-                let mut next = move || {
-                    seed ^= seed << 13;
-                    seed ^= seed >> 7;
-                    seed ^= seed << 17;
-                    seed
-                };
-                for _ in 0..12 {
-                    let a = [(next() % 41) as i32 - 12, (next() % 41) as i32 - 12];
-                    let b = [(next() % 41) as i32 - 12, (next() % 41) as i32 - 12];
-                    pairs.push((a, b));
-                }
-                let mut digest = 0xcbf2_9ce4_8422_2325_u64;
-                let mut queries = 0u32;
-                let run = |digest: &mut u64, queries: &mut u32| {
-                    for &(a, b) in &pairs {
-                        for (mob, eval, rise, max_len, visited) in [
-                            (&chicken, Evaluator::Walk, 65, 32.0, 400),
-                            (&man, Evaluator::Walk, 65, 48.0, 800),
-                            (&big, Evaluator::Walk, 65, 48.0, 800),
-                            (&swimmer, Evaluator::Swim { breach: true }, 64, 24.0, 400),
-                            (&flyer, Evaluator::Fly, 70, 32.0, 400),
-                        ] {
-                            let mut mob = mob.clone();
-                            mob.position = Vec3::new(
-                                f64::from(a[0]) + 0.5,
-                                f64::from(rise),
-                                f64::from(a[1]) + 0.5,
-                            );
-                            let path = Finder::new(w, &mob, eval).find(
-                                &[[b[0], rise, b[1]]],
-                                max_len,
-                                0,
-                                visited,
-                            );
-                            *queries += 1;
-                            let mut mix = |v: u64| {
-                                *digest = (*digest ^ v).wrapping_mul(0x0100_0000_01b3);
-                            };
-                            match path {
-                                None => mix(0xdead),
-                                Some(p) => {
-                                    mix(u64::from(p.reached));
-                                    for n in &p.nodes {
-                                        mix(n.x as u32 as u64);
-                                        mix(n.y as u32 as u64);
-                                        mix(n.z as u32 as u64);
-                                        mix(n.kind as u64);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                };
-                run(&mut digest, &mut queries); // warm up, and the digest
-                let mut per_query = Vec::new();
-                for _ in 0..15 {
-                    let (mut d, mut q) = (0u64, 0u32);
-                    let start = Instant::now();
-                    for _ in 0..10 {
-                        run(&mut d, &mut q);
-                    }
-                    per_query.push(start.elapsed().as_nanos() as f64 / f64::from(q));
-                }
-                per_query.sort_by(f64::total_cmp);
-                println!(
-                    "FINDER_BENCH hazards={hazards} digest={digest:016x} queries={queries} min_ns={:.0} median_ns={:.0} max_ns={:.0}",
-                    per_query[0],
-                    per_query[per_query.len() / 2],
-                    per_query[per_query.len() - 1]
+                assert_eq!(
+                    w.world
+                        .cached_path_type(BlockPos::new(7, 64, 7), || PathType::Open),
+                    PathType::Water,
+                    "the entry is still there"
                 );
+                // (8, 65, 8) has (7, 64, 7) among its neighbours and nothing else of note.
+                assert_eq!(
+                    w.check_neighbours(8, 65, 8, PathType::Walkable),
+                    PathType::Walkable
+                );
+                let mob = test_path_mob(Vec3::new(8.5, 65.0, 8.5), 0.6, 1.8);
+                let finder = Finder::new(w, &mob, Evaluator::Walk);
+                assert_eq!(finder.walk_path_type(8, 65, 8), PathType::Walkable);
             },
         );
-        assert!(ran, "prepared vanilla resources are needed for this bench");
+        assert!(
+            ran,
+            "prepared vanilla resources are needed for this daily test"
+        );
     }
 }
