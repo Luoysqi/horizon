@@ -2981,10 +2981,10 @@ fn mip_chain(
                                 .lock()
                                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                                 .pop();
-                            let Some((start, mut slice)) = next else {
+                            let Some((start, slice)) = next else {
                                 break;
                             };
-                            process(start, &mut slice);
+                            process(start, slice);
                         }
                     });
                 }
