@@ -2277,5 +2277,13 @@
   "new": "Шинэ",
   "sliders-horizontal": "слайдерууд-хэвтээ",
   "x64": "x64",
-  "← Back to the shop": "← Дэлгүүр рүүгээ буцах"
+  "← Back to the shop": "← Дэлгүүр рүүгээ буцах",
+  "Back up these worlds & build without them": "Эдгээр ертөнцийг нөөцлөж, тэдгээргүйгээр бүтээ",
+  "Back up these worlds & play without them": "Эдгээр ертөнцийг нөөцлөж, тэдгээргүйгээр тоглоорой",
+  "Back up this world & build without them": "Энэ ертөнцийг нөөцлөж, тэдгүйгээр бүтээ",
+  "Back up this world & play without them": "Энэ ертөнцийг нөөцлөж, тэдгүйгээр тоглоорой",
+  "Don't build": "Барьж болохгүй",
+  "the fields of {item} changed": "{item}-ийн талбарууд өөрчлөгдсөн",
+  "{item} can no longer be built with a literal": "{item}-г одоо үгчилсэн утгаар бүтээж чадахгүй болсон",
+  "{item} gained {fields}": "{item} нь {fields}-ийг авсан"
 }

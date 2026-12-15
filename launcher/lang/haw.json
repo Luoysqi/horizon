@@ -2277,5 +2277,13 @@
   "new": "hou",
   "sliders-horizontal": "nā ʻāpana ʻākoakoa-ʻākau",
   "x64": "x64",
-  "← Back to the shop": "← E hoʻi i ka hale kūʻai"
+  "← Back to the shop": "← E hoʻi i ka hale kūʻai",
+  "Back up these worlds & build without them": "E kākoʻo i kēia mau honua a kūkulu me ka ʻole o lākou",
+  "Back up these worlds & play without them": "E mālama i kēia mau honua a pāʻani me ka ʻole o lākou",
+  "Back up this world & build without them": "E kākoʻo i kēia honua a kūkulu me ka ʻole o lākou",
+  "Back up this world & play without them": "E hoʻihoʻi i kēia honua a pāʻani me ka ʻole o lākou",
+  "Don't build": "Mai kūkulu",
+  "the fields of {item} changed": "ua hoʻololi ʻia nā kahua o {item}",
+  "{item} can no longer be built with a literal": "ʻAʻole hiki ke kūkulu hou ʻia ʻo {item} me kahi literal",
+  "{item} gained {fields}": "Ua loaʻa iā {item} {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "חדש",
   "sliders-horizontal": "מחוונים - אופקי",
   "x64": "x64",
-  "← Back to the shop": "← חזרה לחנות"
+  "← Back to the shop": "← חזרה לחנות",
+  "Back up these worlds & build without them": "תגבה את העולמות האלה ותבנה בלעדיהם",
+  "Back up these worlds & play without them": "גבה את העולמות האלה ושחק בלעדיהם",
+  "Back up this world & build without them": "תגבה את העולם הזה ותבנה בלעדיהם",
+  "Back up this world & play without them": "תגיב את העולם הזה ותשחק בלעדיהם",
+  "Don't build": "אל תבנה",
+  "the fields of {item} changed": "השדות של {item} השתנו",
+  "{item} can no longer be built with a literal": "{item} כבר לא ניתן לבנייה עם מילולית",
+  "{item} gained {fields}": "{item} קיבל {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "baru",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Kembali ke toko"
+  "← Back to the shop": "← Kembali ke toko",
+  "Back up these worlds & build without them": "Cadangkan dunia-dunia ini & bangun tanpa mereka",
+  "Back up these worlds & play without them": "Cadangkan dunia-dunia ini & mainkan tanpa mereka",
+  "Back up this world & build without them": "Cadangkan dunia ini & bangun tanpa mereka",
+  "Back up this world & play without them": "Cadangkan dunia ini & mainkan tanpa mereka",
+  "Don't build": "Jangan membangun",
+  "the fields of {item} changed": "bidang {item} berubah",
+  "{item} can no longer be built with a literal": "{item} tidak lagi bisa dibangun dengan literal",
+  "{item} gained {fields}": "{item} mendapatkan {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "ໃໝ່",
   "sliders-horizontal": "ສະໄລເດີ-ແນວນອນ",
   "x64": "x64",
-  "← Back to the shop": "← ກັບໄປຮ້ານ"
+  "← Back to the shop": "← ກັບໄປຮ້ານ",
+  "Back up these worlds & build without them": "ສໍາຮອງໂລກເຫຼົ່ານີ້ແລະສ້າງໂດຍບໍ່ມີພວກເຂົາ",
+  "Back up these worlds & play without them": "ສໍາຮອງໂລກເຫຼົ່ານີ້ແລະຫຼິ້ນໂດຍບໍ່ຕ້ອງໃຊ້ພວກເຂົາ",
+  "Back up this world & build without them": "ສໍາຮອງໂລກນີ້ແລະສ້າງຂຶ້ນໂດຍບໍ່ມີພວກເຂົາ",
+  "Back up this world & play without them": "ສໍາຮອງໂລກນີ້ແລະຫຼິ້ນໂດຍບໍ່ມີພວກເຂົາ",
+  "Don't build": "ຢ່າສ້າງ",
+  "the fields of {item} changed": "ຊ່ອງຂໍ້ມູນຂອງ {item} ຖືກປ່ຽນແປງ",
+  "{item} can no longer be built with a literal": "{item} ບໍ່ສາມາດສ້າງດ້ວຍຕົວອັກສອນໄດ້ອີກຕໍ່ໄປ",
+  "{item} gained {fields}": "{item} ໄດ້ຮັບ {fields}"
 }

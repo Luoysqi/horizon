@@ -2277,5 +2277,13 @@
   "new": "нове",
   "sliders-horizontal": "повзунки-горизонтальні",
   "x64": "x64",
-  "← Back to the shop": "← Назад до магазину"
+  "← Back to the shop": "← Назад до магазину",
+  "Back up these worlds & build without them": "Створюйте резервні копії цих світів і будуйте без них",
+  "Back up these worlds & play without them": "Зроби резервну копію цих світів і грай без них",
+  "Back up this world & build without them": "Резервний копій цього світу і будуй без них",
+  "Back up this world & play without them": "Резервуйте цей світ і грайте без них",
+  "Don't build": "Не будуйте",
+  "the fields of {item} changed": "поля {item} змінилися",
+  "{item} can no longer be built with a literal": "{item} більше не можна побудувати буквально",
+  "{item} gained {fields}": "{item} отримав {fields}"
 }

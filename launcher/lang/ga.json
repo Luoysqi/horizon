@@ -2277,5 +2277,13 @@
   "new": "Nua",
   "sliders-horizontal": "sleamhnáin-cothrománach",
   "x64": "x64",
-  "← Back to the shop": "← Ar ais chuig an siopa"
+  "← Back to the shop": "← Ar ais chuig an siopa",
+  "Back up these worlds & build without them": "Déan cúltaca de na saolta seo agus tóg gan iad",
+  "Back up these worlds & play without them": "Déan cúltaca de na saolta seo agus imir gan iad",
+  "Back up this world & build without them": "Déan cúltaca den domhan seo agus tóg gan iad",
+  "Back up this world & play without them": "Déan cúltaca den domhan seo agus imir gan iad",
+  "Don't build": "Ná tóg",
+  "the fields of {item} changed": "athraíodh réimsí {item}",
+  "{item} can no longer be built with a literal": "Ní féidir {item} a thógáil a thuilleadh le litriúil",
+  "{item} gained {fields}": "Ghnóthaigh {item} {fields}"
 }

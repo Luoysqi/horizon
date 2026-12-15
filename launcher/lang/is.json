@@ -2277,5 +2277,13 @@
   "new": "nýtt",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Aftur í búðina"
+  "← Back to the shop": "← Aftur í búðina",
+  "Back up these worlds & build without them": "Taka afrit af þessum heimum og byggja án þeirra",
+  "Back up these worlds & play without them": "Taktu afrit af þessum heimum og spilaðu án þeirra",
+  "Back up this world & build without them": "Taktu afrit af þessum heimi og byggðu án þeirra",
+  "Back up this world & play without them": "Taktu afstöðu til þessa heims og spilaðu án þeirra",
+  "Don't build": "Ekki byggja",
+  "the fields of {item} changed": "sviðin í {item} breyttust",
+  "{item} can no longer be built with a literal": "{item} er ekki lengur hægt að byggja með bókstaflegu",
+  "{item} gained {fields}": "{item} fékk {fields}"
 }

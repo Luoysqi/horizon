@@ -2277,5 +2277,13 @@
   "new": "jauns",
   "sliders-horizontal": "slīdņi-horizontālie",
   "x64": "x64",
-  "← Back to the shop": "← Atpakaļ uz veikalu"
+  "← Back to the shop": "← Atpakaļ uz veikalu",
+  "Back up these worlds & build without them": "Dublē šīs pasaules un būvē bez tām",
+  "Back up these worlds & play without them": "Dublē šīs pasaules un spēlē bez tām",
+  "Back up this world & build without them": "Dublē šo pasauli un būvē bez viņiem",
+  "Back up this world & play without them": "Atgriezies šajā pasaulē un spēlē bez viņiem",
+  "Don't build": "Nebūvē",
+  "the fields of {item} changed": "{item} lauki mainījās",
+  "{item} can no longer be built with a literal": "{item} vairs nevar būvēt ar burtisku",
+  "{item} gained {fields}": "{item} ieguva {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "nowy",
   "sliders-horizontal": "suwaki-poziome",
   "x64": "x64",
-  "← Back to the shop": "← Wracamy do sklepu"
+  "← Back to the shop": "← Wracamy do sklepu",
+  "Back up these worlds & build without them": "Rób kopie zapasowe tych światów i buduj bez nich",
+  "Back up these worlds & play without them": "Wykonaj kopię zapasową tych światów i graj bez nich",
+  "Back up this world & build without them": "Zrób kopię zapasową tego świata i buduj bez nich",
+  "Back up this world & play without them": "Zrób kopię zapasową tego świata i graj bez nich",
+  "Don't build": "Nie buduj",
+  "the fields of {item} changed": "zmienione pola {item}",
+  "{item} can no longer be built with a literal": "{item} nie może być już zbudowany z literalem",
+  "{item} gained {fields}": "{item} zyskał {fields}"
 }

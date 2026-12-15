@@ -2277,5 +2277,13 @@
   "new": "uus",
   "sliders-horizontal": "liugurid-horisontaalne",
   "x64": "x64",
-  "← Back to the shop": "← Tagasi poodi"
+  "← Back to the shop": "← Tagasi poodi",
+  "Back up these worlds & build without them": "Varundage neid maailmu ja ehitage ilma nendeta",
+  "Back up these worlds & play without them": "Varundage need maailmad ja mängige ilma nendeta",
+  "Back up this world & build without them": "Varundage seda maailma ja ehitage ilma nendeta",
+  "Back up this world & play without them": "Tee sellest maailmast varukoopia ja mängi ilma nendeta",
+  "Don't build": "Ära ehita",
+  "the fields of {item} changed": "{item} väljad muutusid",
+  "{item} can no longer be built with a literal": "{item}-i ei saa enam ehitada sõnasõnalise",
+  "{item} gained {fields}": "{item} sai {fields}"
 }

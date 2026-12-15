@@ -2277,5 +2277,13 @@
   "new": "novum",
   "sliders-horizontal": "cursores-horizontales",
   "x64": "x64",
-  "← Back to the shop": "← Redimus ad tabernam"
+  "← Back to the shop": "← Redimus ad tabernam",
+  "Back up these worlds & build without them": "Hos mundos serva et sine eis aedifica",
+  "Back up these worlds & play without them": "Hos mundos serva et sine eis lude",
+  "Back up this world & build without them": "Hunc mundum sustine et sine eis aedifica",
+  "Back up this world & play without them": "Hunc mundum serva et sine eis lude",
+  "Don't build": "Noli aedificare",
+  "the fields of {item} changed": "Campi {item} mutati sunt",
+  "{item} can no longer be built with a literal": "{item} amplius non potest construi cum litterali",
+  "{item} gained {fields}": "{item} {fields} adeptus est"
 }

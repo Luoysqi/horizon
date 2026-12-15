@@ -2277,5 +2277,13 @@
   "new": "νέο",
   "sliders-horizontal": "ολισθητές-οριζόντιοι",
   "x64": "x64",
-  "← Back to the shop": "← Επιστροφή στο κατάστημα"
+  "← Back to the shop": "← Επιστροφή στο κατάστημα",
+  "Back up these worlds & build without them": "Δημιουργήστε αντίγραφα ασφαλείας αυτών των κόσμων και χτίστε χωρίς αυτούς",
+  "Back up these worlds & play without them": "Κάνε backup αυτούς τους κόσμους και παίξε χωρίς αυτούς",
+  "Back up this world & build without them": "Κάνε backup αυτόν τον κόσμο και χτίσε χωρίς αυτούς",
+  "Back up this world & play without them": "Κάνε backup αυτόν τον κόσμο και παίξε χωρίς αυτούς",
+  "Don't build": "Μην χτίζεις",
+  "the fields of {item} changed": "τα πεδία του {item} άλλαξαν",
+  "{item} can no longer be built with a literal": "Το {item} δεν μπορεί πλέον να κατασκευαστεί με κυριολεκτική",
+  "{item} gained {fields}": "{item} κέρδισε {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "جديد",
   "sliders-horizontal": "منزلق-أفقي",
   "x64": "x64",
-  "← Back to the shop": "← العودة إلى المتجر"
+  "← Back to the shop": "← العودة إلى المتجر",
+  "Back up these worlds & build without them": "قم بعمل نسخة احتياطية من هذه العوالم وابني بدونها",
+  "Back up these worlds & play without them": "قم بعمل نسخة احتياطية من هذه العوالم والعب بدونها",
+  "Back up this world & build without them": "ادعم هذا العالم وابني بدونهم",
+  "Back up this world & play without them": "انسخ هذا العالم والعب بدونهم",
+  "Don't build": "لا تبني",
+  "the fields of {item} changed": "تغيرت حقول {item}",
+  "{item} can no longer be built with a literal": "لم يعد بالإمكان بناء {item} بحرف حرفي",
+  "{item} gained {fields}": "حصل {item} على {fields}"
 }

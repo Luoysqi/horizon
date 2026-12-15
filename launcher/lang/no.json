@@ -2277,5 +2277,13 @@
   "new": "ny",
   "sliders-horizontal": "glidere-horisontale",
   "x64": "x64",
-  "← Back to the shop": "← Tilbake til butikken"
+  "← Back to the shop": "← Tilbake til butikken",
+  "Back up these worlds & build without them": "Ta sikkerhetskopi av disse verdenene og bygg uten dem",
+  "Back up these worlds & play without them": "Ta backup av disse verdenene og spill uten dem",
+  "Back up this world & build without them": "Ta backup av denne verdenen og bygg uten dem",
+  "Back up this world & play without them": "Ta backup av denne verdenen og spill uten dem",
+  "Don't build": "Ikke bygg",
+  "the fields of {item} changed": "feltene til {item} endret seg",
+  "{item} can no longer be built with a literal": "{item} kan ikke lenger bygges med en literal",
+  "{item} gained {fields}": "{item} fikk {fields}"
 }

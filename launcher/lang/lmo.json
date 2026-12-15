@@ -2277,5 +2277,13 @@
   "new": "new",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Back to the shop"
+  "← Back to the shop": "← Back to the shop",
+  "Back up these worlds & build without them": "Fà un backup de chesti mund e costruir senza de luur",
+  "Back up these worlds & play without them": "Backup chesti mund e giœga senza de luur",
+  "Back up this world & build without them": "Backup chestu mund e costruiss senza de luur",
+  "Back up this world & play without them": "Backup chestu mund e giœga senza de luur",
+  "Don't build": "Costruis minga",
+  "the fields of {item} changed": "i camp de {item} sun cambià",
+  "{item} can no longer be built with a literal": "{item} pœu no vèss costruì cunt un letteral",
+  "{item} gained {fields}": "{item} g’ha guadagnà {fields}"
 }

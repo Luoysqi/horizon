@@ -2277,5 +2277,13 @@
   "new": "Ġdid",
   "sliders-horizontal": "sliders-orizzontali",
   "x64": "x64",
-  "← Back to the shop": "← Lura għall-ħanut"
+  "← Back to the shop": "← Lura għall-ħanut",
+  "Back up these worlds & build without them": "Agħmel backup ta' dawn id-dinjiet u ibni mingħajrhom",
+  "Back up these worlds & play without them": "Agħmel backup ta' dawn id-dinja u lagħab mingħajrhom",
+  "Back up this world & build without them": "Agħmel backup ta' din id-dinja u ibni mingħajrhom",
+  "Back up this world & play without them": "Agħmel backup ta' din id-dinja u lagħab mingħajrhom",
+  "Don't build": "Tħallix tibni",
+  "the fields of {item} changed": "il-kampijiet ta' {item} inbidlu",
+  "{item} can no longer be built with a literal": "{item} ma jistax jibqa' jinbena b'letterali",
+  "{item} gained {fields}": "{item} kiseb {fields}"
 }

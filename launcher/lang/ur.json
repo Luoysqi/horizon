@@ -2277,5 +2277,13 @@
   "new": "نیا",
   "sliders-horizontal": "سلائیڈرز-افقی",
   "x64": "x64",
-  "← Back to the shop": "← واپس دکان پر"
+  "← Back to the shop": "← واپس دکان پر",
+  "Back up these worlds & build without them": "ان دنیاوں کا بیک اپ بناؤ اور ان کے بغیر تعمیر کرو",
+  "Back up these worlds & play without them": "ان دنیاوں کا بیک اپ لیں اور ان کے بغیر کھیلیں",
+  "Back up this world & build without them": "اس دنیا کا بیک اپ کریں اور ان کے بغیر تعمیر کریں",
+  "Back up this world & play without them": "اس دنیا کا بیک اپ کریں اور ان کے بغیر کھیلیں",
+  "Don't build": "تعمیر مت کرو",
+  "the fields of {item} changed": "{item} کے فیلڈز تبدیل ہو گئے",
+  "{item} can no longer be built with a literal": "{item} کو اب لفظی طور پر نہیں بنایا جا سکتا۔",
+  "{item} gained {fields}": "{item} gain {fields}"
 }

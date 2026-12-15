@@ -2277,5 +2277,13 @@
   "new": "new",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Back to the shop"
+  "← Back to the shop": "← Back to the shop",
+  "Back up these worlds & build without them": "Gwarezit ar bedoù-se ha sevel hepto",
+  "Back up these worlds & play without them": "Gwarezit ar bedoù-se ha c'hoari hepto",
+  "Back up this world & build without them": "Diwall ar bed-mañ ha sevel hepto",
+  "Back up this world & play without them": "Diwallit ouzh ar bed-mañ ha c'hoari hepto",
+  "Don't build": "Arabat sevel",
+  "the fields of {item} changed": "kemmet eo bet maeziennoù {item}",
+  "{item} can no longer be built with a literal": "N'hall ket mui sevel {item} gant ul lizherenn",
+  "{item} gained {fields}": "{item} en deus gounezet {fields}"
 }

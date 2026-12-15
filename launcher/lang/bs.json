@@ -2277,5 +2277,13 @@
   "new": "Novo",
   "sliders-horizontal": "klizači-horizontalni",
   "x64": "x64",
-  "← Back to the shop": "← Nazad u prodavnicu"
+  "← Back to the shop": "← Nazad u prodavnicu",
+  "Back up these worlds & build without them": "Napravite backup ovih svjetova i gradite bez njih",
+  "Back up these worlds & play without them": "Napravite backup ovih svjetova i igrajte bez njih",
+  "Back up this world & build without them": "Napravite backup ovog svijeta i gradite bez njih",
+  "Back up this world & play without them": "Napravite backup ovog svijeta i igrajte bez njih",
+  "Don't build": "Nemoj graditi",
+  "the fields of {item} changed": "polja {item} su se promijenila",
+  "{item} can no longer be built with a literal": "{item} se više ne može graditi sa literalom",
+  "{item} gained {fields}": "{item} je dobio {fields}"
 }

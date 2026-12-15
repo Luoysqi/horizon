@@ -2277,5 +2277,13 @@
   "new": "yeni",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Dükkana geri dön"
+  "← Back to the shop": "← Dükkana geri dön",
+  "Back up these worlds & build without them": "Bu dünyaları yedekleyin ve onlarsız inşa edin",
+  "Back up these worlds & play without them": "Bu dünyaları yedekleyin ve onlarsız oynayın",
+  "Back up this world & build without them": "Bu dünyayı yedekle ve onlarsız inşa et",
+  "Back up this world & play without them": "Bu dünyayı yedekle ve onlarsız oyna",
+  "Don't build": "İnşa etme",
+  "the fields of {item} changed": "{item} alanları değişti",
+  "{item} can no longer be built with a literal": "{item} artık literal ile inşa edilemez",
+  "{item} gained {fields}": "{item} kazandı {fields}"
 }

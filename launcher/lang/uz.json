@@ -2277,5 +2277,13 @@
   "new": "Yangi",
   "sliders-horizontal": "slayderlar-gorizontal",
   "x64": "x64",
-  "← Back to the shop": "← Do'konga qayt"
+  "← Back to the shop": "← Do'konga qayt",
+  "Back up these worlds & build without them": "Bu dunyolarni zaxiralang va ularsiz quring",
+  "Back up these worlds & play without them": "Bu dunyolarni zaxiralang va ularsiz o'ynang",
+  "Back up this world & build without them": "Bu dunyoni zaxiralang va ularsiz quring",
+  "Back up this world & play without them": "Bu dunyoni zaxiralang va ularsiz o'ynang",
+  "Don't build": "Qurmang",
+  "the fields of {item} changed": "{item} maydonlari o'zgardi",
+  "{item} can no longer be built with a literal": "{item} endi literal bilan qurib bo'lmaydi",
+  "{item} gained {fields}": "{item} {fields} oldi"
 }

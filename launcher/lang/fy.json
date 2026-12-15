@@ -2277,5 +2277,13 @@
   "new": "new",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Back to the shop"
+  "← Back to the shop": "← Back to the shop",
+  "Back up these worlds & build without them": "Reservekopy fan dizze wrâlden en bouwe sûnder har",
+  "Back up these worlds & play without them": "Reservekopy fan dizze wrâlden en spielje sûnder har",
+  "Back up this world & build without them": "Reservekopy fan dizze wrâld en bouwe sûnder har",
+  "Back up this world & play without them": "Reservekopy fan dizze wrâld en spielje sûnder har",
+  "Don't build": "Net bouwe",
+  "the fields of {item} changed": "de fjilden fan {item} feroare",
+  "{item} can no longer be built with a literal": "{item} kin net mear wurde boud mei in letterlike",
+  "{item} gained {fields}": "{item} krige {fields}"
 }

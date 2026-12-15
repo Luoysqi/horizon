@@ -2277,5 +2277,13 @@
   "new": "ҫӗнӗ",
   "sliders-horizontal": "ползункӑсем-горизонтальнӑй",
   "x64": "х64",
-  "← Back to the shop": "← Лавккана таврӑн"
+  "← Back to the shop": "← Лавккана таврӑн",
+  "Back up these worlds & build without them": "Ҫак тӗнчесене резервлӑ тӑвӑр та вӗсемсӗр тӑвӑр",
+  "Back up these worlds & play without them": "Ҫак тӗнчесене резервлӑ тӑвӑр та вӗсемсӗр выля",
+  "Back up this world & build without them": "Ҫак тӗнчене резервлӑ тӑвӑр та вӗсемсӗрех тӑвӑр",
+  "Back up this world & play without them": "Ҫак тӗнчене каялла ҫавӑр та вӗсемсӗр выля",
+  "Don't build": "ан ларт",
+  "the fields of {item} changed": "{item} уйӗсем улшӑннӑ",
+  "{item} can no longer be built with a literal": "{item}X-а текех буквальпа тума май ҫук",
+  "{item} gained {fields}": "{item} {fields} выляса илнӗ"
 }

@@ -2277,5 +2277,13 @@
   "new": "novèl",
   "sliders-horizontal": "curseurs - orizontals",
   "x64": "x64",
-  "← Back to the shop": "← Tornam a la botiga"
+  "← Back to the shop": "← Tornam a la botiga",
+  "Back up these worlds & build without them": "Fai una còpia de seguretat d'aqueles mondes e construsís sens eles",
+  "Back up these worlds & play without them": "Fai una còpia de seguretat d'aqueles mondes e jòga sens eles",
+  "Back up this world & build without them": "Fai una còpia de seguretat d'aqueste mond e construsís sens eles",
+  "Back up this world & play without them": "Fai una còpia de seguretat d'aqueste mond e jòga sens eles",
+  "Don't build": "Construïssètz pas",
+  "the fields of {item} changed": "los camps de {item} cambièron",
+  "{item} can no longer be built with a literal": "{item} pòt pus èsser bastit amb un literal",
+  "{item} gained {fields}": "{item} ganhèt {fields}"
 }

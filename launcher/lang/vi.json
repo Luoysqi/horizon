@@ -2277,5 +2277,13 @@
   "new": "mới",
   "sliders-horizontal": "thanh trượt ngang",
   "x64": "x64",
-  "← Back to the shop": "← Quay lại cửa hàng"
+  "← Back to the shop": "← Quay lại cửa hàng",
+  "Back up these worlds & build without them": "Sao lưu các thế giới này và xây dựng mà không cần chúng",
+  "Back up these worlds & play without them": "Sao lưu các thế giới này & chơi mà không cần chúng",
+  "Back up this world & build without them": "Sao lưu thế giới này và xây dựng mà không cần chúng",
+  "Back up this world & play without them": "Sao lưu thế giới này và chơi mà không cần chúng",
+  "Don't build": "Đừng xây dựng",
+  "the fields of {item} changed": "các trường của {item} đã thay đổi",
+  "{item} can no longer be built with a literal": "{item} không còn có thể được xây dựng bằng literal",
+  "{item} gained {fields}": "{item} tăng {fields}"
 }

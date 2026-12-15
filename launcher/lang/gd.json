@@ -2277,5 +2277,13 @@
   "new": "new",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Back to the shop"
+  "← Back to the shop": "← Back to the shop",
+  "Back up these worlds & build without them": "Cùl suas na saoghal sin & tog às an aonais",
+  "Back up these worlds & play without them": "Cùl suas na saoghal sin & cluich às an aonais",
+  "Back up this world & build without them": "Cùl suas an saoghal seo & tog às aonais",
+  "Back up this world & play without them": "Cùl suas an saoghal seo & cluich às an aonais",
+  "Don't build": "Na tog",
+  "the fields of {item} changed": "dh'atharraich raointean {item}",
+  "{item} can no longer be built with a literal": "Chan urrainnear {item} a thogail tuilleadh le litireil",
+  "{item} gained {fields}": "Choisinn {item} {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "Yeni",
   "sliders-horizontal": "sürgülər-üfüqi",
   "x64": "x64",
-  "← Back to the shop": "← Mağazaya qayıt"
+  "← Back to the shop": "← Mağazaya qayıt",
+  "Back up these worlds & build without them": "Bu dünyaları ehtiyat nüsxə edin və onlarsız qurun",
+  "Back up these worlds & play without them": "Bu dünyaları ehtiyat nüsxə edin və onlarsız oynayın",
+  "Back up this world & build without them": "Bu dünyanı ehtiyat nüsxə edin və onlarsız qurun",
+  "Back up this world & play without them": "Bu dünyanı ehtiyat nüsxəyə götürün və onlarsız oynayın",
+  "Don't build": "Tikmə",
+  "the fields of {item} changed": "{item}-in sahələri dəyişdi",
+  "{item} can no longer be built with a literal": "{item} artıq literal ilə qurula bilməz",
+  "{item} gained {fields}": "{item} qazandı {fields}"
 }

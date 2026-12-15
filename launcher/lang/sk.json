@@ -2277,5 +2277,13 @@
   "new": "Nové",
   "sliders-horizontal": "posuvníky-horizontálne",
   "x64": "x64",
-  "← Back to the shop": "← Späť do obchodu"
+  "← Back to the shop": "← Späť do obchodu",
+  "Back up these worlds & build without them": "Zálohujte tieto svety a budujte bez nich",
+  "Back up these worlds & play without them": "Zálohujte tieto svety a hrajte bez nich",
+  "Back up this world & build without them": "Zálohujte tento svet a budujte bez nich",
+  "Back up this world & play without them": "Zálohujte tento svet a hrajte bez nich",
+  "Don't build": "Nestavaj",
+  "the fields of {item} changed": "polia {item} sa zmenili",
+  "{item} can no longer be built with a literal": "{item} už nie je možné postaviť s literálom",
+  "{item} gained {fields}": "{item} získal {fields}"
 }

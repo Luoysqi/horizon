@@ -2277,5 +2277,13 @@
   "new": "új",
   "sliders-horizontal": "csúszkák-vízszintes",
   "x64": "x64",
-  "← Back to the shop": "← Vissza a boltba"
+  "← Back to the shop": "← Vissza a boltba",
+  "Back up these worlds & build without them": "Biztonsági mentés ezekről a világokról és építs nélkülük",
+  "Back up these worlds & play without them": "Biztonsági mentés ezekről a világokról, és játszhatsz nélkülük",
+  "Back up this world & build without them": "Készítsd biztonsági mentést ebből a világból, és építs nélkülük",
+  "Back up this world & play without them": "Készítsd biztonsági mentést erre a világra, és játssz nélkülük",
+  "Don't build": "Ne építs",
+  "the fields of {item} changed": "a {item} mezői megváltoztak",
+  "{item} can no longer be built with a literal": "A {item} már nem építhető szó szerinti",
+  "{item} gained {fields}": "{item} szerzett {fields}"
 }

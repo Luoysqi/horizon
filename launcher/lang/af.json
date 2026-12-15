@@ -2277,5 +2277,13 @@
   "new": "Nuwe",
   "sliders-horizontal": "skuifbalke-horisontaal",
   "x64": "x64",
-  "← Back to the shop": "← Terug na die winkel"
+  "← Back to the shop": "← Terug na die winkel",
+  "Back up these worlds & build without them": "Maak 'n rugsteun van hierdie wêrelde en bou sonder hulle",
+  "Back up these worlds & play without them": "Rugsteun van hierdie wêrelde en speel sonder hulle",
+  "Back up this world & build without them": "Rugsteun van hierdie wêreld en bou sonder hulle",
+  "Back up this world & play without them": "Rugsteun hierdie wêreld en speel sonder hulle",
+  "Don't build": "Moenie bou nie",
+  "the fields of {item} changed": "die velde van {item} het verander",
+  "{item} can no longer be built with a literal": "{item} kan nie meer met 'n letterlike gebou word nie",
+  "{item} gained {fields}": "{item} het {fields} verkry"
 }

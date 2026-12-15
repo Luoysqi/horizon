@@ -2277,5 +2277,13 @@
   "new": "새로운",
   "sliders-horizontal": "슬라이더-가로",
   "x64": "x64",
-  "← Back to the shop": "← 가게로 돌아가기"
+  "← Back to the shop": "← 가게로 돌아가기",
+  "Back up these worlds & build without them": "이 세계들을 백업하고 그들 없이 건설하세요",
+  "Back up these worlds & play without them": "이 세계들을 백업하고 그들 없이 플레이하세요",
+  "Back up this world & build without them": "이 세계를 백업하고 그들 없이 건설하세요",
+  "Back up this world & play without them": "이 세계를 백업하고 그들 없이 플레이하세요",
+  "Don't build": "짓지 마세요",
+  "the fields of {item} changed": "{item}의 필드가 변경되었습니다",
+  "{item} can no longer be built with a literal": "{item}는 더 이상 리터럴로 빌드할 수 없습니다.",
+  "{item} gained {fields}": "{item}가 {fields}를 획득했다"
 }

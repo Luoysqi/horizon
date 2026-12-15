@@ -2277,5 +2277,13 @@
   "new": "Ново",
   "sliders-horizontal": "плъзгачи хоризонтални",
   "x64": "x64",
-  "← Back to the shop": "← Обратно в магазина"
+  "← Back to the shop": "← Обратно в магазина",
+  "Back up these worlds & build without them": "Архивирайте тези светове и изграждайте без тях",
+  "Back up these worlds & play without them": "Архивирайте тези светове и играйте без тях",
+  "Back up this world & build without them": "Архивирайте този свят и градете без тях",
+  "Back up this world & play without them": "Архивирайте този свят и играйте без тях",
+  "Don't build": "Не строи",
+  "the fields of {item} changed": "полетата на {item} се промениха",
+  "{item} can no longer be built with a literal": "{item} вече не може да бъде изграден с буквален",
+  "{item} gained {fields}": "{item} спечели {fields}"
 }

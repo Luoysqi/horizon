@@ -2277,5 +2277,13 @@
   "new": "Nei",
   "sliders-horizontal": "Schieber-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Zréck an de Buttek"
+  "← Back to the shop": "← Zréck an de Buttek",
+  "Back up these worlds & build without them": "Backup vun dëse Welten maachen a bauen ouni si",
+  "Back up these worlds & play without them": "Backup vun dëse Welten maachen a spillen ouni si",
+  "Back up this world & build without them": "Backup vun dëser Welt a baut ouni si",
+  "Back up this world & play without them": "Backup vun dëser Welt a spill ouni si",
+  "Don't build": "Net bauen",
+  "the fields of {item} changed": "d'Felder vun {item} hunn sech geännert",
+  "{item} can no longer be built with a literal": "{item} kann net méi mat engem literal gebaut ginn",
+  "{item} gained {fields}": "{item} huet {fields} gewonnen"
 }

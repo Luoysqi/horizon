@@ -2277,5 +2277,13 @@
   "new": "Tuntun",
   "sliders-horizontal": "Awọn ifaworanhan-petele",
   "x64": "x64",
-  "← Back to the shop": "← Pada si Ile itaja"
+  "← Back to the shop": "← Pada si Ile itaja",
+  "Back up these worlds & build without them": "Ṣe afẹyinti awọn aye wọnyi ki o kọ laisi wọn",
+  "Back up these worlds & play without them": "Ṣe afẹyinti awọn aye wọnyi ki o ṣere laisi wọn",
+  "Back up this world & build without them": "Ṣe afẹyinti aye yii ki o kọ laisi wọn",
+  "Back up this world & play without them": "Ṣe afẹyinti aye yii ki o ṣere laisi wọn",
+  "Don't build": "Maṣe ṣe ipalara.",
+  "the fields of {item} changed": "awọn aaye ti {item} yipada",
+  "{item} can no longer be built with a literal": "{item} ko le ṣe kọ pẹlu gangan",
+  "{item} gained {fields}": "{item} gba {fields}"
 }

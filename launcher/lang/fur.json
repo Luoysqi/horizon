@@ -2277,5 +2277,13 @@
   "new": "new",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Back to the shop"
+  "← Back to the shop": "← Back to the shop",
+  "Back up these worlds & build without them": "Sostignî chescj monts e costruî cence di lôr",
+  "Back up these worlds & play without them": "Sostignî chescj monts e zuiâ cence di lôr",
+  "Back up this world & build without them": "Sostignî chest mont e costruî cence di lôr",
+  "Back up this world & play without them": "Sostignî chest mont e zuiâ cence di lôr",
+  "Don't build": "No costruî",
+  "the fields of {item} changed": "i cjamps di {item} a son cambiâts",
+  "{item} can no longer be built with a literal": "{item} nol pues plui jessi costruît cuntun leterâl",
+  "{item} gained {fields}": "{item} al à vuadagnât {fields}"
 }

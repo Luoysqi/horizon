@@ -2277,5 +2277,13 @@
   "new": "Nou",
   "sliders-horizontal": "sliders-horitzontals",
   "x64": "x64",
-  "← Back to the shop": "← Tornem a la botiga"
+  "← Back to the shop": "← Tornem a la botiga",
+  "Back up these worlds & build without them": "Fes còpies de seguretat d'aquests mons i construeix sense ells",
+  "Back up these worlds & play without them": "Fes còpies de seguretat d'aquests mons i juga sense ells",
+  "Back up this world & build without them": "Fes còpies de seguretat d'aquest món i construeix sense ells",
+  "Back up this world & play without them": "Fes una còpia de seguretat d'aquest món i juga sense ells",
+  "Don't build": "No construeixis",
+  "the fields of {item} changed": "els camps de {item} van canviar",
+  "{item} can no longer be built with a literal": "{item} ja no es pot construir amb un literal",
+  "{item} gained {fields}": "{item} va guanyar {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "Newydd",
   "sliders-horizontal": "llithrwyr-llorweddol",
   "x64": "x64",
-  "← Back to the shop": "← Yn ôl i'r siop"
+  "← Back to the shop": "← Yn ôl i'r siop",
+  "Back up these worlds & build without them": "Gwneud copïau wrth gefn o'r bydoedd hyn ac adeiladu hebddynt",
+  "Back up these worlds & play without them": "Gwneud copi wrth gefn o'r bydoedd hyn a chwarae hebddyn nhw",
+  "Back up this world & build without them": "Gwneud copi wrth gefn o'r byd hwn ac adeiladu hebddyn nhw",
+  "Back up this world & play without them": "Gwneud copi wrth gefn o'r byd hwn a chwarae hebddyn nhw",
+  "Don't build": "Peidiwch ag adeiladu",
+  "the fields of {item} changed": "newidiodd meysydd {item}",
+  "{item} can no longer be built with a literal": "Ni ellir adeiladu {item} mwyach gyda llythrennol",
+  "{item} gained {fields}": "Enillodd {item} {fields}"
 }

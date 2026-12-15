@@ -2285,5 +2285,13 @@
   "new": "ใหม่",
   "sliders-horizontal": "สไลเดอร์-แนวนอน",
   "x64": "x64",
-  "← Back to the shop": "← กลับไปที่ร้าน"
+  "← Back to the shop": "← กลับไปที่ร้าน",
+  "Back up these worlds & build without them": "สํารองโลกเหล่านี้และสร้างโดยไม่มีพวกเขา",
+  "Back up these worlds & play without them": "สํารองข้อมูลโลกเหล่านี้และเล่นโดยไม่ต้องใช้มัน",
+  "Back up this world & build without them": "สํารองโลกนี้และสร้างโดยไม่มีพวกเขา",
+  "Back up this world & play without them": "สํารองโลกนี้ไว้และเล่นโดยไม่ต้องมีพวกเขา",
+  "Don't build": "อย่าสร้าง",
+  "the fields of {item} changed": "ฟิลด์ของ {item} ที่เปลี่ยนแปลง",
+  "{item} can no longer be built with a literal": "{item} ไม่สามารถสร้างด้วยลิเทอรัลได้อีกต่อไป",
+  "{item} gained {fields}": "{item} ได้รับ {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "new",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Back to the shop"
+  "← Back to the shop": "← Back to the shop",
+  "Back up these worlds & build without them": "Rezervu ĉi tiujn mondojn kaj konstruu sen ili",
+  "Back up these worlds & play without them": "Rezervu ĉi tiujn mondojn kaj ludu sen ili",
+  "Back up this world & build without them": "Subtenu ĉi tiun mondon kaj konstruu sen ili",
+  "Back up this world & play without them": "Rezervu ĉi tiun mondon kaj ludu sen ili",
+  "Don't build": "Ne konstruu",
+  "the fields of {item} changed": "la kampoj de {item} ŝanĝiĝis",
+  "{item} can no longer be built with a literal": "{item} ne plu povas esti konstruita kun laŭvorta",
+  "{item} gained {fields}": "{item} akiris {fields}"
 }

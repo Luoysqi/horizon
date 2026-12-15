@@ -2277,5 +2277,13 @@
   "new": "nytt",
   "sliders-horizontal": "reglage – horisontellt",
   "x64": "x64",
-  "← Back to the shop": "← Tillbaka till verkstaden"
+  "← Back to the shop": "← Tillbaka till verkstaden",
+  "Back up these worlds & build without them": "Säkerhetskopiera dessa världar och bygg utan dem",
+  "Back up these worlds & play without them": "Säkerhetskopiera dessa världar och spela utan dem",
+  "Back up this world & build without them": "Säkerhetskopiera den här världen och bygg utan dem",
+  "Back up this world & play without them": "Säkerhetskopiera den här världen och spela utan dem",
+  "Don't build": "Bygg inte",
+  "the fields of {item} changed": "fälten i {item} ändrades",
+  "{item} can no longer be built with a literal": "{item} kan inte längre byggas med en literal",
+  "{item} gained {fields}": "{item} fick {fields}"
 }

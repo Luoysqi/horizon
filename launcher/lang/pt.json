@@ -2277,5 +2277,13 @@
   "new": "Novo",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← De volta à loja"
+  "← Back to the shop": "← De volta à loja",
+  "Back up these worlds & build without them": "Faz backup destes mundos e constrói sem eles",
+  "Back up these worlds & play without them": "Faz backup destes mundos e joga sem eles",
+  "Back up this world & build without them": "Faz backup deste mundo e constrói sem eles",
+  "Back up this world & play without them": "Faz backup deste mundo e joga sem eles",
+  "Don't build": "Não construas",
+  "the fields of {item} changed": "os campos de {item} mudaram",
+  "{item} can no longer be built with a literal": "{item} já não pode ser construído com um literal",
+  "{item} gained {fields}": "{item} ganhou {fields}"
 }

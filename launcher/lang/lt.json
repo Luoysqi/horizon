@@ -2277,5 +2277,13 @@
   "new": "nauja",
   "sliders-horizontal": "Slankikliai-horizontalūs",
   "x64": "x64",
-  "← Back to the shop": "← Atgal į parduotuvę"
+  "← Back to the shop": "← Atgal į parduotuvę",
+  "Back up these worlds & build without them": "Daryk atsargines kopijas šiems pasauliams ir statyk be jų",
+  "Back up these worlds & play without them": "Sukurkite atsargines kopijas šiuose pasauliuose ir žaiskite be jų",
+  "Back up this world & build without them": "Sukurkite atsarginę kopiją šiame pasaulyje ir statykite be jų",
+  "Back up this world & play without them": "Grįžk į šį pasaulį ir žaisk be jų",
+  "Don't build": "Nekurk",
+  "the fields of {item} changed": "{item} laukai pasikeitė",
+  "{item} can no longer be built with a literal": "{item} nebegali būti kuriamas su literalu",
+  "{item} gained {fields}": "{item} įgijo {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "okusha",
   "sliders-horizontal": "Izilayidi-ezivundlile",
   "x64": "x64",
-  "← Back to the shop": "← Buyela esitolo"
+  "← Back to the shop": "← Buyela esitolo",
+  "Back up these worlds & build without them": "Buyisela emuva le mihlaba futhi wakhe ngaphandle kwabo",
+  "Back up these worlds & play without them": "Buyisela emuva le mihlaba futhi udlale ngaphandle kwabo",
+  "Back up this world & build without them": "Buyisela emuva leli zwe futhi wakhe ngaphandle kwabo",
+  "Back up this world & play without them": "Buyela emuva kulo mhlaba futhi udlale ngaphandle kwabo",
+  "Don't build": "Ungakhi",
+  "the fields of {item} changed": "Izinkambu ze-{item} zishintshiwe",
+  "{item} can no longer be built with a literal": "I-{item} ayisakwazi ukwakhiwa nge-Liter",
+  "{item} gained {fields}": "I-{item} ithole i-{fields}"
 }

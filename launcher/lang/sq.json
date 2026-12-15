@@ -2277,5 +2277,13 @@
   "new": "I ri",
   "sliders-horizontal": "rrëshqitës-horizontalë",
   "x64": "x64",
-  "← Back to the shop": "← Kthehu në dyqan"
+  "← Back to the shop": "← Kthehu në dyqan",
+  "Back up these worlds & build without them": "Bëj backup këto botë dhe ndërto pa to",
+  "Back up these worlds & play without them": "Bëj backup këto botë dhe luaj pa to",
+  "Back up this world & build without them": "Bëj backup këtë botë dhe ndërto pa to",
+  "Back up this world & play without them": "Kthehu në këtë botë dhe luaj pa ta",
+  "Don't build": "Mos ndërto",
+  "the fields of {item} changed": "fushat e {item} ndryshuan",
+  "{item} can no longer be built with a literal": "{item} nuk mund të ndërtohet më me një literal",
+  "{item} gained {fields}": "{item} fitoi {fields}"
 }

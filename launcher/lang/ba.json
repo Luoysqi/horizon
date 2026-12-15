@@ -2277,5 +2277,13 @@
   "new": "Яңы",
   "sliders-horizontal": "слайдерҙар-горизонталь",
   "x64": "x64",
-  "← Back to the shop": "← Магазинға кире ҡайтыу"
+  "← Back to the shop": "← Магазинға кире ҡайтыу",
+  "Back up these worlds & build without them": "Был донъяларҙы резервҡа күсерегеҙ һәм уларһыҙ төҙөгөҙ",
+  "Back up these worlds & play without them": "Был донъяларҙы резервҡа күсерегеҙ һәм уларһыҙ уйнағыҙ",
+  "Back up this world & build without them": "Был донъяны һаҡлағыҙ һәм уларһыҙ төҙөгөҙ",
+  "Back up this world & play without them": "Был донъяны резервҡа күсерегеҙ һәм уларһыҙ уйнағыҙ",
+  "Don't build": "Төҙөмәгеҙ",
+  "the fields of {item} changed": "{item} ҡырҙары үҙгәрҙе",
+  "{item} can no longer be built with a literal": "{item}-ты хәҙер тура мәғәнәлә төҙөп булмай",
+  "{item} gained {fields}": "{item} {fields}-ты алды"
 }

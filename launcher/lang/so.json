@@ -2277,5 +2277,13 @@
   "new": "Cusub",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Ku noqo dukaanka"
+  "← Back to the shop": "← Ku noqo dukaanka",
+  "Back up these worlds & build without them": "Kaydi adduunyadan oo dhis adigoon isticmaalin",
+  "Back up these worlds & play without them": "Kaydi adduunyadan oo ciyaar adigoon isticmaalin",
+  "Back up this world & build without them": "Kaydi adduunkan oo dhis adigoon iyagu isticmaalin",
+  "Back up this world & play without them": "Kaydi adduunkan oo ciyaar iyaga la'aan",
+  "Don't build": "Ha dhisin",
+  "the fields of {item} changed": "beeraha {item} way is beddeleen",
+  "{item} can no longer be built with a literal": "{item} mar dambe laguma dhisi karo literal",
+  "{item} gained {fields}": "{item} oo helay {fields}"
 }

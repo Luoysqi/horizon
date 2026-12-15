@@ -2277,5 +2277,13 @@
   "new": "berria",
   "sliders-horizontal": "irristailuak-horizontala",
   "x64": "x64",
-  "← Back to the shop": "← Dendara itzuli"
+  "← Back to the shop": "← Dendara itzuli",
+  "Back up these worlds & build without them": "Babestu mundu hauek eta eraiki haiek gabe",
+  "Back up these worlds & play without them": "Babestu mundu hauek eta jolastu haiek gabe",
+  "Back up this world & build without them": "Babestu mundu hau eta eraiki haiek gabe",
+  "Back up this world & play without them": "Babestu mundu hau eta jolastu haiek gabe",
+  "Don't build": "Ez eraiki",
+  "the fields of {item} changed": "{item} eremuak aldatu ziren",
+  "{item} can no longer be built with a literal": "{item} ezin da gehiago eraiki literalki",
+  "{item} gained {fields}": "{item} {fields} lortu zuen"
 }

@@ -2277,5 +2277,13 @@
   "new": "புதியது",
   "sliders-horizontal": "ஸ்லைடர்கள்-கிடைமட்டம்",
   "x64": "x64",
-  "← Back to the shop": "← கடைக்கு திரும்புதல்"
+  "← Back to the shop": "← கடைக்கு திரும்புதல்",
+  "Back up these worlds & build without them": "இந்த உலகங்களை காப்புப்பிரதி எடுத்து, அவற்றின்றி கட்டமைக்கவும்",
+  "Back up these worlds & play without them": "இந்த உலகங்களை காப்புப்பிரதி எடுத்து, அவற்றின்றி விளையாடுங்கள்",
+  "Back up this world & build without them": "இந்த உலகத்தை காப்புப்பிரதி எடுத்து, அவர்களின்றி கட்டியெழுப்புங்கள்",
+  "Back up this world & play without them": "இந்த உலகத்தை காப்புப்பிரதி எடுத்து, அவர்களின்றி விளையாடுங்கள்",
+  "Don't build": "கட்ட வேண்டாம்",
+  "the fields of {item} changed": "{item} இன் புலங்கள் மாற்றப்பட்டன",
+  "{item} can no longer be built with a literal": "{item} இனி நேரடி எழுத்துடன் கட்ட முடியாது",
+  "{item} gained {fields}": "{item} {fields} பெற்றது"
 }

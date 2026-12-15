@@ -2277,5 +2277,13 @@
   "new": "جدید",
   "sliders-horizontal": "لغزنده - افقی",
   "x64": "x64",
-  "← Back to the shop": "← برگشت به مغازه"
+  "← Back to the shop": "← برگشت به مغازه",
+  "Back up these worlds & build without them": "این دنیاها را پشتیبان بگیرید و بدون آن ها بسازید",
+  "Back up these worlds & play without them": "این دنیاها را پشتیبان بگیرید و بدون آن ها بازی کنید",
+  "Back up this world & build without them": "این دنیا را پشتیبانی کنید و بدون آن ها بسازید",
+  "Back up this world & play without them": "از این دنیا حمایت کنید و بدون آن ها بازی کنید",
+  "Don't build": "ساخت نکنید",
+  "the fields of {item} changed": "فیلدهای {item} تغییر کردند",
+  "{item} can no longer be built with a literal": "{item} دیگر نمی تواند با یک literal ساخته شود",
+  "{item} gained {fields}": "{item} gain {fields}"
 }

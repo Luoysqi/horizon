@@ -2277,5 +2277,13 @@
   "new": "Ново",
   "sliders-horizontal": "лизгачи - хоризонтални",
   "x64": "x64",
-  "← Back to the shop": "← Назад во продавницата"
+  "← Back to the shop": "← Назад во продавницата",
+  "Back up these worlds & build without them": "Направете резервна копија на овие светови и изградете без нив",
+  "Back up these worlds & play without them": "Направете резервна копија на овие светови и играјте без нив",
+  "Back up this world & build without them": "Направете резервна копија на овој свет и изградете без нив",
+  "Back up this world & play without them": "Направете резервна копија на овој свет и играјте без нив",
+  "Don't build": "Не гради",
+  "the fields of {item} changed": "полињата на {item} се променија",
+  "{item} can no longer be built with a literal": "{item} повеќе не може да се изгради со буквален",
+  "{item} gained {fields}": "{item} го доби {fields}"
 }

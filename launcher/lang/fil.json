@@ -2277,5 +2277,13 @@
   "new": "bago",
   "sliders-horizontal": "mga slider-pahalang",
   "x64": "x64",
-  "← Back to the shop": "← Balik sa tindahan"
+  "← Back to the shop": "← Balik sa tindahan",
+  "Back up these worlds & build without them": "I-back up ang mga mundong ito at magtayo nang wala ang mga ito",
+  "Back up these worlds & play without them": "I-back up ang mga mundong ito at maglaro nang wala sila",
+  "Back up this world & build without them": "I-back up ang mundong ito at magtayo nang wala sila",
+  "Back up this world & play without them": "I-back up ang mundong ito at maglaro nang wala sila",
+  "Don't build": "Huwag magtayo",
+  "the fields of {item} changed": "nagbago ang mga field ng {item}",
+  "{item} can no longer be built with a literal": "Hindi na maaaring buuin ang {item} gamit ang literal na",
+  "{item} gained {fields}": "Nakuha ng {item} ang {fields}"
 }

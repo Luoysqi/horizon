@@ -2277,5 +2277,13 @@
   "new": "uusi",
   "sliders-horizontal": "liukusäätimet-vaakasuuntainen",
   "x64": "x64",
-  "← Back to the shop": "← Takaisin kauppaan"
+  "← Back to the shop": "← Takaisin kauppaan",
+  "Back up these worlds & build without them": "Varmuuskopioi nämä maailmat ja rakenna ilman niitä",
+  "Back up these worlds & play without them": "Varmuuskopioi nämä maailmat ja pelaa ilman niitä",
+  "Back up this world & build without them": "Varmuuskopioi tämä maailma ja rakenna ilman heitä",
+  "Back up this world & play without them": "Varmuuskopioi tämä maailma ja pelaa ilman heitä",
+  "Don't build": "Älä rakenna",
+  "the fields of {item} changed": "{item}:n kentät muuttuivat",
+  "{item} can no longer be built with a literal": "{item}:ää ei enää voi rakentaa kirjaimellisesti",
+  "{item} gained {fields}": "{item} sai {fields}"
 }

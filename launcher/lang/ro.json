@@ -2277,5 +2277,13 @@
   "new": "nou",
   "sliders-horizontal": "glisoare - orizontale",
   "x64": "x64",
-  "← Back to the shop": "← Înapoi la magazin"
+  "← Back to the shop": "← Înapoi la magazin",
+  "Back up these worlds & build without them": "Fă backup la aceste lumi și construiește fără ele",
+  "Back up these worlds & play without them": "Fă backup la aceste lumi și joacă-te fără ele",
+  "Back up this world & build without them": "Fă backup acestei lumi și construiește fără ei",
+  "Back up this world & play without them": "Fă backup acestei lumi și joacă-te fără ei",
+  "Don't build": "Nu construi",
+  "the fields of {item} changed": "câmpurile {item} s-au schimbat",
+  "{item} can no longer be built with a literal": "{item} nu mai poate fi construit cu un literal",
+  "{item} gained {fields}": "{item} a câștigat {fields}"
 }

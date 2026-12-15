@@ -2277,5 +2277,13 @@
   "new": "Яңа",
   "sliders-horizontal": "слайдерлар-горизонталь",
   "x64": "x64",
-  "← Back to the shop": "← Кибеткә кире кайту"
+  "← Back to the shop": "← Кибеткә кире кайту",
+  "Back up these worlds & build without them": "Бу дөньяларны резервка куегыз һәм аларсыз төзегез",
+  "Back up these worlds & play without them": "Бу дөньяларны резервка куегыз һәм аларсыз уйнагыз",
+  "Back up this world & build without them": "Бу дөньяны резервка куегыз һәм аларсыз төзегез",
+  "Back up this world & play without them": "Бу дөньяны резервка куегыз һәм аларсыз уйнагыз",
+  "Don't build": "Төземәгез",
+  "the fields of {item} changed": "{item} кырлары үзгәрде",
+  "{item} can no longer be built with a literal": "{item}ны хәзер туры мәгънәсе белән төзеп булмый",
+  "{item} gained {fields}": "{item} {fields}ны алды"
 }

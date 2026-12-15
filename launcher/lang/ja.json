@@ -2277,5 +2277,13 @@
   "new": "新作",
   "sliders-horizontal": "スライダー-横",
   "x64": "x64",
-  "← Back to the shop": "← お店に戻ろう"
+  "← Back to the shop": "← お店に戻ろう",
+  "Back up these worlds & build without them": "これらのワールドをバックアップして、それらなしで構築しましょう",
+  "Back up these worlds & play without them": "これらのワールドをバックアップして、それらなしでプレイしましょう",
+  "Back up this world & build without them": "この世界をバックアップして、彼らなしで建設しましょう",
+  "Back up this world & play without them": "この世界をバックアップして、彼ら抜きでプレイしましょう",
+  "Don't build": "作るな",
+  "the fields of {item} changed": "{item}のフィールドが変更されました",
+  "{item} can no longer be built with a literal": "{item} はもはや",
+  "{item} gained {fields}": "{item} は {fields} を獲得した"
 }

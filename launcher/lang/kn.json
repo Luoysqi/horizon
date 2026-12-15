@@ -2277,5 +2277,13 @@
   "new": "ಹೊಸದು",
   "sliders-horizontal": "ಸ್ಲೈಡರ್ ಗಳು-ಅಡ್ಡ",
   "x64": "x64",
-  "← Back to the shop": "← ಅಂಗಡಿಗೆ ಹಿಂತಿರುಗಿ"
+  "← Back to the shop": "← ಅಂಗಡಿಗೆ ಹಿಂತಿರುಗಿ",
+  "Back up these worlds & build without them": "ಈ ಜಗತ್ತುಗಳನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಿ ಮತ್ತು ಅವುಗಳಿಲ್ಲದೆ ನಿರ್ಮಿಸಿ",
+  "Back up these worlds & play without them": "ಈ ಜಗತ್ತುಗಳನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಿ ಮತ್ತು ಅವುಗಳಿಲ್ಲದೆ ಆಡಿರಿ",
+  "Back up this world & build without them": "ಈ ಜಗತ್ತನ್ನು ಬೆಂಬಲಿಸಿ ಮತ್ತು ಅವರಿಲ್ಲದೆ ನಿರ್ಮಿಸಿ",
+  "Back up this world & play without them": "ಈ ಜಗತ್ತನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಿ ಮತ್ತು ಅವರಿಲ್ಲದೆ ಆಡಿರಿ",
+  "Don't build": "ನಿರ್ಮಿಸಬೇಡಿ",
+  "the fields of {item} changed": "{item} ನ ಕ್ಷೇತ್ರಗಳು ಬದಲಾಗಿದೆ",
+  "{item} can no longer be built with a literal": "{item} ಅನ್ನು ಇನ್ನು ಮುಂದೆ ಲಿಟರಲ್ ನೊಂದಿಗೆ ನಿರ್ಮಿಸಲಾಗುವುದಿಲ್ಲ",
+  "{item} gained {fields}": "{item} ಪಡೆದಿದೆ {fields}"
 }

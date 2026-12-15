@@ -2277,5 +2277,13 @@
   "new": "nýggjur",
   "sliders-horizontal": "slíðrar-lárætt",
   "x64": "x64",
-  "← Back to the shop": "← Aftur til handilin"
+  "← Back to the shop": "← Aftur til handilin",
+  "Back up these worlds & build without them": "Taka backup av hesum heimum og byggja uttan teir",
+  "Back up these worlds & play without them": "Taka backup av hesum heimum og spæla uttan teir",
+  "Back up this world & build without them": "Tryggja hendan heim og byggja uttan tey",
+  "Back up this world & play without them": "Taka backup av hesum heimi og spæla uttan tey",
+  "Don't build": "Bygg ikki",
+  "the fields of {item} changed": "økini hjá {item} broyttust",
+  "{item} can no longer be built with a literal": "{item} kann ikki longur byggjast við einum literal",
+  "{item} gained {fields}": "{item} fekk {fields}"
 }

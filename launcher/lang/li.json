@@ -2277,5 +2277,13 @@
   "new": "new",
   "sliders-horizontal": "sliders-horizontal",
   "x64": "x64",
-  "← Back to the shop": "← Back to the shop"
+  "← Back to the shop": "← Back to the shop",
+  "Back up these worlds & build without them": "Reserveer dees werelde en bouw zoonder ze",
+  "Back up these worlds & play without them": "Reserveer dees werelde en speel zonder ze",
+  "Back up this world & build without them": "Reserveer deze wereld en bouw zonder ze",
+  "Back up this world & play without them": "Reserveer deze wereld en speel zonder ze",
+  "Don't build": "Bouw neet",
+  "the fields of {item} changed": "de velde vaan {item} zien veranderd",
+  "{item} can no longer be built with a literal": "{item} kin neet langer weure gebouwd mit un letterlek",
+  "{item} gained {fields}": "{item} heet {fields} gewonne"
 }

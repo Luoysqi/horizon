@@ -2277,5 +2277,13 @@
   "new": "Жаңа",
   "sliders-horizontal": "сырғытқыштар-көлденең",
   "x64": "x64",
-  "← Back to the shop": "← Дүкенге қайта оралу"
+  "← Back to the shop": "← Дүкенге қайта оралу",
+  "Back up these worlds & build without them": "Осы әлемдерді сақтық көшірме жасап, оларсыз құрыңыз",
+  "Back up these worlds & play without them": "Осы әлемдерді сақтық көшірме жасап, оларсыз ойнаңыз",
+  "Back up this world & build without them": "Бұл әлемді сақтап, оларсыз құрыңыз",
+  "Back up this world & play without them": "Осы әлемді сақтап, оларсыз ойнаңыз",
+  "Don't build": "Құрылыс жасамаңыз",
+  "the fields of {item} changed": "{item} өрістері өзгерді",
+  "{item} can no longer be built with a literal": "{item}-ті енді сөзбе-сөз құрастыру мүмкін емес",
+  "{item} gained {fields}": "{item} {fields}-ке ие болды"
 }

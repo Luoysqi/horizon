@@ -2277,5 +2277,13 @@
   "new": "נייַ",
   "sliders-horizontal": "סלידערס-האָריזאָנטאַל",
   "x64": "x64",
-  "← Back to the shop": "← צוריק צו די קראָם"
+  "← Back to the shop": "← צוריק צו די קראָם",
+  "Back up these worlds & build without them": "באַקאַפּ די וועלטן און בויען אָן זיי",
+  "Back up these worlds & play without them": "באַקאַפּ די וועלטן און שפּיל אָן זיי",
+  "Back up this world & build without them": "צוריק אַרויף די וועלט און בויען אָן זיי",
+  "Back up this world & play without them": "באַקאַפּ דעם וועלט און שפּיל אָן זיי",
+  "Don't build": "צי ניט בויען",
+  "the fields of {item} changed": "די פעלדער פון {item} געביטן",
+  "{item} can no longer be built with a literal": "{item} קענען ניט מער זיין געבויט מיט אַ ליטעראַל",
+  "{item} gained {fields}": "{item} פארדינט {fields}"
 }

@@ -2277,5 +2277,13 @@
   "new": "नया",
   "sliders-horizontal": "स्लाइडर-क्षैतिज",
   "x64": "x64",
-  "← Back to the shop": "← दुकान पर वापस"
+  "← Back to the shop": "← दुकान पर वापस",
+  "Back up these worlds & build without them": "इन दुनियाओं का बैकअप लें और इनके बिना भी निर्माण करें",
+  "Back up these worlds & play without them": "इन दुनियाओं का बैकअप लें और इनके बिना खेलें",
+  "Back up this world & build without them": "इस दुनिया का बैकअप लें और उनके बिना ही निर्माण करें",
+  "Back up this world & play without them": "इस दुनिया का बैकअप लें और उनके बिना खेलें",
+  "Don't build": "निर्माण न करें",
+  "the fields of {item} changed": "{item} के क्षेत्र बदल गए",
+  "{item} can no longer be built with a literal": "{item} अब शाब्दिक रूप से नहीं बनाया जा सकता",
+  "{item} gained {fields}": "{item} ने {fields} प्राप्त किया"
 }

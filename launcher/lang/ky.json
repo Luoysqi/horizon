@@ -2277,5 +2277,13 @@
   "new": "Жаңы",
   "sliders-horizontal": "слайдер-горизонталдуу",
   "x64": "x64",
-  "← Back to the shop": "← Дүкөнгө кайтуу"
+  "← Back to the shop": "← Дүкөнгө кайтуу",
+  "Back up these worlds & build without them": "Бул дүйнөлөрдү камдык көчүрмө кылып, аларсыз куруңуз",
+  "Back up these worlds & play without them": "Бул дүйнөлөрдү сактап, аларсыз ойноңуз",
+  "Back up this world & build without them": "Бул дүйнөнү камдык кылып, аларсыз куруңуз",
+  "Back up this world & play without them": "Бул дүйнөнү сактап, аларсыз ойноңуз",
+  "Don't build": "Курба",
+  "the fields of {item} changed": "{item} талаалары өзгөргөн",
+  "{item} can no longer be built with a literal": "{item}X эми түзмө-түз менен курулбайт",
+  "{item} gained {fields}": "{item} {fields}ке ээ болду"
 }
