@@ -129,15 +129,22 @@ impl PartialOrd for Identifier {
         Some(self.cmp(other))
     }
 }
+/// Debug view matching the former derived `Data` struct, so `Identifier`'s
+/// `Debug` output (plain and `{:#?}` alternate) is unchanged by packing.
+/// The builders honour `f.alternate()` for the pretty layout.
+struct DataDebug<'a>(&'a Identifier);
+impl fmt::Debug for DataDebug<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Data")
+            .field("namespace", &self.0.namespace())
+            .field("path", &self.0.path())
+            .field("hash", &self.0.hash_code())
+            .finish()
+    }
+}
 impl fmt::Debug for Identifier {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "Identifier(Data {{ namespace: {:?}, path: {:?}, hash: {} }})",
-            self.namespace(),
-            self.path(),
-            self.hash_code()
-        )
+        f.debug_tuple("Identifier").field(&DataDebug(self)).finish()
     }
 }
 impl Hash for Identifier {
@@ -239,5 +246,20 @@ mod tests {
         assert_eq!(empty.namespace(), "");
         assert_eq!(empty.path(), "x");
         assert_eq!(empty.to_string(), ":x");
+    }
+
+    /// `Debug` keeps the former derived layout in both plain and alternate
+    /// (`{:#?}`) modes; 182203480 is the Java hash of `minecraft:stone`.
+    #[test]
+    fn debug_formats_match_derived_layout() {
+        let id = Identifier::from_parts("minecraft", "stone").expect("stone id");
+        assert_eq!(
+            format!("{id:?}"),
+            "Identifier(Data { namespace: \"minecraft\", path: \"stone\", hash: 182203480 })"
+        );
+        assert_eq!(
+            format!("{id:#?}"),
+            "Identifier(\n    Data {\n        namespace: \"minecraft\",\n        path: \"stone\",\n        hash: 182203480,\n    },\n)"
+        );
     }
 }
