@@ -237,8 +237,10 @@ fn the_report_name_takes_vanillas_counter_suffix() {
         std::fs::create_dir_all(&dir).unwrap();
         let mut taken = Vec::new();
         for ahead in 0..4 {
+            // `filename_date_time`'s `HH.mm.ss`, sanitized by
+            // `findAvailableName` to underscores like every other dot.
             let stamp = (chrono::Utc::now() + chrono::Duration::seconds(ahead))
-                .format("%Y-%m-%d_%H:%M:%S");
+                .format("%Y-%m-%d_%H_%M_%S");
             let path = dir.join(format!("{stamp}-{}-26_3.zip", game.level.name));
             std::fs::write(&path, b"").unwrap();
             taken.push(path);
