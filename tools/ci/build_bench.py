@@ -127,7 +127,23 @@ def parse_jsonl(text: str) -> list:
 
 
 def parse_callgrind_ir(text: str):
-    """Total Ir from callgrind (``summary: Ir N``) or cachegrind output."""
+    """Total Ir from callgrind or cachegrind output.
+
+    Standard callgrind stores event names and costs separately: an
+    ``events: Ir Dr ...`` line, then a ``summary: <cost> ...`` line with one
+    cost per event, in order. The legacy ``summary: Ir N`` shape and
+    cachegrind's ``I refs:`` lines are kept as fallbacks.
+    """
+    events = re.search(r"^events:\s*(.+)$", text, re.M)
+    summary = re.search(r"^summary:\s*(.+)$", text, re.M)
+    if events and summary:
+        names = events.group(1).split()
+        values = summary.group(1).split()
+        if "Ir" in names and names.index("Ir") < len(values):
+            try:
+                return int(values[names.index("Ir")].replace(",", ""))
+            except ValueError:
+                pass
     match = re.search(r"summary:\s*Ir\s+([0-9,]+)", text)
     if match is None:  # cachegrind --cache-sim=no prints "I   refs:" lines
         match = re.search(r"(?:total\s+Ir\s+refs|I\s+refs):\s*([0-9,]+)", text)
@@ -191,19 +207,30 @@ def build_report(meta: dict, records: list) -> dict:
         if rec.get("type") == "valgrind" and rec.get("side") and rec.get("ir_total") is not None:
             valgrind[rec["side"]] = rec["ir_total"]
     mismatches = find_sha_mismatches(timed)
-    failed = [r for r in timed if r.get("exit_code") not in (0, None)]
+    # Every cargo execution counts, not just timed ones: a failed warmup or a
+    # failed profiled (valgrind) run invalidates the verdict even when the
+    # timed pairs that remain look faster.
+    executed = [r for r in records if r.get("type") in ("run", "valgrind")]
+    failed = [r for r in executed if r.get("exit_code") not in (0, None)]
     errors = [r for r in records if r.get("type") in ("error", "valgrind") and r.get("error")]
     runner_errors = [r for r in records if r.get("type") == "error"]
+    requested = meta.get("pairs_requested")
+    incomplete = (requested is not None and not meta.get("valgrind_small")
+                  and len(complete) < requested)
     sync_dir_resolved = next(
         (r.get("sync_dir") for r in records
          if r.get("type") == "stage" and r.get("stage") == "setup"), None)
 
     if runner_errors:
         verdict = "runner-error"
-    elif meta.get("valgrind_small"):
-        verdict = instruction_verdict(valgrind.get("base"), valgrind.get("branch"))
     elif mismatches or failed:
         verdict = "invalid"
+    elif incomplete:
+        # A truncated snapshot (e.g. the final download failed after the
+        # poll saw BB_DONE) must never drop a slow pair and report a win.
+        verdict = "runner-error"
+    elif meta.get("valgrind_small"):
+        verdict = instruction_verdict(valgrind.get("base"), valgrind.get("branch"))
     elif not complete or base_med is None or branch_med is None:
         verdict = "insufficient"
     elif faster == len(complete):
@@ -237,10 +264,13 @@ def build_report(meta: dict, records: list) -> dict:
         "timings_units_sha256": {"base": shas("base", "timings_units_sha256"),
                                  "branch": shas("branch", "timings_units_sha256")},
         "sha_mismatches": mismatches,
-        "failed_runs": [{"pair": r.get("pair"), "side": r.get("side"), "exit_code": r.get("exit_code")}
+        "failed_runs": [{"pair": r.get("pair"), "phase": r.get("phase") or r.get("type"),
+                         "side": r.get("side"), "exit_code": r.get("exit_code")}
                         for r in failed],
         "errors": errors,
-        "runner_errors": [r.get("error") for r in runner_errors],
+        "runner_errors": [r.get("error") for r in runner_errors] + (
+            [f"only {len(complete)} of {requested} requested pairs have both sides"]
+            if incomplete and not runner_errors else []),
         "sync_dir_resolved": sync_dir_resolved,
         "valgrind_ir": {"base": valgrind.get("base"), "branch": valgrind.get("branch")},
     })
@@ -350,13 +380,31 @@ def clone_at(dest, sha):
         method = fetched
     if not have():
         raise RuntimeError(f"{dest.name}: cannot obtain {sha} ({tail(log, 400)})")
-    secs, code, log = logged(["git", "-C", str(dest), "checkout", "-q", sha],
+    # Force: the rsync copy above carries any dirty synced files into both
+    # destinations, and a plain checkout preserves edits whose committed
+    # contents match sha -- the base build would then include branch edits.
+    # Clean likewise drops copied untracked files (the branch-only dirty
+    # overlay in main() is applied afterwards, to the branch side only).
+    secs, code, log = logged(["git", "-C", str(dest), "checkout", "-q", "-f", sha],
                              HOME, dict(os.environ), f"checkout-{dest.name}.log")
     if code != 0:
         raise RuntimeError(f"checkout {sha} in {dest.name} failed: " + tail(log, 400))
+    secs, code, log = logged(["git", "-C", str(dest), "clean", "-fdx"],
+                             HOME, dict(os.environ), f"clean-{dest.name}.log")
+    if code != 0:
+        raise RuntimeError(f"clean {dest.name} failed: " + tail(log, 400))
     return method
 
 def parse_ir(text):
+    events = re.search(r"^events:\s*(.+)$", text, re.M)
+    summary = re.search(r"^summary:\s*(.+)$", text, re.M)
+    if events and summary:
+        names = events.group(1).split(); values = summary.group(1).split()
+        if "Ir" in names and names.index("Ir") < len(values):
+            try:
+                return int(values[names.index("Ir")].replace(",", ""))
+            except ValueError:
+                pass
     m = re.search(r"summary:\s*Ir\s+([0-9,]+)", text) or re.search(r"(?:total\s+Ir\s+refs|I\s+refs):\s*([0-9,]+)", text)
     return int(m.group(1).replace(",", "")) if m else None
 
@@ -373,10 +421,14 @@ def main():
     branch_method = clone_at(wt["branch"], cfg["branch_sha"])
     emit({"type": "stage", "stage": "cloned", "base_method": base_method,
           "branch_method": branch_method})
-    if cfg.get("overlay_dirty") and shutil.which("rsync"):
-        logged(["rsync", "-a", "--delete", "--exclude=.git", "--exclude=target",
+    if cfg.get("overlay_dirty"):
+        if not shutil.which("rsync"):
+            raise RuntimeError("dirty worktree overlay requires rsync, which is not on this box")
+        secs, code, log = logged(["rsync", "-a", "--delete", "--exclude=.git", "--exclude=target",
                 "--exclude=.local", str(SYNC) + "/", str(wt["branch"]) + "/"],
                HOME, dict(os.environ), "overlay.log")
+        if code != 0:
+            raise RuntimeError("dirty overlay onto wt-branch failed: " + tail(log, 400))
         emit({"type": "stage", "stage": "dirty-overlay"})
     targets = {"base": HOME / "bb-target-base", "branch": HOME / "bb-target-branch"}
     cold_done = set()
@@ -418,7 +470,10 @@ def main():
         for side in ("base", "branch"):
             clean(side, "valgrind")
             prefix = BOX / f"callgrind-{side}"
-            argv = ["valgrind", "--tool=callgrind", f"--callgrind-out-file={prefix}.%p"] + cfg["valgrind_cargo_argv"]
+            # --trace-children=yes: cargo execs rustc, and valgrind does not
+            # instrument exec'd children by default, so without it the Ir
+            # totals would measure only the cargo driver, not compilation.
+            argv = ["valgrind", "--tool=callgrind", "--trace-children=yes", f"--callgrind-out-file={prefix}.%p"] + cfg["valgrind_cargo_argv"]
             secs, code, log = logged(argv, wt[side], env_for(side), f"valgrind-{side}.log")
             total, files = 0, 0
             for out in sorted(BOX.glob(f"callgrind-{side}.*")):
@@ -497,14 +552,24 @@ def run_box(repo: Path, box_id: str, command: str, timeout: int = 300):
 
 
 def download(repo: Path, box_id: str, remote: str, local: Path) -> bool:
-    out = subprocess.run(["blacksmith", "testbox", "download", "--id", box_id, remote, str(local)],
-                         cwd=repo, capture_output=True, text=True, timeout=300)
+    # A raised TimeoutExpired/OSError must fall back to the polled records,
+    # not skip report persistence in finish().
+    try:
+        out = subprocess.run(["blacksmith", "testbox", "download", "--id", box_id, remote, str(local)],
+                             cwd=repo, capture_output=True, text=True, timeout=300)
+    except (subprocess.TimeoutExpired, OSError):
+        return False
     return out.returncode == 0 and local.exists()
 
 
 def stop_box(repo: Path, box_id: str) -> bool:
-    out = subprocess.run(["blacksmith", "testbox", "stop", "--id", box_id],
-                         cwd=repo, capture_output=True, text=True, timeout=300)
+    # finish() writes the report after stopping the box; a raised stop must
+    # not lose it.
+    try:
+        out = subprocess.run(["blacksmith", "testbox", "stop", "--id", box_id],
+                             cwd=repo, capture_output=True, text=True, timeout=300)
+    except (subprocess.TimeoutExpired, OSError):
+        return False
     return out.returncode == 0
 
 

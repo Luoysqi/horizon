@@ -1,10 +1,14 @@
 """Pure verdict/parse logic for the testbox build-bench helper (no box, no cargo)."""
+import subprocess
 import unittest
+from unittest import mock
 
+from tools.ci import build_bench
 from tools.ci.build_bench import (
     RUNNER_SRC,
     build_report,
     cargo_argv,
+    download,
     exit_code_for,
     find_sha_mismatches,
     instruction_verdict,
@@ -12,6 +16,7 @@ from tools.ci.build_bench import (
     parse_callgrind_ir,
     parse_jsonl,
     setup_command,
+    stop_box,
     summarize,
 )
 
@@ -105,6 +110,24 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(report["verdict"], "invalid")
         self.assertEqual(exit_code_for(report), 4)
 
+    def test_failed_warmup_is_invalid_even_when_timed_pairs_win(self):
+        records = pairs([10, 10, 10, 10], [9, 9, 9, 9]) + [
+            {"type": "run", "phase": "warmup", "pair": None, "side": "base",
+             "seconds": 99, "exit_code": 101},
+        ]
+        report = self.report(records)
+        self.assertEqual(report["verdict"], "invalid")
+        self.assertEqual(exit_code_for(report), 4)
+        self.assertEqual(report["failed_runs"][0]["phase"], "warmup")
+
+    def test_incomplete_requested_pairs_cannot_win(self):
+        # A truncated snapshot keeps only the faster pairs; the missing
+        # fourth pair must not let the verdict become a win.
+        report = self.report(pairs([10, 10, 10], [9, 9, 9]), pairs_requested=4)
+        self.assertEqual(report["verdict"], "runner-error")
+        self.assertEqual(exit_code_for(report), 2)
+        self.assertIn("3 of 4 requested pairs", report["runner_errors"][0])
+
     def test_no_runs_is_insufficient(self):
         self.assertEqual(self.report([])["verdict"], "insufficient")
 
@@ -162,7 +185,11 @@ class RunnerErrorTest(unittest.TestCase):
 
 class InstructionCountTest(unittest.TestCase):
     def test_callgrind_summary_parse(self):
-        self.assertEqual(parse_callgrind_ir("summary: Ir 1,234,567\n"), 1234567)
+        # Standard callgrind layout: event names and summary costs are
+        # separate lines, one cost per event in order.
+        self.assertEqual(parse_callgrind_ir("events: Ir\nsummary: 1,234,567\n"), 1234567)
+        self.assertEqual(parse_callgrind_ir("events: Ir Dr Dw\nsummary: 100 200 300\n"), 100)
+        self.assertEqual(parse_callgrind_ir("events: Dr Ir\nsummary: 200 100\n"), 100)
 
     def test_cachegrind_parse(self):
         self.assertEqual(parse_callgrind_ir("total Ir refs:        42\n"), 42)
@@ -186,6 +213,15 @@ class InstructionCountTest(unittest.TestCase):
         report = build_report({"valgrind_small": True}, records)
         self.assertEqual(report["verdict"], "instruction-win")
         self.assertEqual(report["valgrind_ir"], {"base": 1000, "branch": 900})
+
+    def test_failed_valgrind_run_is_invalid_not_instruction_verdict(self):
+        records = [
+            {"type": "valgrind", "side": "base", "ir_total": 1000, "exit_code": 101},
+            {"type": "valgrind", "side": "branch", "ir_total": 900, "exit_code": 0},
+        ]
+        report = build_report({"valgrind_small": True}, records)
+        self.assertEqual(report["verdict"], "invalid")
+        self.assertEqual(exit_code_for(report), 4)
 
 
 class ParseJsonlTest(unittest.TestCase):
@@ -228,6 +264,28 @@ class SetupCommandTest(unittest.TestCase):
         self.assertIn("is not the synced checkout", RUNNER_SRC)
         self.assertIn("refusing to clone from $HOME", RUNNER_SRC)
         self.assertIn('error_kind": "runner-error"', RUNNER_SRC)
+
+    def test_runner_force_cleans_copies_and_requires_overlay(self):
+        # The copied checkout must be reset to the requested commit (a plain
+        # checkout preserves dirty synced edits), and a dirty overlay that
+        # cannot run must fail loudly instead of being silently skipped.
+        self.assertIn('"checkout", "-q", "-f"', RUNNER_SRC)
+        self.assertIn('"clean", "-fdx"', RUNNER_SRC)
+        self.assertIn("dirty overlay onto wt-branch failed", RUNNER_SRC)
+        self.assertIn("overlay requires rsync", RUNNER_SRC)
+
+    def test_valgrind_runner_traces_compiler_children(self):
+        self.assertIn('"--trace-children=yes"', RUNNER_SRC)
+
+
+class BoxHelperFailureTest(unittest.TestCase):
+    def test_download_and_stop_failures_return_false_not_raise(self):
+        # finish() writes the report only after these calls; a raised
+        # TimeoutExpired must degrade to False so the report is persisted.
+        with mock.patch.object(build_bench.subprocess, "run",
+                               side_effect=subprocess.TimeoutExpired("blacksmith", 300)):
+            self.assertFalse(download(build_bench.Path("."), "tbx_x", "remote", build_bench.Path("local")))
+            self.assertFalse(stop_box(build_bench.Path("."), "tbx_x"))
 
 
 if __name__ == "__main__":
