@@ -2580,7 +2580,7 @@ impl Game<'_> {
     /// (`ServerPlayer.onInsideBlock`, `HoneyBlock.entityInside`):
     /// `enter_block` for every block the player's pass was inside, and
     /// `slide_down_block` on the twentieth tick. Shared by the guest drain
-    /// (`guest_body`) and the local player's drain (`record_combat`), so
+    /// (`guest_body`) and the integrated owner's drain (`record_combat`), so
     /// both fire the same triggers once per event.
     pub(super) fn drain_motion_triggers(&mut self, events: &[horizon_client::motion::MotionEvent]) {
         for event in events {

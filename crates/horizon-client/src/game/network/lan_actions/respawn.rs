@@ -907,28 +907,25 @@ impl Game<'_> {
             // this view of the killer has the player's records without it.
             return Some(self.player_entity_for_any(&[trigger]));
         }
-        // A game with no LAN host (a local player alone) resolves a mob
-        // killer without one.
-        if let Some(host) = self.lan.as_ref()
-            && let Some(view) = host
-                .hub
-                .guests
-                .iter()
-                .find(|g| g.entity_id as u32 == id)
-                .map(|g| horizon_client::advancements::EntityView {
-                    kind: "minecraft:player".into(),
-                    position: g.position,
-                    sneaking: g.sneaking,
-                    input_sneak: g.input & 32 != 0,
-                    ..Default::default()
-                })
-        {
-            return Some(view);
-        }
-        self.mobs
+        self.lan
+            .as_ref()?
+            .hub
+            .guests
             .iter()
-            .find(|m| m.id == id)
-            .map(|m| self.mob_entity(m))
+            .find(|g| g.entity_id as u32 == id)
+            .map(|g| horizon_client::advancements::EntityView {
+                kind: "minecraft:player".into(),
+                position: g.position,
+                sneaking: g.sneaking,
+                input_sneak: g.input & 32 != 0,
+                ..Default::default()
+            })
+            .or_else(|| {
+                self.mobs
+                    .iter()
+                    .find(|m| m.id == id)
+                    .map(|m| self.mob_entity(m))
+            })
     }
 
     /// The scalar death-tail/death-message source. `living_death` uses the
