@@ -440,8 +440,9 @@ mod tests {
 
     /// A `Target` re-exported through seventy modules: resolving it from the
     /// head runs out of depth, from the tail it does not.
-    fn chain_root() -> PathBuf {
-        let root = std::env::temp_dir().join(format!("index-depth-chain-{}", std::process::id()));
+    fn chain_root(test: &str) -> PathBuf {
+        let root =
+            std::env::temp_dir().join(format!("index-depth-chain-{test}-{}", std::process::id()));
         let src = root.join("crates/horizon-core/src");
         std::fs::create_dir_all(&src).unwrap();
         let mut lib = String::new();
@@ -455,7 +456,7 @@ mod tests {
 
     #[test]
     fn depth_limited_resolution_is_not_cached_as_a_success() {
-        let root = chain_root();
+        let root = chain_root("depth");
         let mut index = Index::new(&root, &[]);
         let head = index.module("horizon_core", &["m0".to_string()]).unwrap();
         let tail = index
@@ -497,7 +498,7 @@ mod tests {
 
     #[test]
     fn clear_resolutions_drops_cached_answers() {
-        let root = chain_root();
+        let root = chain_root("clear");
         let mut index = Index::new(&root, &[]);
         let tail = index
             .module("horizon_core", &["m69".to_string()])
