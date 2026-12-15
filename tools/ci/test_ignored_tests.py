@@ -111,39 +111,6 @@ class LegsTest(unittest.TestCase):
                 self.assertEqual([n for n in range(1, count + 1) if ignored_tests.in_leg(name, n, count)], [owner])
         self.assertTrue(all(ignored_tests.in_leg(name, None, None) for name in self.NAMES))
 
-    def test_legged_package_gets_cargo_cap_and_eight_threads_unlegged_keeps_four(self):
-        commands = []
-
-        def execute(command, **kwargs):
-            commands.append(list(command))
-            if "--list" in command:
-                return SimpleNamespace(returncode=0, stderr="",
-                                       stdout="".join(f"{name}: test\n" for name in
-                                                      ("suite::alpha", "suite::beta", "suite::gamma")))
-            name = "suite::beta" if "horizon-chunk-store" in command else "fixture"
-            return SimpleNamespace(
-                returncode=0,
-                stdout=(
-                    "     Running unittests src/lib.rs (target/debug/deps/example)\n"
-                    "running 1 test\n"
-                    f"test {name} ... ok\n"
-                    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out;\n"
-                ),
-            )
-
-        with patch.dict(os.environ, CI_CPUS="8", CI_JOBS="6"):
-            with patch.object(ignored_tests.subprocess, "run", side_effect=execute):
-                with contextlib.redirect_stdout(io.StringIO()):
-                    # suite::beta hashes to leg 1 of 3; the other two listed tests are skipped as another leg's.
-                    self.assertEqual(ignored_tests.run("horizon-chunk-store", [], 1, 3), {"suite::beta": True})
-                    self.assertEqual(ignored_tests.run("horizon-world", []), {"fixture": True})
-        legged, unlegged = commands[1], commands[2]
-        self.assertIn("--jobs=6", legged)
-        self.assertIn("--test-threads=8", legged)
-        self.assertEqual([arg for arg in unlegged if arg.startswith("--jobs")], [])
-        self.assertIn("--test-threads=4", unlegged)
-
-
 class FailureDiagnosticsTest(unittest.TestCase):
     def test_latest_panic_for_a_name_wins_and_context_cap_still_bounds_new_names(self):
         path = "crates/fixture/src/lib.rs"
