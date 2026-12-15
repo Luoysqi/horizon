@@ -1093,7 +1093,12 @@ impl Hub {
         let mut out: Vec<Vec<Guest>> = (0..regions).map(|_| Vec::new()).collect();
         let mut kept = Vec::with_capacity(self.guests.len());
         for g in self.guests.take_rows() {
-            match region_of(g.conn) {
+            // Virtual operators stay pinned to the server-thread hub so region splits never
+            // move or duplicate them across hubs.
+            match (!g.is_virtual_operator())
+                .then(|| region_of(g.conn))
+                .flatten()
+            {
                 Some(r) if r < regions => {
                     if g.placed && g.participates_online() && !self.lan.shared.roster_has(g.conn) {
                         self.publish_guest(&g);
@@ -1138,7 +1143,7 @@ impl Hub {
         let mut out = Vec::new();
         let mut kept = Vec::with_capacity(self.guests.len());
         for g in self.guests.take_rows() {
-            if conns.contains(&g.conn) {
+            if conns.contains(&g.conn) && !g.is_virtual_operator() {
                 out.push(g);
             } else {
                 kept.push(g);
@@ -1700,14 +1705,14 @@ impl Hub {
             .find(|g| g.placed && g.is_virtual_operator())
     }
     /// A placed guest eligible to receive direct packets (online network player or active virtual
-    /// operator), matched by UUID.
+    /// operator), matched by UUID. Never falls back to a virtual operator while a real network
+    /// player with the same UUID is connecting or present.
     pub fn packet_recipient(&self, uuid: u128) -> Option<&Guest> {
+        if let Some(online) = self.guests.find_by_uuid(uuid, |g| g.participates_online()) {
+            return online.placed.then_some(online);
+        }
         self.guests
-            .find_by_uuid(uuid, |g| g.placed && g.participates_online())
-            .or_else(|| {
-                self.guests
-                    .find_by_uuid(uuid, |g| g.placed && g.is_virtual_operator())
-            })
+            .find_by_uuid(uuid, |g| g.placed && g.is_virtual_operator())
     }
     /// [`Self::online_players`] whose name is `name` in any ASCII case, in the same order, from the guests' name
     /// index: a lookup by name (`PlayerList.getPlayerByName`) no longer visits every player.
@@ -1852,7 +1857,11 @@ impl Hub {
     pub fn send_low_disk_space_warning(&self) {
         let body =
             super::Body::shared(C::LowDiskSpaceWarning(horizon_protocol::packets::Empty).encode());
-        for g in self.guests.iter().filter(|g| g.placed && g.permission >= 3) {
+        for g in self
+            .guests
+            .iter()
+            .filter(|g| g.placed && g.participates_online() && g.permission >= 3)
+        {
             g.sender.send_many([body.clone()]);
         }
     }
@@ -1876,13 +1885,17 @@ impl Hub {
     pub fn system_message_to(&self, content: Tag, hears: impl Fn(&str) -> bool) {
         self.send_system(
             content,
-            |g| hears(&g.name),
+            |g| g.participates_online() && hears(&g.name),
             |e| e.info.name.as_deref().is_some_and(&hears),
         );
     }
     /// `ServerPlayer.sendSystemMessage` to the guest with `uuid`, in any dimension.
     pub fn system_message_to_player(&self, uuid: u128, content: Tag) {
-        self.send_system(content, |g| g.uuid == uuid, |e| e.uuid == uuid);
+        self.send_system(
+            content,
+            |g| g.receives_packets() && g.uuid == uuid,
+            |e| e.uuid == uuid,
+        );
     }
     /// `ServerPlayer.sendSystemMessage(Component, false)` to the placed guests `to` picks: not to one whose
     /// chat is hidden (`acceptsSystemMessages`: HIDDEN, 2, takes only an overlay). The players of the other hubs
@@ -3417,7 +3430,37 @@ impl Hub {
                     .guests
                     .find_index_by_uuid(j.uuid, |g| !g.participates_online())
                 {
-                    let guest = self.remove_guest(i, "");
+                    let reason = if self.guests[i].is_virtual_operator() {
+                        let reason = format!(
+                            "displaced by joining player {} ({})",
+                            j.name,
+                            horizon_protocol::crypto::uuid_string(j.uuid)
+                        );
+                        log::warn!("[vop] despawned: {reason}");
+                        reason
+                    } else {
+                        String::new()
+                    };
+                    let guest = self.remove_guest(i, &reason);
+                    events.push(self.leave_event(guest));
+                }
+                // A joining real player whose username matches an active virtual operator
+                // (case-insensitively) also displaces the virtual operator cleanly so the real
+                // player is never kicked, hijacked, or shadowed by a duplicate name.
+                loop {
+                    let Some(i) = self.guests.name_indexes(&j.name).find(|&i| {
+                        let g = &self.guests[i];
+                        g.is_virtual_operator() && g.name.eq_ignore_ascii_case(&j.name)
+                    }) else {
+                        break;
+                    };
+                    let reason = format!(
+                        "displaced by joining player {} ({})",
+                        j.name,
+                        horizon_protocol::crypto::uuid_string(j.uuid)
+                    );
+                    log::warn!("[vop] despawned: {reason}");
+                    let guest = self.remove_guest(i, &reason);
                     events.push(self.leave_event(guest));
                 }
                 // An older participating guest with this profile does not
@@ -3802,6 +3845,12 @@ impl Hub {
         }
         if std::env::var_os("HORIZON_NET_DEBUG").is_some() {
             log::info!("[lan] {} left: {reason}", g.name);
+        }
+        // Hidden virtual operators were never announced to real players, never entered the
+        // roster, and never had an entity or anticheat record: do not broadcast PlayerInfoRemove,
+        // RemoveEntities, or "left the game" chat when they are kicked or displaced.
+        if g.is_virtual_operator() {
+            return g;
         }
         if let Some(ac) = self.anticheat.as_deref_mut() {
             // The same player already in again (a second login took over): it goes on with the

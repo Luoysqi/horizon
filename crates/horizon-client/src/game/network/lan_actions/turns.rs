@@ -486,6 +486,10 @@ impl Game<'_> {
             p.spawn_protection = spawn_protection_area;
         }
         let acting_fake = std::mem::replace(&mut self.lan_acting_fake, g.is_fake());
+        let acting_virtual_operator = std::mem::replace(
+            &mut self.lan_acting_virtual_operator,
+            g.is_virtual_operator(),
+        );
         g.residency.put_back();
         self.hook.finish_loan();
         self.bind_current_hook_residency();
@@ -600,6 +604,7 @@ impl Game<'_> {
             death_cause,
             acting,
             acting_fake,
+            acting_virtual_operator,
             known_movement,
             packets,
             entity_events,
@@ -762,6 +767,7 @@ impl Game<'_> {
             building_boxes,
             acting,
             acting_fake,
+            acting_virtual_operator,
             known_movement,
             packets,
             entity_events,
@@ -907,6 +913,7 @@ impl Game<'_> {
             self.lan_acting_spawn_protection,
         ) = acting;
         self.lan_acting_fake = acting_fake;
+        self.lan_acting_virtual_operator = acting_virtual_operator;
         self.known_movement = known_movement;
         self.lan_building_boxes = building_boxes;
         play.death_cause = std::mem::replace(&mut self.ui.death_cause, death_cause);
