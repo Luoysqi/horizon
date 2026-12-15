@@ -215,6 +215,26 @@ impl FilterSections {
 }
 
 impl Launcher {
+    /// Asks for machine translations of every browser text on screen in the current language:
+    /// after switching language, or when a page is shown again. The results arrive through
+    /// [`Event::Translated`] and the rows are drawn from `mt`'s cache on the next frame.
+    pub(super) fn mods_prefetch_text(&mut self) {
+        let mut texts = self.mods.result_summaries();
+        if let Some(o) = &self.mods.browse.open {
+            texts.push(o.project.summary.clone());
+            if let Some(Ok(d)) = &o.details {
+                texts.extend(horizon_launcher::mt::markdown_units(&d.body));
+            }
+        }
+        if texts.is_empty() {
+            return;
+        }
+        let tx = self.mods.tx.clone();
+        horizon_launcher::mt::prefetch(texts, move || {
+            let _ = tx.send(Event::Translated);
+        });
+    }
+
     pub(super) fn mods_loaded(&mut self, loaded: Loaded) {
         let b = &mut self.mods.browse;
         fn open<'a>(b: &'a mut Browse, key: &(SourceId, String)) -> Option<&'a mut Opened> {
@@ -267,6 +287,16 @@ impl Launcher {
                 return;
             };
             let d = source.details(&p).map(Arc::new);
+            // The description is the author's text: machine translate its paragraphs in the
+            // background, then wake the window so the page draws them.
+            if let Ok(details) = &d {
+                let mut texts = vec![p.summary.clone()];
+                texts.extend(horizon_launcher::mt::markdown_units(&details.body));
+                let wake = tx.clone();
+                horizon_launcher::mt::prefetch(texts, move || {
+                    let _ = wake.send(Event::Translated);
+                });
+            }
             let _ = tx.send(Event::Loaded(Loaded::Details(key.clone(), d)));
             let versions = source.versions(&p);
             if needs_review {
@@ -935,6 +965,7 @@ impl Launcher {
             }
             action = action.child(install);
         }
+        let summary = horizon_launcher::mt::text(&p.summary);
         let head = div()
             .flex()
             .items_center()
@@ -952,12 +983,12 @@ impl Launcher {
                         text(theme::UI)
                             .text_color(t.muted)
                             .child(if authors.is_empty() {
-                                p.summary.clone()
+                                summary.clone()
                             } else {
                                 format!(
                                     "{} · {}",
                                     trf("by {author}", &[("author", &authors)]),
-                                    p.summary
+                                    summary
                                 )
                             }),
                     )
@@ -1086,7 +1117,10 @@ impl Launcher {
             Tab::Description => match &details {
                 None => centered(tr("Loading…"), &t),
                 Some(Err(e)) => notice(e.clone(), &t),
-                Some(Ok(d)) => div().max_w(px(760.)).child(markdown::render(&d.body, &t)),
+                Some(Ok(d)) => div().max_w(px(760.)).child(markdown::render(
+                    &horizon_launcher::mt::markdown(&d.body),
+                    &t,
+                )),
             },
             Tab::Gallery => match &details {
                 None => centered(tr("Loading…"), &t),

@@ -65,6 +65,8 @@ pub(super) enum Event {
     Loaded(super::mods_project::Loaded),
     /// The palette's registry mods for its search of that number.
     Palette(u64, Vec<Project>),
+    /// Machine translations for browser text arrived; the next frame draws them.
+    Translated,
 }
 
 pub(super) struct UpdateOffer {
@@ -238,6 +240,15 @@ pub(super) struct Mods {
 }
 
 impl Mods {
+    /// The summaries of the listed results, for the machine translations `mt` keeps.
+    pub(super) fn result_summaries(&self) -> Vec<String> {
+        self.results
+            .iter()
+            .map(|p| p.summary.clone())
+            .filter(|s| !s.trim().is_empty())
+            .collect()
+    }
+
     pub(super) fn reset_lists(&self) {
         self.results_list.reset();
         self.installed_list.reset();
@@ -731,7 +742,39 @@ impl Launcher {
                                 m.results.clear();
                                 m.results_list.reset();
                             }
+                            // Browser text is the author's words, not our catalog: machine
+                            // translate the summaries in the background, then redraw.
+                            let summaries: Vec<String> = found
+                                .iter()
+                                .map(|p| p.summary.clone())
+                                .filter(|s| !s.trim().is_empty())
+                                .collect();
+                            if !summaries.is_empty() {
+                                let tx = m.tx.clone();
+                                horizon_launcher::mt::prefetch(summaries, move || {
+                                    let _ = tx.send(Event::Translated);
+                                });
+                            }
                             m.results.extend(found.iter().cloned());
+                            // A project page open across a language change shows the refreshed
+                            // project's localized labels (support reasons, built-for, blocked).
+                            let open_key = m
+                                .browse
+                                .open
+                                .as_ref()
+                                .map(|o| (o.project.source, o.project.id.clone()));
+                            if let Some((source, id)) = open_key {
+                                let fresh = m
+                                    .results
+                                    .iter()
+                                    .find(|p| p.source == source && p.id == id)
+                                    .cloned();
+                                if let (Some(o), Some(fresh)) =
+                                    (m.browse.open.as_mut(), fresh)
+                                {
+                                    o.project = fresh;
+                                }
+                            }
                             m.error = None;
                             next_page = m.next_default_page();
                             to_check.extend(found);
@@ -832,6 +875,11 @@ impl Launcher {
                     m.results_list.reset();
                 }
                 Event::Loaded(l) => loaded.push(l),
+                Event::Translated => {
+                    // Translated summaries and descriptions are drawn from `mt`'s cache: measure
+                    // the rows again so the list picks up the new text.
+                    m.results_list.reset();
+                }
                 Event::About(search, about) if search == m.search => {
                     // Rows grow by a line: measure them again (`cull`).
                     m.about.extend(about);
@@ -894,6 +942,50 @@ impl Launcher {
 
     pub(super) fn mods_search(&mut self, offset: usize) {
         self.mods_search_keeping(offset, false);
+    }
+
+    /// The window's language changed: every string the browser cached in the old language is
+    /// dropped, the current search runs again so its support reasons and registry trust lines
+    /// come back in the new language, and browser descriptions are requested again.
+    pub(super) fn mods_language_changed(&mut self) {
+        // Rebuild the registry's trust and capability lines in the new language at once from the
+        // index already in memory, so the open project's card never keeps the old language even
+        // while the refreshed search is on its way.
+        let instance = horizon_launcher::instances::selected();
+        let mut about = std::collections::HashMap::new();
+        for p in self
+            .mods
+            .results
+            .iter()
+            .filter(|p| p.source == SourceId::Horizon)
+        {
+            about.insert(
+                p.id.clone(),
+                horizon_launcher::browser::horizon::trust_and_capabilities(&p.id, Some(&instance)),
+            );
+        }
+        if let Some(o) = &self.mods.browse.open {
+            if o.project.source == SourceId::Horizon && !about.contains_key(&o.project.id) {
+                about.insert(
+                    o.project.id.clone(),
+                    horizon_launcher::browser::horizon::trust_and_capabilities(
+                        &o.project.id,
+                        Some(&instance),
+                    ),
+                );
+            }
+        }
+        self.mods.about = about;
+        self.mods.shown = None;
+        self.mods.message = None;
+        self.mods.native_state.borrow_mut().take();
+        self.mods.native_routes.borrow_mut().take();
+        self.mods.native_update.borrow_mut().take();
+        self.instance_mods_changed();
+        if self.mods.submitted.is_some() {
+            self.mods_search_keeping(0, true);
+        }
+        self.mods_prefetch_text();
     }
 
     /// Searches; with `keep`, the rows already listed stay on screen until the new ones arrive,
@@ -2500,7 +2592,7 @@ impl Launcher {
             let detail = div()
                 .flex()
                 .flex_col()
-                .child(div().truncate().child(p.summary.clone()))
+                .child(div().truncate().child(horizon_launcher::mt::text(&p.summary)))
                 .child(by.join(" · "))
                 .children(
                     (p.source == SourceId::Horizon)

@@ -21,6 +21,7 @@ impl Launcher {
         self.save_settings();
         i18n::set(self.settings.language());
         self.language_menu = false;
+        self.mods_language_changed();
         cx.notify();
     }
 

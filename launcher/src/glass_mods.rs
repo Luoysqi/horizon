@@ -519,8 +519,10 @@ impl Launcher {
                     )
                     .child(ui::text(13., FontWeight::NORMAL, 0.6).truncate().child(
                         match &p.built_for {
-                            Some(target) => format!("{target} · {}", p.summary),
-                            None => p.summary.clone(),
+                            Some(target) => {
+                                format!("{target} · {}", horizon_launcher::mt::text(&p.summary))
+                            }
+                            None => horizon_launcher::mt::text(&p.summary),
                         },
                     )),
             )
@@ -694,7 +696,7 @@ impl Launcher {
                     ui::text(14., FontWeight::NORMAL, 0.75)
                         .mt(px(16.))
                         .line_height(px(22.4))
-                        .child(p.summary.clone()),
+                        .child(horizon_launcher::mt::text(&p.summary)),
                 )
                 .children(about.map(|a| {
                     ui::text(13., FontWeight::NORMAL, 0.55)

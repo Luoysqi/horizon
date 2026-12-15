@@ -37,6 +37,7 @@ pub mod min_launcher;
 pub mod minecraft_versions;
 pub mod modpacks;
 pub mod mojang;
+pub mod mt;
 mod native_cache;
 pub mod native_fit;
 pub mod native_mods;

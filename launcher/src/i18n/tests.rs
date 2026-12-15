@@ -1,5 +1,7 @@
 use super::*;
 use std::collections::BTreeSet;
+use syn::parse::Parser as _;
+use syn::punctuated::Punctuated;
 use std::path::Path;
 
 /// Every Rust file of the launcher's sources.
@@ -12,6 +14,31 @@ fn sources(dir: &Path, out: &mut Vec<String>) {
             out.push(std::fs::read_to_string(path).unwrap());
         }
     }
+}
+
+/// The label argument positions of the control helpers that translate their labels through
+/// `tr` themselves. A literal passed there is a string the launcher asks for just as much as a
+/// direct `tr("…")` call: the English catalog and every language must hold it.
+fn helper_label_args(name: &str) -> &'static [usize] {
+    match name {
+        "button" | "quiet" | "solid" | "link" => &[1],
+        "quiet_icon" => &[2],
+        "page_head" | "list_text" => &[0, 1],
+        "card_heading" | "card_note" | "tip" | "badge" | "list_head" => &[0],
+        _ => &[],
+    }
+}
+
+fn collect_literal_strings(expr: &syn::Expr, out: &mut BTreeSet<String>) {
+    use syn::visit::Visit;
+    struct Find<'a>(&'a mut BTreeSet<String>);
+    impl<'ast> Visit<'ast> for Find<'_> {
+        fn visit_lit_str(&mut self, lit: &'ast syn::LitStr) {
+            self.0.insert(lit.value());
+        }
+    }
+    let mut find = Find(out);
+    find.visit_expr(expr);
 }
 
 /// Read Rust tokens rather than quote positions: whitespace, comments, escaped and raw strings
@@ -31,6 +58,37 @@ fn strings_in(
                         if let Some(TokenTree::Literal(value)) = args.stream().into_iter().next() {
                             if let Ok(value) = syn::parse_str::<syn::LitStr>(&value.to_string()) {
                                 asked.insert(value.value());
+                            }
+                        }
+                    }
+                }
+            }
+            TokenTree::Ident(name) if !helper_label_args(&name.to_string()).is_empty() => {
+                if let Some(TokenTree::Group(args)) = tokens.peek() {
+                    if args.delimiter() == Delimiter::Parenthesis {
+                        if let Ok(parsed) = Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated.parse2(args.stream()) {
+                            let exprs: Vec<_> = parsed.into_iter().collect();
+                            for &i in helper_label_args(&name.to_string()) {
+                                if let Some(syn::Expr::Lit(syn::ExprLit {
+                                    lit: syn::Lit::Str(value),
+                                    ..
+                                })) = exprs.get(i)
+                                {
+                                    asked.insert(value.value());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            TokenTree::Ident(name) if name == "segments" => {
+                if let Some(TokenTree::Group(args)) = tokens.peek() {
+                    if args.delimiter() == Delimiter::Parenthesis {
+                        if let Ok(parsed) = Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated.parse2(args.stream()) {
+                            if let Some(options) = parsed.into_iter().nth(1) {
+                                let mut found = BTreeSet::new();
+                                collect_literal_strings(&options, &mut found);
+                                asked.extend(found);
                             }
                         }
                     }
@@ -262,8 +320,12 @@ fn chinese_translations_are_complete() {
     // below are the same in every language: numbers with units, brand and
     // edition names, key names and pure placeholder formats.
     const INVARIANT: &[&str] = &[
+        "1.0.0",
+        "2.0.0",
         "10 GB",
         "100 GB",
+        "ARM64",
+        "Discord",
         "25 GB",
         "50 GB",
         "Ctrl K",
@@ -281,6 +343,7 @@ fn chinese_translations_are_complete() {
         "{count} MB",
         "{tps} TPS",
         "{value}%",
+        "x64",
     ];
     let (asked, _) = strings();
     let table: HashMap<String, String> = serde_json::from_str(Language::Chinese.source()).unwrap();
@@ -377,5 +440,38 @@ fn the_english_source_catalog_covers_every_string_the_code_asks_for() {
         "lang/en.json must hold exactly the strings the code asks for; missing: {:?}; stale: {:?}",
         want.difference(&have).collect::<Vec<_>>(),
         have.difference(&want).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn every_language_table_covers_every_launcher_string() {
+    // Every string the launcher asks for must have an entry in every language table: a missing
+    // entry is an English sentence on a translated screen. New buttons and labels therefore
+    // need their translations added with the English string (`lang/en.json` is the reference).
+    let source =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("lang/en.json"))
+            .expect("lang/en.json: the English source catalog");
+    let en: HashMap<String, String> = serde_json::from_str(&source).unwrap();
+    let mut problems = Vec::new();
+    for language in Language::ALL
+        .into_iter()
+        .filter(|language| *language != Language::English)
+    {
+        let table: HashMap<String, String> = serde_json::from_str(language.source())
+            .unwrap_or_else(|e| panic!("lang/{}.json: {e}", language.code()));
+        let missing: Vec<&String> = en.keys().filter(|key| !table.contains_key(*key)).collect();
+        if !missing.is_empty() {
+            problems.push(format!(
+                "{}: {} missing, e.g. {:?}",
+                language.code(),
+                missing.len(),
+                missing.iter().take(6).collect::<Vec<_>>()
+            ));
+        }
+    }
+    assert!(
+        problems.is_empty(),
+        "launcher languages missing translations://n{}",
+        problems.join("\n")
     );
 }
