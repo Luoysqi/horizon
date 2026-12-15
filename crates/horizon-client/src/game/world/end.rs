@@ -1747,15 +1747,23 @@ impl Game<'_> {
                 (p.id, p.owner, p.guest, p.previous, p.position, size)
             })
             .collect();
+        // Resolve every pearl's gateway before any owner trigger runs, as
+        // before the palette gate: a trigger can place blocks (an advancement
+        // reward function), and a later pearl must not resolve against them.
+        let mut resolved = Vec::with_capacity(pearls.len());
         for (id, owner, guest, from, to, size) in pearls {
             if !self.gateway_may_hold(from, to, size, size) {
                 continue;
             }
-            let Some(pos) = horizon_client::end_gateway::swept_gateway(from, to, size, size, |b| {
-                is_gateway(self, b)
-            }) else {
-                continue;
-            };
+            if let Some(pos) =
+                horizon_client::end_gateway::swept_gateway(from, to, size, size, |b| {
+                    is_gateway(self, b)
+                })
+            {
+                resolved.push((id, owner, guest, pos));
+            }
+        }
+        for (id, owner, guest, pos) in resolved {
             if owner == Some(Who::Player) {
                 self.pearl_owner_in_gateway(guest, pos);
             }

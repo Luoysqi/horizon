@@ -493,6 +493,9 @@ impl Game<'_> {
         for &key in self.tick_chunks.removed() {
             self.random_tick_sections.remove(&key);
             self.portals.sections.remove(&key);
+            self.tick_scratch.sensing_sections.remove(&key);
+            self.tick_scratch.dripleaf_sections.remove(&key);
+            self.end.gateway_sections.remove(&key);
             self.block_ticks
                 .remove_chunk(horizon_core::position::ChunkPos::new(key.0, key.1));
             self.block_ticks

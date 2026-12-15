@@ -79,6 +79,7 @@ impl PortalSections {
     }
     pub fn remove(&mut self, key: &(i32, i32)) {
         self.chunks.remove(key);
+        self.holding.remove(key);
     }
     /// Whether a section the block box `min..=max` touches may hold a state
     /// `pred` matches (in its palette, unused entries included): without one,
