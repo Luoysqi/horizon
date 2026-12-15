@@ -10,7 +10,7 @@ headless, `--example` binaries run on a Blacksmith testbox.
 
 | Tool | Role |
 |---|---|
-| `tools/memory_swarm_bench.py` | Warm a testbox, sync the worktree, build base (merge-base with `origin/main`, via `git archive`) and branch into **separate** `CARGO_TARGET_DIR`s, require the binary sha256s to differ, run both interleaved ABBA/BAAB as a detached `nohup` job, stream results back, stop the box. Resumable with `--copy-back-only`. |
+| `tools/memory_swarm_bench.py` | Warm a testbox, sync the worktree, build base (merge-base with `origin/main`, via `git archive`) and branch into **separate** `CARGO_TARGET_DIR`s, require the binary sha256s to differ, run both interleaved ABBA/BAAB as a detached `nohup` job, stream results back, stop the box. An interrupted wait/download can be resumed with `--copy-back-only` — only while the runner still accepts SSH (see caveat below). |
 | `tools/memory_compare.py` | Offline half: compare an already-downloaded `results/` folder (no box), including `--callgrind-only`. |
 | `tools/hot_paths.py` | Older game-level callgrind driver (whole client, `--instr-atstart=no`); reuse its valgrind flags, don't duplicate it. |
 | `docs/memory.md` | In-game alloc census / `system-allocator` / heaptrack notes for the full game (too large for profilers; see there). |
@@ -25,7 +25,9 @@ python3 tools/memory_swarm_bench.py --crate horizon-world \
 # the sha256 check otherwise (correctly) refuses to run
 python3 tools/memory_swarm_bench.py ... --allow-same-binary
 
-# after a box death / interrupted wait: download + compare, no rebuild
+# after an interrupted wait/download: download + compare, no rebuild
+# (only while the runner still accepts SSH; a finished session cannot be
+# copied back -- see "Copy-back caveat" below)
 python3 tools/memory_swarm_bench.py --copy-back-only --out ~/work/memory-swarm/palette1
 
 # compare only, no box involved
@@ -39,12 +41,26 @@ python3 tools/memory_swarm_bench.py --crate horizon-world --example palette_benc
 
 Evidence bar: a memory win is claimed only when **(a)** every adjacent
 interleaved pair improves (both orders occur: ABBA then BAAB), **(b)** there
-are >= 4 pairs, and **(c)** hash/checksum/digest fields in the bench output
-are identical on both sides. A callgrind `Ir` drop on identical output
-counts as a win without the pair requirement (Ir is deterministic), but
-re-run it once before claiming. Anything else is reported as `no-signal`.
+are >= 4 pairs, and **(c)** *every* run prints hash/checksum/digest fields
+and they are all identical. A run set with fewer pairs or incomplete/
+missing hashes is still compared, but can only ever be `no-signal` and
+never satisfies `--require-win`. (A callgrind `Ir` drop on identical
+output is separate evidence: Ir is deterministic, re-run it once before
+claiming.) Anything else is reported as `no-signal`.
 Per-run records carry exit code, wall time, and child peak RSS
-(`wait4`/`ru_maxrss`); bench JSON metrics are flattened and median-compared.
+(`wait4`/`ru_maxrss`); bench JSON metrics are flattened with workload
+identity in the keys (so multi-workload JSON-line benches such as
+`chunk_encoding_bench` keep each workload's metrics and hashes) and
+repeated samples per workload are median-aggregated.
+
+**Copy-back caveat.** `--copy-back-only` retrieves results over SSH, so
+it works only while the runner accepts connections. A Blacksmith session
+ends at its idle timeout or the 120-minute job limit (`docs/ci-runners.md`);
+after that the VM is reclaimed and its files are gone — `state.json`
+cannot recover them, and the run must restart. It only resumes an
+interrupted local wait/download. Copy results back before the session
+ends; `--copy-back-only` refuses to stop a box whose run has no
+`DONE`/`FAILED` marker yet.
 
 Caveats: RSS is process peak (includes allocator retention, page-cache
 effects are absent since the binary is warm on disk); counting-allocator
@@ -182,5 +198,8 @@ branch: Ir=38211257189   (38,211,257,189 PROGRAM TOTALS)
 Ir delta: +0.00%  (+42,817 instructions; address/layout noise only)
 ```
 
-The box was stopped by the helper after download (`state.json` in the
-output dir makes `--copy-back-only` resumable if a future box dies).
+The box was stopped by the helper after download. (`state.json` lets
+`--copy-back-only` resume an interrupted download/wait, but only while
+the runner still accepts SSH; after the session ends — idle timeout or
+120-minute job limit, see `docs/ci-runners.md` — the results cannot be
+retrieved that way and the run must restart.)

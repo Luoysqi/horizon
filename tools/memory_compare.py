@@ -11,7 +11,8 @@ copied back after a box death can be re-compared without touching a box.
 Exit codes: 0 = compared (win or no-signal), 2 = hash mismatch or a
 failed bench run. With --require-win, no-signal also exits 2.
 The evidence bar (docs/memory-benchmark.md): a win needs every adjacent
-interleaved pair to agree, >= 4 pairs, and identical hash fields.
+interleaved pair to agree, >= 4 pairs, and a matching hash printed by
+every run; anything less is no-signal (exit 2 with --require-win).
 """
 
 import argparse

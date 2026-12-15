@@ -26,16 +26,21 @@ implements.
     python3 tools/memory_swarm_bench.py --crate horizon-world --example palette_bench \
         --bench-args '--json --repeats 1' --callgrind --out ~/work/memory-swarm/palette-cg
 
-State (box id, remote dir, parameters) is kept in <out>/state.json so a
-run is resumable: --copy-back-only with the same --out re-downloads and
-re-compares without rebuilding. Nothing is built on the local machine.
+State (box id, remote dir, parameters) is kept in <out>/state.json so an
+interrupted wait/download can be resumed with --copy-back-only (no rebuild)
+-- but only while the runner still accepts SSH. A Blacksmith session ends
+at its idle timeout or the 120-minute job limit (docs/ci-runners.md); after
+that the VM is reclaimed, its files are gone, and the run must restart.
+Copy results back before the session ends. Nothing is built locally.
 """
 
 import argparse
 import json
 import math
+import os
 import re
 import shlex
+import shutil
 import statistics
 import subprocess
 import sys
@@ -90,6 +95,27 @@ def parse_stdout(text):
     return [kv] if kv else []
 
 
+# Scalar fields that identify which workload a JSON-line row belongs to
+# (chunk_encoding_bench prints many `columns` rows differing only in these).
+# `sample` is deliberately absent: repeated rows for one workload are
+# aggregated (median) instead of distinguished.
+IDENTITY_FIELDS = ("players", "side", "filled", "cold", "threads", "level",
+                   "seed", "size", "radius", "chunks", "entities", "mode",
+                   "dimension", "bots", "view_distance")
+SKIP_FIELDS = ("phase", "name", "step", "sample")
+
+
+def _identity_suffix(obj):
+    parts = []
+    for key in IDENTITY_FIELDS:
+        value = obj.get(key)
+        if isinstance(value, bool):
+            parts.append(f"{key}={'true' if value else 'false'}")
+        elif isinstance(value, (int, float, str)):
+            parts.append(f"{key}={value}")
+    return f"[{','.join(parts)}]" if parts else ""
+
+
 def flatten(obj, prefix="", out=None, hashes=None):
     if out is None:
         out, hashes = {}, {}
@@ -99,10 +125,16 @@ def flatten(obj, prefix="", out=None, hashes=None):
             if isinstance(obj.get(key), str):
                 label = obj[key]
                 break
-        base = f"{prefix}.{label}" if label and prefix else (
-            label if label and not prefix else prefix)
+        if label:
+            # Include workload identity so rows that share a phase (e.g.
+            # chunk_encoding_bench `columns` at different players/cold)
+            # flatten to distinct keys instead of overwriting each other.
+            labelled = f"{label}{_identity_suffix(obj)}"
+            base = f"{prefix}.{labelled}" if prefix else labelled
+        else:
+            base = prefix
         for key, value in obj.items():
-            if key in ("phase", "name", "step"):
+            if key in SKIP_FIELDS:
                 continue
             flatten(value, f"{base}.{key}" if base else key, out, hashes)
     elif isinstance(obj, list):
@@ -127,11 +159,24 @@ def load_runs(results: Path):
         rec = json.loads(rec_path.read_text())
         stdout_path = rec_path.parent / (rec_path.stem + ".stdout")
         text = stdout_path.read_text(errors="replace") if stdout_path.exists() else ""
-        metrics, hashes = {}, {}
+        # Repeated rows for one workload (e.g. chunk_encoding_bench samples)
+        # aggregate to their median; keys carry workload identity (see
+        # flatten), so distinct workloads never overwrite each other. A
+        # hash that varies between samples of one workload is retained as
+        # the joined set, so cross-run comparison still catches it.
+        metric_samples, hash_samples = {}, {}
         for row in parse_stdout(text):
             m, h = flatten(row)
-            metrics.update(m)
-            hashes.update(h)
+            for key, value in m.items():
+                metric_samples.setdefault(key, []).append(value)
+            for key, value in h.items():
+                hash_samples.setdefault(key, []).append(value)
+        metrics = {key: statistics.median(values)
+                   for key, values in metric_samples.items()}
+        hashes = {}
+        for key, values in hash_samples.items():
+            distinct = sorted(set(values))
+            hashes[key] = distinct[0] if len(distinct) == 1 else "|".join(distinct)
         metrics["__maxrss_kib"] = float(rec.get("maxrss_kib", 0) or 0)
         metrics["__wall_s"] = float(rec.get("wall_s", 0) or 0)
         runs.append({**rec, "metrics": metrics, "hashes": hashes})
@@ -140,18 +185,30 @@ def load_runs(results: Path):
 
 
 def compare(results: Path, higher_better=()):
+    """Return (exit_code, any_win). Invalid/failed inputs return (2, False)
+    -- the documented status -- rather than raising SystemExit(string),
+    which would exit 1 and bypass callers' --require-win handling."""
     runs = load_runs(results)
     if not runs:
-        raise SystemExit(f"no run records under {results}")
+        print(f"no run records under {results}", file=sys.stderr)
+        return 2, False
     for r in runs:
         if r["exit"] != 0:
-            raise SystemExit(f"run seq={r['seq']} side={r['side']} exited {r['exit']}")
+            print(f"run seq={r['seq']} side={r['side']} exited {r['exit']}",
+                  file=sys.stderr)
+            return 2, False
     sides = {r["side"] for r in runs}
     if sides != {"base", "branch"}:
-        raise SystemExit(f"expected base+branch runs, got sides={sorted(sides)}")
+        print(f"expected base+branch runs, got sides={sorted(sides)}",
+              file=sys.stderr)
+        return 2, False
 
     hash_sigs = {tuple(sorted(r["hashes"].items())) for r in runs if r["hashes"]}
     hash_ok = len(hash_sigs) <= 1
+    # A win needs identity evidence from EVERY run: matching, nonempty
+    # hash maps on all runs. Hashless/incomplete runs stay comparable as
+    # no-signal, but can never produce a WIN or satisfy --require-win.
+    hash_complete = bool(runs) and all(r["hashes"] for r in runs) and len(hash_sigs) == 1
     if hash_sigs and not hash_ok:
         print("HASH MISMATCH: hash/checksum fields differ between runs:")
         for sig in sorted(hash_sigs, key=str):
@@ -195,7 +252,11 @@ def compare(results: Path, higher_better=()):
         is_dispersion = bool(re.search(
             r"(\.mad($|_over_median)|(^|\.)(stddev|stdev|variance|mad)($|\.))",
             key, re.I))
-        if wins == len(adj_pairs) and adj_pairs and med_b and not is_dispersion and \
+        # Evidence bar, enforced here so offline/resumed compares agree
+        # with the live path: >= 4 adjacent pairs AND a complete matching
+        # hash from every run. Fewer pairs is a smoke test, never a win.
+        if wins == len(adj_pairs) and len(adj_pairs) >= 4 and hash_complete \
+                and med_b and not is_dispersion and \
                 ((med_x < med_b) if not invert else (med_x > med_b)):
             verdict = "DETERMINISTIC_WIN" if identical and len(base_vals) > 1 \
                 else "INTERLEAVED_WIN"
@@ -204,10 +265,12 @@ def compare(results: Path, higher_better=()):
         rows.append((key, med_b, med_x, delta, wins, len(adj_pairs),
                      identical, verdict))
 
+    hash_status = ("identical (every run)" if hash_complete else
+                   "MISMATCH" if not hash_ok else
+                   "incomplete/no hash fields (win barred)")
     print(f"\nruns: {len(runs)} ({sum(r['side']=='base' for r in runs)} base, "
           f"{sum(r['side']=='branch' for r in runs)} branch), "
-          f"adjacent pairs: {len(adj_pairs)}, hash: "
-          f"{'identical' if hash_ok and hash_sigs else ('no hash fields' if not hash_sigs else 'MISMATCH')}")
+          f"adjacent pairs: {len(adj_pairs)}, hash: {hash_status}")
     print(f"{'metric':<52} {'base (med)':>14} {'branch (med)':>14} {'delta %':>9} "
           f"{'pairs':>7} {'repeat-eq':>9}  verdict")
     for key, med_b, med_x, delta, wins, npairs, identical, verdict in rows[:60]:
@@ -224,7 +287,13 @@ def compare(results: Path, higher_better=()):
         print(f"\nVERDICT: WIN on {len(wins)} metric(s): "
               + ", ".join(r[0] for r in wins[:12]))
         return 0, True
-    print("\nVERDICT: no signal (no metric improved in every adjacent pair)")
+    reasons = []
+    if len(adj_pairs) < 4:
+        reasons.append(f"only {len(adj_pairs)} adjacent pair(s), need >= 4")
+    if not hash_complete:
+        reasons.append("no complete matching hash from every run")
+    suffix = f" ({'; '.join(reasons)})" if reasons else ""
+    print(f"\nVERDICT: no signal (no metric is a valid win){suffix}")
     return 0, False
 
 
@@ -406,10 +475,45 @@ def box_ssh(box_id, remote_cmd, timeout=TEXT_TIMEOUT):
     return run([*ssh, remote_cmd], timeout=timeout, check=False)
 
 
+def extract_results(archive: Path, out: Path):
+    """Extract `archive` into <out>/results, replacing any previous run.
+
+    Extraction goes to a fresh staging dir and results/ is swapped in only
+    after tar succeeds, so (a) a failed extraction never returns a partial
+    directory as success and (b) records from an earlier, longer execution
+    (00..11) cannot leak into a later, shorter one (00..07). The archive
+    at <out>/results.tar is kept for recovery either way.
+    """
+    results = out / "results"
+    staging = out / f".results-staging-{os.getpid()}"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
+    proc = subprocess.run(["tar", "-xf", str(archive), "-C", str(staging)],
+                          capture_output=True, text=True)
+    if proc.returncode != 0:
+        print(f"archive extraction failed ({proc.returncode}); archive kept "
+              f"at {archive}\n{(proc.stderr or proc.stdout)[-2000:]}", file=sys.stderr)
+        raise SystemExit(2)
+    old = out / f".results-old-{os.getpid()}"
+    if old.exists():
+        shutil.rmtree(old)
+    had_old = results.exists()
+    if had_old:
+        results.rename(old)
+    try:
+        staging.rename(results)
+    except OSError:
+        if had_old and not results.exists():
+            old.rename(results)  # restore the previous results untouched
+        raise
+    if had_old:
+        shutil.rmtree(old, ignore_errors=True)
+    return results
+
+
 def download_results(box_id, remote_dir, out: Path):
     ssh, _ = ssh_base(box_id)
-    results = out / "results"
-    results.mkdir(parents=True, exist_ok=True)
     # Stream a tar of the results dir (build logs excluded) over ssh.
     tar_cmd = (f"tar -cf - --exclude='build-*.log' -C '{remote_dir}' . 2>/dev/null")
     proc = subprocess.Popen([*ssh, tar_cmd], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -417,7 +521,7 @@ def download_results(box_id, remote_dir, out: Path):
     if proc.returncode != 0 or not data:
         raise SystemExit(f"download failed: {err.decode(errors='replace')[-1000:]}")
     (out / "results.tar").write_bytes(data)
-    run(["tar", "-xf", str(out / "results.tar"), "-C", str(results)], check=False)
+    results = extract_results(out / "results.tar", out)
     print(f"downloaded -> {results}")
     return results
 
@@ -466,10 +570,10 @@ def main():
     args = ap.parse_args()
 
     if args.compare_only:
-        code, _ = compare(args.compare_only, args.higher_better)
+        code, any_win = compare(args.compare_only, args.higher_better)
         if (args.compare_only / "callgrind-base.txt").exists():
             compare_callgrind(args.compare_only)
-        return code
+        return 2 if (args.require_win and not any_win and code == 0) else code
 
     if not args.out:
         raise SystemExit("--out is required (except with --compare-only)")
@@ -488,8 +592,23 @@ def main():
         remote_dir = state.get("remote_dir")
         if not box_id or not remote_dir:
             raise SystemExit("no state.json box/remote in --out; pass --box-id and run first")
+        # Never stop a box whose detached run is still going: that would
+        # kill the remaining pairs and compare only a prefix. Wait for a
+        # terminal marker instead (or leave the box running, exit 3).
+        done = box_ssh(box_id, f"test -f '{remote_dir}/DONE'").returncode == 0
+        failed = box_ssh(box_id, f"test -f '{remote_dir}/FAILED'").returncode == 0
+        if not done and not failed:
+            print(f"remote run at {remote_dir} has not finished (no DONE/FAILED "
+                  f"marker); box {box_id} left running untouched. Re-run "
+                  f"--copy-back-only --out {out} once it completes "
+                  f"(before the session ends).", file=sys.stderr)
+            return 3
         results = download_results(box_id, remote_dir, out)
         stop_box(box_id, args.keep_box)
+        if failed:
+            print((results / "FAILED").read_text() if (results / "FAILED").exists()
+                  else "remote run failed; see run.log in results", file=sys.stderr)
+            return 2
         code, any_win = compare(results, args.higher_better)
         if (results / "callgrind-base.txt").exists():
             compare_callgrind(results)
@@ -561,7 +680,15 @@ def main():
 
     wait_cmd = (f"while [ ! -f '{remote_dir}/DONE' ] && [ ! -f '{remote_dir}/FAILED' ]; "
                 f"do sleep 15; done; echo ---; tail -n 15 '{remote_dir}/run.log'")
-    proc = box_ssh(box_id, wait_cmd, timeout=args.wait_timeout)
+    # subprocess.run raises TimeoutExpired (it does not return rc!=0), and
+    # Ctrl-C raises KeyboardInterrupt: catch both, keep the detached run,
+    # and return the documented recovery status (3).
+    try:
+        proc = box_ssh(box_id, wait_cmd, timeout=args.wait_timeout)
+    except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        print("wait interrupted/timed out; re-run with --copy-back-only "
+              f"--out {out} to resume (box {box_id} left running)", file=sys.stderr)
+        return 3
     if proc.returncode != 0:
         print("wait interrupted/timed out; re-run with --copy-back-only "
               f"--out {out} to resume (box {box_id} left running)", file=sys.stderr)
