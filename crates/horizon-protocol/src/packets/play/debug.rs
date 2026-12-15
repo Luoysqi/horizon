@@ -116,9 +116,23 @@ pub struct DebugEvent {
     /// The value's encoded bytes (the packet's trailing field).
     pub value: Vec<u8>,
 }
+/// A value's subscription id. `dedicated_server_tick_time` is registered
+/// with a null value codec (`registerSimple`), so `Event`/`Update`'s
+/// dispatch (`streamCodec`'s `requireNonNull(valueStreamCodec)`) fails the
+/// decode for it; an event or update naming it is refused the same way.
+fn value_subscription(r: &mut Reader) -> Result<i32> {
+    let subscription = r.varint()?;
+    if subscription == debug_subscription::DEDICATED_SERVER_TICK_TIME {
+        return Err(crate::Error::new(
+            "minecraft:dedicated_server_tick_time has no value codec",
+        ));
+    }
+    Ok(subscription)
+}
+
 impl Codec<DebugEvent> for DebugEvent {
     fn read(r: &mut Reader) -> Result<DebugEvent> {
-        let subscription = r.varint()?;
+        let subscription = value_subscription(r)?;
         let value = r.rest().to_vec();
         r.charge(value.len())?;
         Ok(DebugEvent {
@@ -142,7 +156,7 @@ pub struct DebugUpdate {
 }
 impl Codec<DebugUpdate> for DebugUpdate {
     fn read(r: &mut Reader) -> Result<DebugUpdate> {
-        let subscription = r.varint()?;
+        let subscription = value_subscription(r)?;
         let value = if r.bool()? {
             let value = r.rest().to_vec();
             r.charge(value.len())?;

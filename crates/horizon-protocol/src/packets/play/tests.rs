@@ -1362,6 +1362,31 @@ fn debug_value_packets_round_trip() {
     assert_eq!(Clientbound::decode(id, &expected).unwrap(), entity);
 }
 
+/// `dedicated_server_tick_time` is registered with a null value codec, so
+/// an event or update naming it fails the decode (`requireNonNull` in
+/// vanilla's dispatch) — while a sample of kind `TICK_TIME` (also 0) and a
+/// subscription request for it are fine.
+#[test]
+fn debug_values_reject_the_tick_time_subscription() {
+    let event = crate::ids::play::clientbound::DEBUG_EVENT;
+    assert!(Clientbound::decode(event, &[0, 9]).is_err());
+    // A block update naming it: BlockPos long, then subscription 0.
+    let block = crate::ids::play::clientbound::DEBUG_BLOCK_VALUE;
+    let mut bytes = vec![0, 0, 0, 0x40, 0, 0, 0x30, 2];
+    bytes.extend([0, 1, 5]);
+    assert!(Clientbound::decode(block, &bytes).is_err());
+    // The sample packet's TICK_TIME kind is 0 and still decodes.
+    let sample = crate::ids::play::clientbound::DEBUG_SAMPLE;
+    let p = Clientbound::decode(sample, &[1, 0, 0, 0, 0, 0, 0, 0, 0, 0]).unwrap();
+    assert!(matches!(
+        p,
+        Clientbound::DebugSample(DebugSample { kind: 0, .. })
+    ));
+    // Requesting the subscription itself is the normal request.
+    let request = crate::ids::play::serverbound::DEBUG_SUBSCRIPTION_REQUEST;
+    assert!(Serverbound::decode(request, &[1, 0]).is_ok());
+}
+
 /// ServerboundDebugSubscriptionRequestPacket: a `collection(…, 32)` of
 /// subscription registry ids under a VarInt count.
 #[test]
