@@ -245,6 +245,11 @@ fn an_elder_guardian_particle_spawns_the_apparition_from_any_distance() {
         );
         let options = ParticleOptions::simple(ParticleType::ElderGuardian);
         engine.add(&options, [1000.0; 3], [0.0; 3]);
+        assert_eq!(
+            engine.made().get("elder_guardian"),
+            Some(&1),
+            "the apparition counts as made"
+        );
         assert_eq!(engine.group_count(), 0, "queued, not yet admitted");
         engine.tick(level);
         assert_eq!(engine.elder_guardians(), [30]);
