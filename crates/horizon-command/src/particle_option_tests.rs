@@ -128,10 +128,19 @@ fn particle_options_the_codecs_refuse_fail_the_argument() {
             "particle minecraft:trail{target:[0.0,0.0,0.0],color:\"red\",duration:5}",
             "Failed to parse either. First: Not a number; Second: Not a list: \"red\"",
         ),
-        // VibrationParticleOption.SAFE_POSITION_SOURCE_CODEC: block only.
+        // VibrationParticleOption.SAFE_POSITION_SOURCE_CODEC: block only. The
+        // entity source decodes first (a required `source_entity` UUID).
         (
-            "particle minecraft:vibration{destination:{type:\"entity\",id:1,y_offset:0.0},arrival_in_ticks:20}",
+            "particle minecraft:vibration{destination:{type:\"entity\",source_entity:[I;1,2,3,4],y_offset:0.0},arrival_in_ticks:20}",
             "Entity position sources are not allowed",
+        ),
+        (
+            "particle minecraft:vibration{destination:{type:\"entity\"},arrival_in_ticks:20}",
+            "No key source_entity in MapLike[{type:\"entity\"}]",
+        ),
+        (
+            "particle minecraft:vibration{destination:{type:\"foo\"},arrival_in_ticks:20}",
+            "Unknown registry key in ResourceKey[minecraft:root / minecraft:position_source_type]: minecraft:foo",
         ),
         // BlockParticleOption.BLOCK_STATE_CODEC: the block must be registered.
         (
@@ -175,6 +184,7 @@ fn particle_options_the_codecs_accept_still_parse() {
         "particle minecraft:block{block_state:\"minecraft:stone\"}",
         "particle minecraft:block{block_state:{id:\"minecraft:stone\"}}",
         "particle minecraft:trail{target:[0.0,0.0,0.0],color:16777215,duration:5}",
+        "particle minecraft:trail{target:[L;1L,2L,3L],color:0,duration:5}",
         "particle minecraft:vibration{destination:{type:\"minecraft:block\",pos:[0,0,0]},arrival_in_ticks:5}",
         "particle minecraft:entity_effect{color:[1.0,0.0,0.0,1.0]}",
         "particle minecraft:geyser{water_blocks:3}",

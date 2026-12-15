@@ -31,10 +31,15 @@ fn tag_f64(tag: &Tag) -> Option<f64> {
         _ => return None,
     })
 }
-/// `Vec3.CODEC`: three numbers, as a list (or an int array, as `BlockPos`).
+/// `Vec3.CODEC`: three numbers, as a list (or a byte/int/long array, as
+/// `BlockPos` reads its int stream).
 fn tag_vec3(tag: Option<&Tag>) -> Option<[f64; 3]> {
     match tag? {
+        Tag::ByteArray(values) if values.len() == 3 => {
+            Some([0, 1, 2].map(|i| f64::from(values[i])))
+        }
         Tag::IntArray(values) if values.len() == 3 => Some([0, 1, 2].map(|i| f64::from(values[i]))),
+        Tag::LongArray(values) if values.len() == 3 => Some([0, 1, 2].map(|i| values[i] as f64)),
         Tag::List(l) if l.len() == 3 => {
             let mut pos = [0.0; 3];
             for (slot, value) in pos.iter_mut().zip(l) {
@@ -98,7 +103,10 @@ fn tag_block_pos(tag: Option<&Tag>) -> Option<[i32; 3]> {
     }
 }
 /// `ItemParticleOption`'s stack (`ItemStackTemplate.CODEC`): a bare item id,
-/// or `{id, count, components}` as `ItemStack.CODEC` reads it.
+/// or `{id, count, components}` as `ItemStack.CODEC` reads it. The count
+/// converts as `Codec.INT` converts it (`Number.intValue`, truncating a
+/// `Long`), as the command codec reads it; `from_nbt`'s saved-form range
+/// check would instead default an out-of-i64-range count.
 pub(in crate::game) fn item_particle_stack(tag: &Tag) -> Option<ItemStack> {
     match tag {
         Tag::String(_) => {
@@ -107,7 +115,17 @@ pub(in crate::game) fn item_particle_stack(tag: &Tag) -> Option<ItemStack> {
             };
             ItemStack::from_nbt(&map)
         }
-        Tag::Compound(map) => ItemStack::from_nbt(map),
+        Tag::Compound(map) => {
+            let mut stack = ItemStack::from_nbt(map)?;
+            if let Some(count) = map
+                .get(&"count".into())
+                .and_then(tag_i32)
+                .filter(|count| (1..=99).contains(count))
+            {
+                stack.count = count as u32;
+            }
+            Some(stack)
+        }
         _ => None,
     }
 }
@@ -116,12 +134,16 @@ pub(in crate::game) fn item_particle_stack(tag: &Tag) -> Option<ItemStack> {
 /// `id[property=value]` string) read the same way. The id gains the
 /// `minecraft:` namespace when it has none, as the registry key codec reads it.
 pub(in crate::game) fn block_state_parts(tag: &Tag) -> Option<(String, Vec<(String, String)>)> {
+    // The registry key codec's reading: `:stone` and `stone` both name
+    // `minecraft:stone` (`Identifier.parse` fills an empty namespace).
     let normalize = |id: &str| {
-        if id.contains(':') {
-            id.to_owned()
-        } else {
-            format!("minecraft:{id}")
-        }
+        horizon_client_core::identifier::parse_identifier(id).unwrap_or_else(|| {
+            if id.contains(':') {
+                id.to_owned()
+            } else {
+                format!("minecraft:{id}")
+            }
+        })
     };
     let text = |t: &Tag| match t {
         Tag::String(s) => Some(s.to_string_lossy()),
@@ -431,6 +453,15 @@ mod tests {
         .unwrap();
         assert_eq!(trail.ty, ParticleType::Trail);
         assert_eq!(trail.trail, Some(([1.0, 2.0, 3.0], 20)));
+        // A long-array target reads as its three numbers, as the NBT ops do.
+        let array_trail = decode(vec![
+            ("type", s("trail")),
+            ("target", Tag::LongArray(vec![1, 2, 3])),
+            ("color", Tag::Int(0)),
+            ("duration", Tag::Int(5)),
+        ])
+        .unwrap();
+        assert_eq!(array_trail.trail, Some(([1.0, 2.0, 3.0], 5)));
         assert_eq!(trail.color, [1.0, 128.0 / 255.0, 0.0, 1.0]);
         assert!(
             decode(vec![
@@ -457,6 +488,22 @@ mod tests {
         assert_eq!(item.item_stack, Some(ItemStack::new("minecraft:apple", 5)));
         let bare = decode(vec![("type", s("item")), ("item", s("apple"))]).unwrap();
         assert_eq!(bare.item_stack, Some(ItemStack::new("minecraft:apple", 1)));
+        // A Long count converts through `intValue`, as the command codec reads it.
+        let long_count = decode(vec![
+            ("type", s("item")),
+            (
+                "item",
+                Tag::compound([
+                    ("id", s("minecraft:apple")),
+                    ("count", Tag::Long(4_294_967_301)),
+                ]),
+            ),
+        ])
+        .unwrap();
+        assert_eq!(
+            long_count.item_stack,
+            Some(ItemStack::new("minecraft:apple", 5))
+        );
         assert!(decode(vec![("type", s("sculk_charge"))]).is_none());
         assert!(decode(vec![("type", s("shriek"))]).is_none());
         assert_eq!(
@@ -521,6 +568,11 @@ mod tests {
             Some("minecraft:oak_log[axis=y]".into())
         );
         assert_eq!(block_state_parts(&Tag::Int(3)), None);
+        // An empty namespace reads as `minecraft:`, as `Identifier.parse` does.
+        assert_eq!(
+            block_state_parts(&s(":stone")),
+            Some(("minecraft:stone".into(), vec![]))
+        );
     }
 
     /// A cloud whose custom particle carries a block or an item draws that

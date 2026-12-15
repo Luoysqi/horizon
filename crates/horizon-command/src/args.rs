@@ -1252,11 +1252,18 @@ fn positive_int_option(t: &Tag, _reg: &Registries) -> Result<(), String> {
         Some(n) => Err(format!("Value must be within range [1;2147483647]: {n}")),
     }
 }
-/// `Vec3.CODEC` (`Codec.DOUBLE.list_of()` fixed to three elements).
+/// `Vec3.CODEC` (`Codec.DOUBLE.list_of()` fixed to three elements). The NBT
+/// ops read a byte/int/long array as a list of its numbers, as they do a list.
 fn vec3_option(t: &Tag, _reg: &Registries) -> Result<(), String> {
     use super::codec::{is_number, not_list};
-    if let Tag::IntArray(values) = t {
-        return if values.len() == 3 {
+    let array_len = match t {
+        Tag::ByteArray(values) => Some(values.len()),
+        Tag::IntArray(values) => Some(values.len()),
+        Tag::LongArray(values) => Some(values.len()),
+        _ => None,
+    };
+    if let Some(len) = array_len {
+        return if len == 3 {
             Ok(())
         } else {
             Err("Input is not a list of 3 elements".into())
@@ -1290,15 +1297,45 @@ fn vibration_destination_option(t: &Tag, reg: &Registries) -> Result<(), String>
     let Some(kind) = as_string(kind_tag) else {
         return Err("Not a string".into());
     };
-    match kind.trim_start_matches("minecraft:") {
-        "entity" => Err("Entity position sources are not allowed".into()),
+    // The dispatch reads the type as a registry key (`byNameCodec`).
+    let canonical = parse_identifier(&kind);
+    let short = canonical
+        .as_deref()
+        .map(|id| id.trim_start_matches("minecraft:"))
+        .unwrap_or("");
+    match short {
+        // `EntityPositionSource.CODEC` decodes first (`source_entity`
+        // required, `y_offset` an optional float) and the safe codec's
+        // validate refuses the decoded source after it.
+        "entity" => {
+            use super::codec::is_number;
+            let mut errors: Vec<String> = Vec::new();
+            if let Some(y_offset) = get(map, "y_offset")
+                && !is_number(y_offset)
+            {
+                errors.push("Not a number".into());
+            }
+            if get(map, "source_entity").is_none() {
+                errors.push(no_key("source_entity", t));
+            }
+            if errors.is_empty() {
+                Err("Entity position sources are not allowed".into())
+            } else {
+                Err(errors.join("; "))
+            }
+        }
         "block" => {
             let Some(pos) = get(map, "pos") else {
                 return Err(no_key("pos", t));
             };
             vec3_option(pos, reg)
         }
-        _ => Err(format!("Unknown type: {kind}")),
+        _ => match canonical {
+            Some(id) => Err(format!(
+                "Unknown registry key in ResourceKey[minecraft:root / minecraft:position_source_type]: {id}"
+            )),
+            None => Err(format!("Not a valid resource location: {kind}")),
+        },
     }
 }
 /// `Codec.FLOAT`'s value for an option (`getNumberValue().floatValue()`).

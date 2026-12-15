@@ -241,11 +241,8 @@ fn wire_data(
     )
     .unwrap();
     let sync = Arc::new(sync);
-    let (hub, _, _) = crate::game::lan_particles::tests::test_hub(
-        "Command particle",
-        vec![],
-        Some(sync.clone()),
-    );
+    let (hub, _, _) =
+        crate::game::lan_particles::tests::test_hub("Command particle", vec![], Some(sync.clone()));
     (hub.particle(options, None).and_then(|p| p.data), sync)
 }
 
@@ -288,10 +285,7 @@ fn trail_and_item_options_reach_the_guest_packet() {
             panic!("not an item particle: {data:?}");
         };
         assert_eq!(
-            sync.builtin
-                .get("minecraft:item")
-                .unwrap()
-                .name(stack.item),
+            sync.builtin.get("minecraft:item").unwrap().name(stack.item),
             Some("minecraft:stone")
         );
     });
@@ -305,7 +299,7 @@ fn particle_options_the_codec_refuses_fail_without_success() {
     with_owner_game(|game| {
         for (command, message) in [
             (
-                "particle minecraft:vibration{destination:{type:\"entity\",id:1,y_offset:0.0},arrival_in_ticks:20} 0.5 65.0 0.5",
+                "particle minecraft:vibration{destination:{type:\"entity\",source_entity:[I;1,2,3,4],y_offset:0.0},arrival_in_ticks:20} 0.5 65.0 0.5",
                 "Can't parse particle options: Entity position sources are not allowed",
             ),
             (
