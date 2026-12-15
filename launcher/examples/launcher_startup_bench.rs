@@ -556,19 +556,33 @@ fn main() -> std::process::ExitCode {
         Some(dir) => (PathBuf::from(dir), true),
         None => (std::env::current_dir().expect("current dir"), false),
     };
-    let root = container.join(format!("lbench-fixture-{}", std::process::id()));
-    let marker = root.join(".launcher-startup-bench-fixture");
-    if root.exists() {
-        if marker.is_file() {
-            std::fs::remove_dir_all(&root).expect("clear old fixture");
+    // Claim the fixture directory atomically with `create_dir` and retry
+    // with a suffix on collision: a name left by an earlier run (e.g. one
+    // saved with `--keep-fixture` whose PID was later reused) is never
+    // deleted or entered. The marker then identifies this run's directory
+    // for the end-of-run cleanup.
+    std::fs::create_dir_all(&container).expect("create fixture container");
+    let pid = std::process::id();
+    let mut attempt = 0u32;
+    let root = loop {
+        let name = if attempt == 0 {
+            format!("lbench-fixture-{pid}")
         } else {
-            panic!(
-                "refusing to delete {}: not a directory this bench created (marker missing)",
-                root.display()
-            );
+            format!("lbench-fixture-{pid}-{attempt}")
+        };
+        let candidate = container.join(name);
+        match std::fs::create_dir(&candidate) {
+            Ok(()) => break candidate,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                attempt += 1;
+                if attempt > 100 {
+                    panic!("no free fixture directory under {}", container.display());
+                }
+            }
+            Err(e) => panic!("create fixture root {}: {e}", candidate.display()),
         }
-    }
-    std::fs::create_dir_all(&root).expect("create fixture root");
+    };
+    let marker = root.join(".launcher-startup-bench-fixture");
     std::fs::write(&marker, "launcher_startup_bench fixture\n").expect("write fixture marker");
 
     // Isolation: every folder-resolving launcher call below reads these.
