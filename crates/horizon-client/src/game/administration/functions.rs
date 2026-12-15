@@ -579,8 +579,14 @@ impl Game<'_> {
             // The saved selection has no `vanilla` to take the place from, so
             // it would read as 0 and flip the packs below it (and the passive
             // content above them) over the built-in pack's old place. A reload
-            // keeps the place the live selection has.
-            stack.below_vanilla = self.fns.below_vanilla.min(stack.enabled.len());
+            // keeps the place the live selection has, restored by pack identity
+            // (as in `set_selected_packs`): a pack below the place that vanished
+            // from disk must not move the place onto the pack above it.
+            let at = self.fns.below_vanilla.min(self.fns.enabled.len());
+            stack.below_vanilla = self.fns.enabled[..at]
+                .iter()
+                .filter(|id| stack.enabled.contains(id))
+                .count();
         }
         // `ReloadableServerRegistries.reload`: the candidate's registry references bind and
         // validate before anything is published, so a refusal keeps the live library, tables
