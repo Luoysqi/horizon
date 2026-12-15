@@ -637,8 +637,20 @@ fn server_inventory_operations_take_a_server_host(
 #[allow(dead_code)]
 fn delayed_tasks_take_a_server_host(
     host: &mut dyn ServerHost,
-) -> (Result<TaskId, ScheduleError>, bool) {
-    (host.schedule_task(20, 7), host.cancel_task(TaskId(1)))
+    entity: EntityRef,
+    chunk: ChunkRef,
+) -> (
+    Result<TaskId, ScheduleError>,
+    Result<Option<TaskId>, ScheduleError>,
+    Result<TaskId, ScheduleError>,
+    bool,
+) {
+    (
+        host.schedule_task(20, 7),
+        host.schedule_entity_task(entity, 20, 8),
+        host.schedule_chunk_task(chunk, 20, 9),
+        host.cancel_task(TaskId(1)),
+    )
 }
 
 /// Compile-only: a mod reads a level's dimension type, and registers a dimension with its own.
@@ -874,6 +886,8 @@ fn level_world_controls_take_a_server_host(server: &mut dyn ServerHost, level: L
     let _ = level.set_world_border_size(server, 100.0, 20);
     let _ = level.set_world_border_damage(server, 0.2, 5.0);
     let _ = level.set_world_border_warning(server, 5, 300);
+    let _: Option<(f64, f64)> = level.world_border_damage(server);
+    let _: Option<(i32, i32)> = level.world_border_warning(server);
     let _ = level.set_weather(server, 0, 6000, true, false);
     let _ = level.set_weather_levels(server, 1.0, 0.0);
     let _ = server.set_tick_rate(40.0);

@@ -1444,7 +1444,8 @@ impl Game<'_> {
         edit.focused = true;
         edit.text_color = u32::MAX;
         edit.max_length = anvil::NAME_CHARS;
-        edit.draw(batch, &self.gui.atlas, None);
+        let hovered = edit.hovered_at(self.cursor);
+        edit.draw_hovered(batch, &self.gui.atlas, None, hovered);
     }
 
     // ---------------------------------------------------------------- drawing
@@ -1742,7 +1743,7 @@ impl Game<'_> {
         let map = stack
             .data()
             .and_then(|d| d.map_id)
-            .and_then(|id| self.maps.data.get(&id))
+            .and_then(|id| self.maps.data.get(id))
             .map(|m| (m.locked, m.scale));
         for text in
             horizon_client::item_tooltip::map_id_lines(stack, &display, advanced, map, &translate)
