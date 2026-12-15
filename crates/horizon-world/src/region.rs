@@ -337,9 +337,14 @@ fn read_record(
         }
         data
     } else {
-        let mut data = vec![0; len - 1];
-        match file.read_exact(&mut data) {
-            Ok(()) => data,
+        // Read into the spare capacity instead of zero-filling first: the
+        // read overwrites every byte, so `vec![0; ..]` would waste a pass
+        // over the whole payload. A short read is the truncated chunk
+        // `read_exact` reported as `UnexpectedEof`.
+        let mut data = Vec::with_capacity(len - 1);
+        match file.by_ref().take((len - 1) as u64).read_to_end(&mut data) {
+            Ok(n) if n == len - 1 => data,
+            Ok(_) => return Ok(None),
             Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(None),
             Err(e) => return Err(e),
         }
