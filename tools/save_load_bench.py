@@ -523,17 +523,26 @@ def make_base_tarball(results_dir, base_sha):
     tarball = Path(results_dir) / f"base-{base_sha[:12]}.tar.gz"
     if tarball.exists() and tarball.stat().st_size > 0:
         return tarball
+    # Write to a staging file and publish by rename only on success, so a
+    # failed/interrupted archive can never be reused as a valid cache entry.
+    staging = tarball.with_name(f"{tarball.name}.staging-{os.getpid()}")
     log(f"+ git archive {base_sha} -> {tarball}")
-    with tarball.open("wb") as fh:
-        proc = subprocess.run(
-            ["git", "archive", "--format=tar.gz", base_sha],
-            cwd=ROOT,
-            stdout=fh,
-            stderr=subprocess.PIPE,
-            timeout=600,
-        )
+    try:
+        with staging.open("wb") as fh:
+            proc = subprocess.run(
+                ["git", "archive", "--format=tar.gz", base_sha],
+                cwd=ROOT,
+                stdout=fh,
+                stderr=subprocess.PIPE,
+                timeout=600,
+            )
+    except BaseException:
+        staging.unlink(missing_ok=True)
+        raise
     if proc.returncode != 0:
+        staging.unlink(missing_ok=True)
         raise SystemExit(f"git archive {base_sha} failed:\n{tail(proc.stderr.decode(errors='replace'))}")
+    staging.rename(tarball)
     return tarball
 
 
@@ -602,10 +611,11 @@ def gen_detached_script(args, bench_home, example, bench_tokens):
         "run_one() {",
         '  local pair="$1" arm="$2" scratch="$3" out="$4"; shift 4',
         '  mkdir -p "$scratch"',
+        '  rm -f "$out" "$out.requested"',
         '  echo "=== pair=$pair arm=$arm out=$out cmd=$* ==="',
         '  timeout "$BENCH_TIMEOUT" "$@" >"$out.stdout" 2>"$out.stderr"',
         "  local rc=$?",
-        '  if [ -s "$out.requested" ]; then cp "$out.requested" "$out"; else cp "$out.stdout" "$out"; fi',
+        '  if [ -s "$out.requested" ]; then cp "$out.requested" "$out"; elif [ -s "$out" ]; then :; else cp "$out.stdout" "$out"; fi',
         '  printf "%s\\t%s\\t%s\\t%s\\n" "$pair" "$arm" "$rc" "$(basename "$out")" >> "$BENCH_HOME/runs.tsv"',
         '  echo "--- rc=$rc $arm pair=$pair ---"',
         '  [ "$rc" -ne 0 ] && overall=1',
@@ -719,14 +729,18 @@ def extract_json(text):
         pass
     decoder = json.JSONDecoder()
     best = None
-    for idx, ch in enumerate(text):
-        if ch not in "{[":
+    idx = 0
+    while idx < len(text):
+        if text[idx] not in "{[":
+            idx += 1
             continue
         try:
-            value, _end = decoder.raw_decode(text[idx:])
+            value, end = decoder.raw_decode(text, idx)
         except Exception:
+            idx += 1
             continue
         best = value
+        idx = end
     return best
 
 
@@ -775,28 +789,63 @@ def strip_timing_keys(node):
 
 
 def output_hash(data):
-    """Printed hash if the bench emitted one, else canonical stripped-JSON hash."""
+    """Printed output hash if the bench emitted one, else canonical stripped-JSON hash.
+
+    Input digests never qualify. An explicit output digest wins, then the
+    bare sha256/digest field (region_write_bench). If the best tier holds
+    several different values the digest is ambiguous and (None, ...) is
+    returned rather than silently picking one.
+    """
     strings = flatten_strings(data)
-    candidates = []
+    tiers = {0: {}, 1: {}, 2: {}}
     for key, value in strings.items():
-        low = key.lower()
-        if any(hint in low for hint in HASH_KEY_HINTS) and value:
-            priority = 0 if "sha256" in low else 1 if "digest" in low else 2
-            candidates.append((priority, key, value))
-    if candidates:
-        candidates.sort()
-        _prio, key, value = candidates[0]
-        return value.strip().lower(), f"printed:{key}"
+        if not value:
+            continue
+        leaf = key.rsplit(".", 1)[-1].lower()
+        if "input" in leaf or not any(hint in leaf for hint in HASH_KEY_HINTS):
+            continue
+        if "output" in leaf:
+            tier = 0
+        elif leaf in ("sha256", "sha-256", "digest"):
+            tier = 1
+        else:
+            tier = 2
+        tiers[tier].setdefault(value.strip().lower(), []).append(key)
+    for tier in (0, 1, 2):
+        if tiers[tier]:
+            if len(tiers[tier]) > 1:
+                keys = sorted(k for ks in tiers[tier].values() for k in ks)
+                return None, f"ambiguous:{','.join(keys)}"
+            value, keys = next(iter(tiers[tier].items()))
+            return value, f"printed:{sorted(keys)[0]}"
     canonical = json.dumps(strip_timing_keys(data), sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode()).hexdigest(), "stripped-json-fallback(weak)"
 
 
-def load_runs(results_dir):
+def acquired_files(manifest):
+    """Verified per-invocation artifacts from the manifest, or None for a legacy scan."""
+    files = manifest.get("acquired_files")
+    if isinstance(files, list) and files and all(isinstance(f, str) for f in files):
+        return files
+    return None
+
+
+def load_runs(results_dir, only_files=None):
     results_dir = Path(results_dir)
     runs = []
-    # Downloaded runs mirror the box layout under results/; also accept the
-    # flattened top-level layout from older/hand-assembled results dirs.
-    for path in sorted(results_dir.rglob("*.json")):
+    if only_files is not None:
+        # Compare only artifacts this invocation actually acquired; a listed
+        # run file missing on disk is an error run, never a stale substitute.
+        paths = []
+        for rel in only_files:
+            if not RESULT_FILE_RE.search(Path(rel).name):
+                continue
+            paths.append(results_dir / rel)
+    else:
+        # Downloaded runs mirror the box layout under results/; also accept the
+        # flattened top-level layout from older/hand-assembled results dirs.
+        paths = sorted(results_dir.rglob("*.json"))
+    for path in paths:
         if path.name in ("manifest.json", "compare.json") or path.name == "callgrind-summary.json":
             continue
         match = RESULT_FILE_RE.search(path.name)
@@ -804,6 +853,9 @@ def load_runs(results_dir):
             continue
         pair = int(match.group("p1") or match.group("p2"))
         arm = match.group("a1") or match.group("a2")
+        if not path.is_file():
+            runs.append({"pair": pair, "arm": arm, "file": path.name, "error": "acquired file missing on disk"})
+            continue
         raw_text = path.read_text(errors="replace")
         data = extract_json(raw_text)
         if data is None:
@@ -864,16 +916,63 @@ def parse_callgrind_ir(text):
     return int(match.group(1)) if match else None
 
 
-def compare_callgrind(results_dir, summary):
+def parse_binary_sha256(out):
+    """{arm: sha256} parsed from sha256sum output; both arms required by callers."""
+    parsed = {}
+    for line in (out or "").splitlines():
+        match = re.match(r"([0-9a-f]{64})\s+.*/(base|branch)/", line.strip())
+        if match:
+            parsed[match.group(2)] = match.group(1)
+    return parsed
+
+
+def read_job_exit_code(results_dir):
+    """Detached job status from exit-code.txt: int, or None if missing/unparseable."""
+    path = Path(results_dir) / "exit-code.txt"
+    if not path.is_file():
+        return None
+    try:
+        return int(path.read_text(errors="replace").strip().splitlines()[0])
+    except Exception:
+        return None
+
+
+def callgrind_output_hashes(results_dir, only_files=None):
+    """{arm: digest-or-None} for callgrind result JSONs, honouring acquired files."""
+    results_dir = Path(results_dir)
+    acquired_names = None
+    if only_files is not None:
+        acquired_names = {Path(f).name for f in only_files}
+    hashes = {}
+    for arm in ("base", "branch"):
+        name = f"callgrind-{arm}.json"
+        digest = None
+        for base_dir in (results_dir / "results", results_dir):
+            path = base_dir / name
+            if acquired_names is not None and name not in acquired_names:
+                continue
+            if path.is_file():
+                data = extract_json(path.read_text(errors="replace"))
+                if data is not None:
+                    digest, _how = output_hash(data)
+                break
+        hashes[arm] = digest
+    return hashes
+
+
+def compare_callgrind(results_dir, summary, only_files=None):
     """If callgrind outputs were downloaded, add Ir comparison. Returns lines."""
     lines = []
     results_dir = Path(results_dir)
+    acquired_names = {Path(f).name for f in only_files} if only_files is not None else None
     irs = {}
     for arm in ("base", "branch"):
         ir = None
-        for base_dir in (results_dir, results_dir / "results"):
+        for base_dir in ((results_dir / "results"), results_dir):
             out_path = base_dir / f"callgrind-{arm}.json.callgrind.out"
             summary_path = base_dir / f"callgrind-{arm}.json.summary"
+            if acquired_names is not None and out_path.name not in acquired_names and summary_path.name not in acquired_names:
+                continue
             if out_path.exists():
                 ir = parse_callgrind_ir(out_path.read_text(errors="replace"))
             elif summary_path.exists():
@@ -899,15 +998,25 @@ def compare_callgrind(results_dir, summary):
 
 def do_compare(results_dir, min_pairs=4, write_summary=True):
     """Returns (verdict, exit_code, summary_dict). Prints the evidence table."""
+    min_pairs = max(4, min_pairs)
     results_dir = Path(results_dir)
     manifest = read_manifest(results_dir)
-    runs = load_runs(results_dir)
+    acquired = acquired_files(manifest)
+    runs = load_runs(results_dir, acquired)
     summary = {
         "results_dir": str(results_dir),
-        "manifest": {k: manifest.get(k) for k in ("label", "box_id", "example", "package", "base_sha", "pairs", "callgrind", "valgrind_version") if k in manifest},
+        "manifest": {k: manifest.get(k) for k in ("label", "box_id", "example", "package", "base_sha", "pairs", "callgrind", "valgrind_version", "binary_sha256", "branch_head", "branch_dirty") if k in manifest},
         "runs": [{"pair": r["pair"], "arm": r["arm"], "file": r["file"], "output_hash": r.get("output_hash"), "output_hash_how": r.get("output_hash_how"), **({"error": r["error"]} if "error" in r else {})} for r in runs],
         "min_pairs": min_pairs,
+        "acquired_files": acquired,
+        "job_exit_code": read_job_exit_code(results_dir),
     }
+
+    def finish(verdict, code):
+        summary["verdict"] = verdict
+        if write_summary:
+            (results_dir / "compare.json").write_text(json.dumps(summary, indent=2) + "\n")
+        return verdict, code, summary
     print(f"results dir: {results_dir}")
     if manifest.get("box_id"):
         print(f"box: {manifest['box_id']}  example: {manifest.get('example')}  package: {manifest.get('package')}  base: {manifest.get('base_sha')}  callgrind: {manifest.get('callgrind', False)}")
@@ -916,43 +1025,72 @@ def do_compare(results_dir, min_pairs=4, write_summary=True):
     for run in runs:
         print("\t".join([str(run["pair"]), run["arm"], run["file"], (run.get("output_hash") or run.get("error") or "")[:48]]))
     errors = [r for r in runs if "error" in r]
-    if not runs and list(results_dir.rglob("callgrind-base.json.callgrind.out")):
-        # Callgrind mode: no timed pairs by design; Ir totals are the evidence.
-        for line in compare_callgrind(results_dir, summary):
+
+    job_code = summary["job_exit_code"]
+    if job_code is None or job_code != 0:
+        print(f"FAIL: detached job exit-code.txt is {job_code!r} (missing, unparseable, or nonzero); refusing to compare its output")
+        return finish("ERROR", EXIT_INCONCLUSIVE)
+
+    cg_outs = [p for p in results_dir.rglob("callgrind-base.json.callgrind.out")
+               if acquired is None or p.name in {Path(f).name for f in acquired}]
+    if not runs and (manifest.get("callgrind") or cg_outs):
+        # Callgrind mode: no timed pairs by design; Ir totals are the evidence,
+        # but only after both arms pass the same output-hash oracle.
+        cg_hashes = callgrind_output_hashes(results_dir, acquired)
+        summary["callgrind_output_hashes"] = cg_hashes
+        if cg_hashes.get("base") is None or cg_hashes.get("branch") is None:
+            print(f"FAIL: callgrind output hash missing or ambiguous: {cg_hashes}")
+            return finish("ERROR", EXIT_INCONCLUSIVE)
+        if cg_hashes["base"] != cg_hashes["branch"]:
+            print(f"FAIL: callgrind output hash mismatch: {cg_hashes}")
+            print("oracle violated: save files / reloaded state are not identical across arms")
+            return finish("HASH MISMATCH", EXIT_HASH_MISMATCH)
+        print(f"callgrind output hash: {cg_hashes['base']} -- identical across arms")
+        for line in compare_callgrind(results_dir, summary, acquired):
             print(line)
         if "callgrind_ir" in summary:
             print("verdict: CALLGRIND COMPLETE")
-            summary["verdict"] = "CALLGRIND COMPLETE"
-            if write_summary:
-                (results_dir / "compare.json").write_text(json.dumps(summary, indent=2) + "\n")
-            return "CALLGRIND COMPLETE", 0, summary
+            return finish("CALLGRIND COMPLETE", 0)
+        print("FAIL: callgrind Ir summary missing for at least one arm")
+        return finish("ERROR", EXIT_INCONCLUSIVE)
+
     if errors or not runs:
         print("FAIL: no parseable bench JSON runs found (or some runs produced none)")
-        summary["verdict"] = "ERROR"
-        return "ERROR", EXIT_INCONCLUSIVE, summary
+        return finish("ERROR", EXIT_INCONCLUSIVE)
+
+    if any(r.get("output_hash") is None for r in runs):
+        print(f"FAIL: output digest missing or ambiguous in some runs: {[(r['file'], r.get('output_hash_how')) for r in runs if r.get('output_hash') is None]}")
+        return finish("ERROR", EXIT_INCONCLUSIVE)
 
     hashes = {r["output_hash"] for r in runs}
     summary["output_hashes"] = sorted(hashes)
     if len(hashes) != 1:
         print(f"FAIL: output hash mismatch between runs: {sorted(hashes)}")
         print("oracle violated: save files / reloaded state are not identical across arms")
-        summary["verdict"] = "HASH MISMATCH"
-        return "HASH MISMATCH", EXIT_HASH_MISMATCH, summary
+        return finish("HASH MISMATCH", EXIT_HASH_MISMATCH)
     only_hash = next(iter(hashes))
     how = runs[0].get("output_hash_how", "")
     print(f"output hash: {only_hash} ({how}) -- identical across all runs")
 
     pairs = sorted({r["pair"] for r in runs})
     per_pair = {}
+    incomplete = []
     for pair in pairs:
         arms = {r["arm"]: r for r in runs if r["pair"] == pair}
         if set(arms) == {"base", "branch"}:
             per_pair[pair] = arms
+        else:
+            incomplete.append(pair)
     summary["pairs"] = sorted(per_pair)
+    if incomplete:
+        print(f"FAIL: incomplete adjacent pair(s) {incomplete} (one arm missing); refusing to compare a partial set")
+        return finish("ERROR", EXIT_INCONCLUSIVE)
     if not per_pair:
         print("FAIL: no complete base+branch pairs")
-        summary["verdict"] = "ERROR"
-        return "ERROR", EXIT_INCONCLUSIVE, summary
+        return finish("ERROR", EXIT_INCONCLUSIVE)
+    if sorted(per_pair) != list(range(len(per_pair))):
+        print(f"verdict: INCONCLUSIVE -- pair IDs {sorted(per_pair)} are not the contiguous 0..{len(per_pair) - 1} sequence the generator emits; alternating order cannot be claimed")
+        return finish("INCONCLUSIVE", EXIT_INCONCLUSIVE)
 
     common_keys = set.intersection(*[set(r["numbers"]) for r in runs]) if runs else set()
     primary = primary_key(common_keys)
@@ -989,34 +1127,35 @@ def do_compare(results_dir, min_pairs=4, write_summary=True):
         )
     summary["metrics"] = metric_rows
 
-    if args_callgrind_only(results_dir):
-        summary["verdict"] = "CALLGRIND COMPLETE"
-        verdict, code = "CALLGRIND COMPLETE", 0
-    elif len(per_pair) < min_pairs:
+    binary_sha = manifest.get("binary_sha256") or {}
+    identical_binaries = (
+        isinstance(binary_sha, dict)
+        and set(binary_sha) == {"base", "branch"}
+        and binary_sha.get("base") is not None
+        and binary_sha.get("base") == binary_sha.get("branch")
+    )
+    summary["identical_binaries"] = identical_binaries
+    if len(per_pair) < min_pairs:
         print(f"verdict: INCONCLUSIVE -- only {len(per_pair)} adjacent pair(s), need >= {min_pairs} for a win")
-        summary["verdict"] = "INCONCLUSIVE"
         verdict, code = "INCONCLUSIVE", EXIT_INCONCLUSIVE
     else:
         primary_row = next((m for m in metric_rows if m["metric"] == primary), None)
-        if primary_row and primary_row["win"]:
+        if primary_row and primary_row["win"] and identical_binaries:
+            print("verdict: NO WIN -- base and branch binaries are byte-identical (--allow-same-binary smoke test); timings cannot support a performance claim")
+            verdict, code = "NO WIN", 0
+        elif primary_row and primary_row["win"]:
             print(f"verdict: WIN -- branch lower in every pair by more than the within-arm spread on {primary!r}")
-            summary["verdict"] = "WIN"
             verdict, code = "WIN", 0
         else:
             print(f"verdict: NO WIN -- {primary!r} does not drop in every pair beyond the within-arm spread")
-            summary["verdict"] = "NO WIN"
             verdict, code = "NO WIN", 0
 
-    for line in compare_callgrind(results_dir, summary):
+    for line in compare_callgrind(results_dir, summary, acquired):
         print(line)
+    result = finish(verdict, code)
     if write_summary:
-        (results_dir / "compare.json").write_text(json.dumps(summary, indent=2) + "\n")
         print(f"wrote {results_dir / 'compare.json'}")
-    return verdict, code, summary
-
-
-def args_callgrind_only(results_dir):
-    return bool(read_manifest(results_dir).get("callgrind")) and not list(Path(results_dir).rglob("pair*-*.json"))
+    return result
 
 
 # --------------------------------------------------------------------------
@@ -1031,9 +1170,38 @@ def default_resources_src():
     return str(shared)
 
 
+def resolve_base_sha(base_ref):
+    """Resolve --base (or the merge-base default) to a full local commit id once."""
+    if base_ref:
+        return local_git(["rev-parse", "--verify", f"{base_ref}^{{commit}}"])
+    return local_git(["merge-base", "HEAD", "origin/main"])
+
+
+def rsync_src_arg(src):
+    """Source arg that transfers a directory's contents regardless of its basename."""
+    return str(src).rstrip("/") + "/"
+
+
+def resolve_provenance(skip_build, local_prov, remote_prov, parsed_sha, current_head, current_dirty):
+    """(branch_head, branch_dirty, source) for the binaries being measured.
+
+    A --skip-build reuse is attributed to the checkout recorded at build time
+    (box provenance first, then this results dir's manifest), verified against
+    the binaries' current digests; without a match it is unknown, never the
+    current checkout.
+    """
+    if not skip_build:
+        return current_head, current_dirty, "built-this-invocation"
+    if set(parsed_sha or {}) == {"base", "branch"}:
+        for prov in (remote_prov, local_prov):
+            if isinstance(prov, dict) and prov.get("binary_sha256") == parsed_sha and prov.get("branch_head"):
+                return prov["branch_head"], prov.get("branch_dirty"), "build-provenance"
+    return "unknown", None, "unknown"
+
+
 def cmd_run(args):
     example, package, bench_tokens = resolve_bench_spec(args)
-    base_sha = args.base or local_git(["merge-base", "HEAD", "origin/main"])
+    base_sha = resolve_base_sha(args.base)
     branch_head = local_git(["rev-parse", "HEAD"])
     dirty = bool(local_git(["status", "--porcelain"]))
     label = sanitize_label(args.label or f"{example}-{now_stamp()}")
@@ -1049,8 +1217,9 @@ def cmd_run(args):
             "package": package,
             "bench_tokens": bench_tokens,
             "base_sha": base_sha,
-            "branch_head": branch_head,
-            "branch_dirty": dirty,
+            "branch_head": "unknown" if args.skip_build else branch_head,
+            "branch_dirty": None if args.skip_build else dirty,
+            "provenance_source": "unknown" if args.skip_build else "built-this-invocation",
             "pairs": args.pairs,
             "profile": args.profile,
             "bench_home": bench_home,
@@ -1122,15 +1291,14 @@ def cmd_run(args):
                 raise SystemExit(f"--with-resources: resources not found at {src}")
             ver = lab.VERSION
             remote_resources = f"~/.local/horizon-client/{ver}"
-            ok, out = rsync_upload(box_id, src, remote_resources, timeout=1800)
-            # rsync into a non-existent target can land beside it; normalise remotely.
-            rc2, _ = bs_run(
-                box_id,
-                "mkdir -p ~/.local/horizon-client && "
-                f"if [ -d ~/.local/horizon-client/{ver}/{ver} ]; then mv ~/.local/horizon-client/{ver}/{ver} ~/{ver}-tmp && rm -rf ~/.local/horizon-client/{ver} && mv ~/{ver}-tmp ~/.local/horizon-client/{ver}; fi; ls ~/.local/horizon-client/{ver} | head",
-                timeout=300,
-            )
-            if not ok or rc2 != 0:
+            # Create the destination first, then sync the source's contents
+            # (trailing slash) so fresh boxes and any source basename land
+            # files directly under the versioned destination.
+            rc_mk, _ = bs_run(box_id, f"mkdir -p {remote_resources}", timeout=300)
+            if rc_mk != 0:
+                raise SystemExit(f"--with-resources: creating {remote_resources} on the box failed rc={rc_mk}")
+            ok, out = rsync_upload(box_id, rsync_src_arg(src), remote_resources, timeout=1800)
+            if not ok:
                 raise SystemExit(f"resources rsync failed: {tail(out)}")
 
         if args.callgrind:
@@ -1168,31 +1336,64 @@ def cmd_run(args):
             if not any(line.strip() == "BINARIES-ok" for line in _out.splitlines()):
                 raise SystemExit("--skip-build given but bench_home binaries are missing on the box")
 
-        # Binary identity guard.
+        # Binary identity guard: both digests are required before measuring.
         rc, out = bs_run(
             box_id,
-            f"sha256sum {bench_home}/bin/base/{example} {bench_home}/bin/branch/{example} | tee {bench_home}/binary-sha256.txt",
+            f"set -o pipefail; sha256sum {bench_home}/bin/base/{example} {bench_home}/bin/branch/{example} | tee {bench_home}/binary-sha256.txt",
             timeout=300,
         )
-        parsed = {}
-        for line in out.splitlines():
-            m = re.match(r"([0-9a-f]{64})\s+.*/(base|branch)/", line.strip())
-            if m:
-                parsed[m.group(2)] = m.group(1)
+        parsed = parse_binary_sha256(out)
         manifest["binary_sha256"] = parsed
         write_manifest(results_dir, manifest)
         remote_files.append("binary-sha256.txt")
-        if set(parsed) == {"base", "branch"}:
-            log(f"binary sha256 base={parsed['base']} branch={parsed['branch']}")
-            if parsed["base"] == parsed["branch"]:
-                if args.allow_same_binary:
-                    log("WARNING: base and branch binaries are byte-identical (--allow-same-binary given; proceeding, no perf win can be claimed)")
-                else:
-                    log("FAIL: base and branch binaries are byte-identical; refusing to benchmark the same binary twice.")
-                    log("pass --allow-same-binary only for smoke tests of this helper itself.")
-                    return EXIT_IDENTICAL_BINARIES
-        else:
-            log("warning: could not parse both binary hashes from sha256sum output; continuing")
+        if rc != 0 or set(parsed) != {"base", "branch"}:
+            log(f"FAIL: could not collect both binary sha256 digests (rc={rc}, parsed={sorted(parsed)}); refusing to measure")
+            return 1
+        log(f"binary sha256 base={parsed['base']} branch={parsed['branch']}")
+
+        # Provenance: record who built these binaries; on --skip-build reuse,
+        # attribute the recorded build (verified against these digests), not
+        # the current checkout.
+        remote_prov = None
+        if args.skip_build:
+            rc_p, out_p = bs_run(box_id, f"cat {bench_home}/build-provenance.json", timeout=300)
+            if rc_p == 0:
+                candidate = extract_json(out_p)
+                if isinstance(candidate, dict):
+                    remote_prov = candidate
+        prov_head, prov_dirty, prov_source = resolve_provenance(
+            args.skip_build, manifest.get("build_provenance"), remote_prov, parsed, branch_head, dirty
+        )
+        manifest["branch_head"] = prov_head
+        manifest["branch_dirty"] = prov_dirty
+        manifest["provenance_source"] = prov_source
+        log(f"binary provenance: source={prov_source} branch_head={prov_head} branch_dirty={prov_dirty}")
+        if not args.skip_build:
+            prov = {
+                "branch_head": prov_head,
+                "branch_dirty": prov_dirty,
+                "base_sha": base_sha,
+                "binary_sha256": parsed,
+                "example": example,
+                "package": package,
+            }
+            manifest["build_provenance"] = prov
+            rc_p, _ = bs_run(
+                box_id,
+                f"printf %s {shlex.quote(json.dumps(prov))} > {bench_home}/build-provenance.json",
+                timeout=300,
+            )
+            if rc_p != 0:
+                log("warning: could not save build-provenance.json on the box (local manifest copy kept)")
+        write_manifest(results_dir, manifest)
+
+        if parsed["base"] == parsed["branch"]:
+            if args.allow_same_binary:
+                log("WARNING: base and branch binaries are byte-identical (--allow-same-binary given; proceeding, no perf win can be claimed)")
+            else:
+                log("FAIL: base and branch binaries are byte-identical; refusing to benchmark the same binary twice.")
+                log("pass --allow-same-binary only for smoke tests of this helper itself.")
+                return EXIT_IDENTICAL_BINARIES
 
         script_text = gen_detached_script(args, bench_home, example, bench_tokens)
         (results_dir / "run_bench.sh").write_text(script_text)
@@ -1220,15 +1421,23 @@ def cmd_run(args):
                     remote_files.append(f"results/pair{pair}-{arm}.json")
                     remote_files.append(f"results/pair{pair}-{arm}.json.stdout")
                     remote_files.append(f"results/pair{pair}-{arm}.json.stderr")
+        acquired = []
         for remote_rel in remote_files:
             local_target = results_dir / remote_rel
             if download_file(box_id, f"{bench_home}/{remote_rel}", local_target):
+                acquired.append(remote_rel)
                 log(f"downloaded {remote_rel}")
             else:
                 log(f"WARNING: could not download {remote_rel}")
-
+        manifest["acquired_files"] = acquired
         manifest["finished_utc"] = datetime.now(timezone.utc).isoformat()
         write_manifest(results_dir, manifest)
+
+        job_code = read_job_exit_code(results_dir)
+        if job_code is None or job_code != 0:
+            log(f"FAIL: detached job exit-code.txt is {job_code!r} (missing, unparseable, or nonzero); results are diagnostics only, not a measurement")
+            return 1
+
         exit_code = 0
         if not args.no_compare:
             _verdict, compare_code, _summary = do_compare(results_dir, min_pairs=args.min_pairs)
