@@ -725,7 +725,7 @@ fn main() -> std::process::ExitCode {
                     let table: HashMap<String, String> =
                         serde_json::from_str(text).expect("catalog parse");
                     for key in &fixture.catalog_keys {
-                        h.text(&key);
+                        h.text(key);
                         h.text(table.get(key).map_or("", String::as_str));
                     }
                 }
