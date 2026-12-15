@@ -1,0 +1,185 @@
+//! `PLAYER_HURT_ENTITY` at every player-caused mob hurt (melee, mace smash,
+//! sweep, spear, thorns) and `ENTITY_HURT_PLAYER` for mob and environmental
+//! player hurts, each exactly where `LivingEntity.hurtServer` fires them.
+use crate::game::{Game, native_machines::tests::server_game};
+use horizon_client::{
+    advancements::{Advancement, Criterion, Rewards, Tree},
+    items::ItemStack,
+    mobs::{Damage, DamageKind, Mob},
+    motion::PlayerMotion,
+};
+use horizon_core::geometry::{Aabb, Vec3};
+use horizon_world::lazy_json::LazyJson;
+use std::sync::Arc;
+
+fn tree_with(criteria: &[(&str, &str, serde_json::Value)]) -> Tree {
+    let mut tree = Tree::default();
+    for (i, (id, trigger, conditions)) in criteria.iter().enumerate() {
+        tree.list.push(Advancement {
+            id: (*id).into(),
+            parent: None,
+            display: None,
+            criteria: vec![Criterion {
+                name: "hit".into(),
+                trigger: (*trigger).into(),
+                conditions: LazyJson::from(conditions.clone()),
+            }],
+            requirements: vec![vec!["hit".into()]],
+            rewards: Rewards::default(),
+        });
+        tree.by_id.insert((*id).into(), i);
+        tree.by_trigger.entry((*trigger).into()).or_default().push((i, 0));
+    }
+    tree
+}
+
+fn game_with(criteria: &[(&str, &str, serde_json::Value)]) -> Game<'static> {
+    let mut game = server_game();
+    game.options.dedicated = None;
+    game.build_registries();
+    let mut player = PlayerMotion::new(game.motion, Vec3::new(0.5, 64.0, 0.5)).unwrap();
+    player.entity_id = 7;
+    game.player = Some(player);
+    game.adv.tree = Arc::new(tree_with(criteria));
+    game.adv.loaded = true;
+    game
+}
+
+fn mob(game: &mut Game<'_>, id: u32, kind: &str, at: Vec3) {
+    let kind = game.res.mob_types().get(kind).unwrap().clone();
+    game.mobs.push(Mob::new(id, kind, at, 0.0));
+}
+
+/// Every player-caused hurt kind shares the one `hurt_by_player` entry, and
+/// each fires `player_hurt_entity` with its own damage amount: the melee
+/// hit, a mace smash, a spear stab and a thorns reflect.
+#[test]
+#[ignore = "daily"]
+fn player_hurt_entity_fires_for_melee_smash_spear_and_thorns_hurts() {
+    let at = [0.5, 64.0, 0.5];
+    for (label, source, amount) in [
+        ("melee", Damage::player(at), 2.0),
+        ("mace smash", Damage::mace(at), 3.0),
+        ("spear", Damage::spear(at), 4.0),
+        (
+            "thorns",
+            Damage {
+                kind: DamageKind::Thorns,
+                ..Damage::player(at)
+            },
+            5.0,
+        ),
+    ] {
+        let mut game = game_with(&[(
+            "test:hurt",
+            "minecraft:player_hurt_entity",
+            serde_json::json!({"damage": {"dealt": amount}}),
+        )]);
+        mob(&mut game, 42, "minecraft:pig", Vec3::new(1.5, 64.0, 0.5));
+        assert!(
+            !game.adv.progress.has("test:hurt", "hit"),
+            "{label}: granted before any hurt"
+        );
+        assert!(game.hurt_by_player(0, amount, source), "{label}: hurt refused");
+        assert!(
+            game.adv.progress.has("test:hurt", "hit"),
+            "{label}: player_hurt_entity did not grant"
+        );
+    }
+}
+
+/// A sweep's secondary victim is hurt through the same entry: its
+/// `player_hurt_entity` criterion grants although the main target was
+/// somebody else (here, nobody: the sweep is driven directly).
+#[test]
+#[ignore = "daily"]
+fn a_sweep_secondary_hurt_fires_player_hurt_entity() {
+    let mut game = game_with(&[(
+        "test:sweep",
+        "minecraft:player_hurt_entity",
+        serde_json::json!({}),
+    )]);
+    game.inventory[game.selected] = Some(ItemStack::new("minecraft:iron_sword", 1));
+    mob(&mut game, 42, "minecraft:pig", Vec3::new(1.5, 64.0, 0.5));
+    let area = Aabb::new(Vec3::new(0.0, 63.0, 0.0), Vec3::new(3.0, 65.0, 2.0));
+    game.sweep_damage(area, crate::game::mace::Spared::Nothing, 1.0);
+    assert!(game.mobs[0].health < 20.0, "the sweep hurt the pig");
+    assert!(
+        game.adv.progress.has("test:sweep", "hit"),
+        "sweep secondary victim fired no player_hurt_entity"
+    );
+}
+
+/// The reflected thorns hit is the player's own damage to the attacker:
+/// `PLAYER_HURT_ENTITY` fires for it as the attacker takes it.
+#[test]
+#[ignore = "daily"]
+fn thorns_reflect_fires_player_hurt_entity() {
+    let mut game = game_with(&[(
+        "test:thorns",
+        "minecraft:player_hurt_entity",
+        serde_json::json!({}),
+    )]);
+    let mut chest = ItemStack::new("minecraft:diamond_chestplate", 1);
+    chest.data_mut().enchantments = vec![("minecraft:thorns".into(), 255)];
+    game.armor[1] = Some(chest);
+    mob(&mut game, 42, "minecraft:zombie", Vec3::new(0.5, 64.0, 0.5));
+    game.thorns(42);
+    assert!(game.mobs[0].health < 20.0, "thorns hurt the zombie");
+    assert!(
+        game.adv.progress.has("test:thorns", "hit"),
+        "thorns reflect fired no player_hurt_entity"
+    );
+}
+
+/// `ENTITY_HURT_PLAYER` fires for a mob's hit (with the amount dealt) and
+/// for an environmental hurt with no entity behind it (`fall` here), once
+/// the hurt's events drain into the combat record.
+#[test]
+#[ignore = "daily"]
+fn entity_hurt_player_fires_for_mob_and_environmental_hurts() {
+    let mut game = game_with(&[
+        (
+            "test:mob",
+            "minecraft:entity_hurt_player",
+            serde_json::json!({"damage": {"dealt": 3.0}}),
+        ),
+        (
+            "test:other",
+            "minecraft:entity_hurt_player",
+            serde_json::json!({"damage": {"dealt": 4.0}}),
+        ),
+    ]);
+    mob(&mut game, 42, "minecraft:zombie", Vec3::new(2.5, 64.0, 0.5));
+    assert!(game.hurt_player_from(
+        3.0,
+        Some([2.5, 64.0, 0.5]),
+        "minecraft:mob_attack",
+        Some(Some(42)),
+        false,
+    ));
+    let events = std::mem::take(&mut game.player.as_mut().unwrap().events);
+    game.record_combat(&events);
+    assert!(
+        game.adv.progress.has("test:mob", "hit"),
+        "mob hit fired no entity_hurt_player"
+    );
+    assert!(
+        !game.adv.progress.has("test:other", "hit"),
+        "a dealt-3 hit granted the dealt-4 criterion"
+    );
+
+    // A fall: no causing entity, still ENTITY_HURT_PLAYER in vanilla.
+    let mut game = game_with(&[(
+        "test:fall",
+        "minecraft:entity_hurt_player",
+        serde_json::json!({"damage": {"dealt": 5.0}}),
+    )]);
+    game.hurt_player_by("minecraft:fall", 5.0);
+    let events = std::mem::take(&mut game.player.as_mut().unwrap().events);
+    game.record_combat(&events);
+    assert!(
+        game.adv.progress.has("test:fall", "hit"),
+        "environmental hurt fired no entity_hurt_player"
+    );
+}

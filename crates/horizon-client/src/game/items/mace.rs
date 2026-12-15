@@ -387,6 +387,16 @@ impl Game<'_> {
         if hurt && self.mobs[index].health != old_health {
             self.mob_damage_event(self.mobs[index].id);
         }
+        if hurt {
+            // `LivingEntity.hurtServer`: PLAYER_HURT_ENTITY whenever the
+            // causing entity is a ServerPlayer, here at the tail of the one
+            // entry every player-caused mob hurt comes through (melee, mace
+            // smash and sweep, spear, thorns), so none of them can miss it
+            // and none can fire it twice.
+            let victim = self.mob_entity(&self.mobs[index]);
+            let kind = horizon_client::health::damage_type(source.kind, true);
+            self.player_hit(&victim, kind, None, amount);
+        }
         hurt
     }
     /// Awards the player in place the tenths a hit's victims resisted and absorbed (the mobs'

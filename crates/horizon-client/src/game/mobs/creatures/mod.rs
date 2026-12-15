@@ -4449,13 +4449,16 @@ impl Game<'_> {
         // LivingEntity.hurtServer: ENTITY_HURT_PLAYER, unless it returned
         // early (invulnerable, or inside the hurt cooldown).
         // A hit a native mod canceled records no damage (hurtServer never ran).
+        // The view is stashed for `record_combat` to fire when the hurt's
+        // Criterion event drains: environmental hurts fire from there too,
+        // and no hurt fires twice.
         self.combat.forget_noted(outcome.canceled);
         if outcome.hurt || outcome.sound {
             let source = attacker
                 .or(owner)
                 .and_then(|id| self.mob_index.get(&self.mobs, id))
                 .map(|m| self.mob_entity(m));
-            self.trigger_entity_hurt_player(&horizon_client::advancements::DamageView {
+            self.combat.criterion_views.push(horizon_client::advancements::DamageView {
                 kind: damage_type.to_owned(),
                 // Arrows and the like name no direct entity here; a
                 // rocket's burst names the rocket.

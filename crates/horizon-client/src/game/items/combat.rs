@@ -77,6 +77,12 @@ pub(super) struct CombatTracker {
     pending: Vec<PendingAttacker>,
     /// `pending` for a direct entity with no causing entity: only its name.
     pending_direct: Vec<(String, Text)>,
+    /// `ENTITY_HURT_PLAYER` views stashed by the hurts that know their
+    /// causing and direct entities (`hurt_player_from`, a falling block):
+    /// fired by `record_combat` when the hurt's `Criterion` event drains, so
+    /// environmental hurts reach the same trigger from the same place and
+    /// no hurt fires it twice.
+    pub(super) criterion_views: Vec<horizon_client::advancements::DamageView>,
     /// The lengths of `pending` and `pending_direct` before the first
     /// attacker noted for the hurt being dealt now (`forget_noted`).
     noted_since: Option<(usize, usize)>,
@@ -460,16 +466,22 @@ impl Game<'_> {
             let (name, amount) = match e {
                 // LivingEntity.hurtServer reached resolvePlayerResponsibleForDamage:
                 // every hit that got past the cooldown, absorbed or blocked too.
-                MotionEvent::Health(HealthEvent::Criterion { source, .. }) => {
+                MotionEvent::Health(HealthEvent::Criterion {
+                    source,
+                    original,
+                    amount: dealt,
+                    blocked,
+                }) => {
                     if let Some(d) = self.health_resources.damage.definition(*source) {
+                        let name = d.name.clone();
                         let attacker = match recorded.take() {
-                            Some((t, id)) if t == d.name => Some(id),
+                            Some((t, id)) if t == name => Some(id),
                             _ => {
                                 if let Some(pending) = self
                                     .combat
                                     .pending
                                     .iter()
-                                    .find(|pending| pending.damage_type == d.name)
+                                    .find(|pending| pending.damage_type == name)
                                 {
                                     self.combat.last_hurt_by =
                                         Some((pending.attacker.clone(), self.world.game_time));
@@ -481,6 +493,45 @@ impl Game<'_> {
                         };
                         if let Some(id) = attacker {
                             self.resolve_player_responsible_for_player(id);
+                        }
+                        // `LivingEntity.hurtServer`'s tail: ENTITY_HURT_PLAYER
+                        // for every hurt that reached it (this event is its
+                        // emission), environmental ones included. A hurt that
+                        // knew its entities stashed its view; the rest carry
+                        // the attacker the combat record resolved, if any.
+                        if self.player.is_some() {
+                            let view = self
+                                .combat
+                                .criterion_views
+                                .iter()
+                                .position(|v| v.kind == name)
+                                .map(|i| self.combat.criterion_views.remove(i))
+                                .unwrap_or_else(|| {
+                                    let source_view = attacker
+                                        .and_then(|id| {
+                                            self.mobs
+                                                .iter()
+                                                .find(|m| m.id == id)
+                                                .map(|m| self.mob_entity(m))
+                                        })
+                                        .or_else(|| {
+                                            attacker.and_then(|id| {
+                                                let target = Target::Dragon(id);
+                                                self.target_position(target)
+                                                    .map(|_| self.entity_view_of(target))
+                                            })
+                                        });
+                                    horizon_client::advancements::DamageView {
+                                        kind: name.clone(),
+                                        direct: source_view.clone(),
+                                        is_direct: source_view.is_some(),
+                                        source: source_view,
+                                        original: *original,
+                                        actual: *dealt,
+                                        blocked: *blocked,
+                                    }
+                                });
+                            self.trigger_entity_hurt_player(&view);
                         }
                     }
                     continue;
@@ -563,6 +614,7 @@ impl Game<'_> {
         }
         self.combat.pending.clear();
         self.combat.pending_direct.clear();
+        self.combat.criterion_views.clear();
         self.combat.noted_since = None;
         self.combat.projectile_direct = None;
         self.combat.projectile_attacker = None;
@@ -1311,6 +1363,10 @@ mod bee_sting_tests;
 #[cfg(test)]
 #[path = "combat/death_message_tests.rs"]
 mod death_message_tests;
+
+#[cfg(test)]
+#[path = "combat/criterion_trigger_tests.rs"]
+mod criterion_trigger_tests;
 #[cfg(test)]
 #[path = "combat/mob_weapon_hit_tests.rs"]
 mod mob_weapon_hit_tests;
