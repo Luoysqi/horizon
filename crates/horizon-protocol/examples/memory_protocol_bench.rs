@@ -1,7 +1,11 @@
 //! Deterministic in-process memory bench for the protocol surface: NBT
 //! trees, item stacks + components, identifier/string tables, packet
-//! encode->decode roundtrips and zlib buffers, measured through public
-//! APIs only. No game data, no network, fixed seed.
+//! encode->decode roundtrips and compression through the production
+//! `frame::contents`/`frame::body` path (thread-local level-2 deflater,
+//! per-connection reused `Inflater`), measured through public APIs only.
+//! One clearly-labelled fresh-state zlib phase remains as a contrast; it
+//! is bench-local and not the shipped path. No game data, no network,
+//! fixed seed.
 //!
 //! ```text
 //! cargo run --release -p horizon-protocol --example memory_protocol_bench -- [--json] [--small]
@@ -29,6 +33,7 @@ use horizon_core::{
 };
 use horizon_protocol::{
     buf::{Codec, Reader, Writer, varint_size},
+    frame::{self, Body, Inflater},
     item::{Component, Slot, Stack, WrittenBook, component},
     retained::OwnedHeap,
 };
@@ -447,6 +452,9 @@ fn make_compression_data(sizes: &[usize]) -> Vec<Vec<u8>> {
         .collect()
 }
 
+/// Bench-local fresh-state zlib (new `Compress` per call, level 6). Used
+/// ONLY by the labelled contrast phase; the production path is
+/// `frame::contents`/`frame::body` below.
 fn compress(data: &[u8]) -> Option<Vec<u8>> {
     let mut z = Compress::new(Compression::new(6), true);
     let mut out = Vec::with_capacity(data.len() / 2 + 64);
@@ -924,11 +932,43 @@ fn main() -> ExitCode {
         run("packet_roundtrip", 200, value, ok);
     }
 
-    // Compression buffers at several sizes.
+    // Compression through the production frame path at several sizes:
+    // `frame::contents` (thread-local deflater, level 2, reused per
+    // packet) and `frame::body` with one reused `Inflater` per phase,
+    // mirroring a connection's writer/reader. The inflater is created
+    // outside the counted region (per-connection setup); `measure`'s
+    // warmup primes the thread-local deflater, so counted iterations
+    // allocate only the per-packet output buffers, not zlib state.
+    // Threshold 256 is the vanilla default (`set_compression`).
+    const FRAME_THRESHOLD: usize = 256;
     for data in comp_data.iter() {
-        let name = format!("zlib_{}_roundtrip", data.len());
+        let name = format!("frame_zlib_{}_roundtrip", data.len());
         let iters = if data.len() >= 1_048_576 { 10 } else { 50 };
+        let mut inflater = Inflater::default();
         let (value, ok) = measure(&name, iters, small, || {
+            let Ok(contents) = frame::contents(black_box(data), Some(FRAME_THRESHOLD)) else {
+                return PhaseOut::bad();
+            };
+            let Ok(decoded) = frame::body(&contents, Some(FRAME_THRESHOLD), &mut inflater) else {
+                return PhaseOut::bad();
+            };
+            let valid = match &decoded {
+                Body::Inflated(bytes) => bytes.as_slice() == *data,
+                Body::Plain(offset) => contents[*offset..] == *data,
+            };
+            if !valid {
+                return PhaseOut::bad();
+            }
+            PhaseOut::new(contents.len(), fnv(SEED, &contents), data.len() as u64)
+        });
+        run(&name.clone(), iters, value, ok);
+    }
+    // Contrast only (NOT production): one fresh-state zlib roundtrip with
+    // a new level-6 `Compress`/`Decompress` per op, showing what the
+    // reused-state frame path avoids. Kept deliberately labelled.
+    if let Some(data) = comp_data.iter().find(|d| d.len() == 4096) {
+        let name = "zlib_fresh_state_4096_contrast_not_production";
+        let (value, ok) = measure(name, 50, small, || {
             let Some(compressed) = compress(black_box(data)) else {
                 return PhaseOut::bad();
             };
@@ -940,7 +980,7 @@ fn main() -> ExitCode {
             }
             PhaseOut::new(compressed.len(), fnv(SEED, &compressed), data.len() as u64)
         });
-        run(&name.clone(), iters, value, ok);
+        run(name, 50, value, ok);
     }
 
     // Oracle hash: content only (phase name + content hash), in phase
