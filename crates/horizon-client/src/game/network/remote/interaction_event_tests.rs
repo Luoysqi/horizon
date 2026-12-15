@@ -1919,10 +1919,15 @@ fn a_glass_bottle_on_a_full_hive_swaps_to_a_honey_bottle_in_hand() {
                 .any(|e| &*e.stack.item == "minecraft:honey_bottle"),
             "no local honey-bottle entity was spawned for the overflow"
         );
-        // Shears on a full hive: SUCCESS, and the hand is untouched here.
+        // Shears on a full hive fall through on the client (the shears
+        // branch is server-only, pinned by `client_block_use_tests`):
+        // the click is not taken here and the hand is untouched.
         place_full(game);
         game.inventory[game.selected] = Some(ItemStack::new("minecraft:shears", 1));
-        assert!(game.remote_use_item_on(Hand::Main), "the hive takes the click");
+        assert!(
+            !game.remote_use_item_on(Hand::Main),
+            "shears fall through to the server's harvest"
+        );
         assert_eq!(
             game.held().map(|s| (&*s.item, s.count)),
             Some(("minecraft:shears", 1)),
@@ -2038,8 +2043,7 @@ fn powder_snow_bucket_fill_predicts_the_fill_sound() {
 /// fill sound and the honey reset are predicted through the real consumer
 /// (`predict_use`, the `startPrediction` applier the click path calls), so
 /// a hive the consumer refuses to apply — not a hand-operated block — fails
-/// here even though the dry level produced the change. The shears branch is
-/// server-only in vanilla: SUCCESS, and its consumer applies nothing.
+/// here even though the dry level produced the change.
 #[test]
 #[ignore = "daily"]
 fn glass_bottle_on_a_full_hive_predicts_fill_sound_and_emptying() {
@@ -2084,26 +2088,39 @@ fn glass_bottle_on_a_full_hive_predicts_fill_sound_and_emptying() {
             Some(&1),
             "the consumer played the predicted fill sound"
         );
-        // Shears: SUCCESS with nothing of vanilla's client branch to apply.
-        game.world.set(0, 64, 0, full).unwrap();
-        let shears = ItemStack::new("minecraft:shears", 1);
-        let (result, dry) = game.remote_block_reacts_hand(Hand::Main, &hit(), Some(&shears));
-        assert!(matches!(
-            result,
-            horizon_world::level::InteractionResult::Success
-        ));
-        assert!(dry.0.is_empty() && dry.1.is_empty(), "{dry:?}");
-        game.audio.heard.clear();
-        game.predict_use(&dry, 2);
-        assert_eq!(
-            honey(game.world.block(0, 64, 0)),
-            "5",
-            "shears stay the server's"
-        );
-        assert!(
-            !game.audio.heard.contains_key("minecraft:item.bottle.fill"),
-            "no fill sound is predicted for shears: {:?}",
-            game.audio.heard
-        );
+        // Shears fall through on the client (server-only branch);
+        // that answer is pinned by `client_block_use_tests`.
+    });
+}
+
+#[test]
+#[ignore = "daily"]
+fn mining_destroy_delay_reads_five_after_a_creative_attack_then_counts_down() {
+    use mod_api::prelude::ClientViewClientHost;
+
+    with_interaction_game(true, |game| {
+        let _phase = mod_api::__private::PhaseOwner::scope(mod_api::__private::ModPhase::World);
+        assert_eq!(ClientViewClientHost::mining_destroy_delay(game), 0);
+
+        let stone = game
+            .pack
+            .assets
+            .registry
+            .default_state("minecraft:stone")
+            .unwrap();
+        game.world.set(0, 64, 0, stone).unwrap();
+        game.forced_hit = Some(hit());
+
+        game.remote_start_attack();
+        assert_eq!(ClientViewClientHost::mining_destroy_delay(game), 5);
+
+        game.remote_continue_attack(true);
+        assert_eq!(ClientViewClientHost::mining_destroy_delay(game), 4);
+
+        game.remote_continue_attack(true);
+        assert_eq!(ClientViewClientHost::mining_destroy_delay(game), 3);
+
+        game.remote = None;
+        assert_eq!(ClientViewClientHost::mining_destroy_delay(game), 0);
     });
 }
