@@ -447,7 +447,10 @@ mod tests {
         std::fs::create_dir_all(&src).unwrap();
         let mut lib = String::new();
         for i in 0..70 {
-            lib.push_str(&format!("pub mod m{i} {{ pub use crate::m{}::Target; }}\n", i + 1));
+            lib.push_str(&format!(
+                "pub mod m{i} {{ pub use crate::m{}::Target; }}\n",
+                i + 1
+            ));
         }
         lib.push_str("pub mod m70 { pub struct Target; }\n");
         std::fs::write(src.join("lib.rs"), lib).unwrap();
@@ -459,9 +462,7 @@ mod tests {
         let root = chain_root("depth");
         let mut index = Index::new(&root, &[]);
         let head = index.module("horizon_core", &["m0".to_string()]).unwrap();
-        let tail = index
-            .module("horizon_core", &["m69".to_string()])
-            .unwrap();
+        let tail = index.module("horizon_core", &["m69".to_string()]).unwrap();
         // Through seventy re-exports the depth limit refuses the lookup...
         let deep = match index.resolve(head, "Target") {
             Err(error) => error,
@@ -500,9 +501,7 @@ mod tests {
     fn clear_resolutions_drops_cached_answers() {
         let root = chain_root("clear");
         let mut index = Index::new(&root, &[]);
-        let tail = index
-            .module("horizon_core", &["m69".to_string()])
-            .unwrap();
+        let tail = index.module("horizon_core", &["m69".to_string()]).unwrap();
         index.resolve(tail, "Target").unwrap();
         assert!(!index.resolved.is_empty());
         index.clear_resolutions();
