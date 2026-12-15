@@ -838,10 +838,16 @@ impl Downloader {
             let sha1 = artifact.sha1.clone();
             let expected_size = artifact.size;
             let buffer = self.config.buffer;
+            // Dropping the `JoinHandle` in `cancellable` would detach the blocking task, which
+            // then hashed on to the end of the file nobody wants any more. The guard signals the
+            // stop flag when this future goes away (cancelled or otherwise finished), and the
+            // hash loop checks it between reads, so a cancelled validation actually stops.
+            let stop = Arc::new(AtomicBool::new(false));
+            let _stop_on_drop = StopOnDrop(stop.clone());
             let (already_valid, saved_meta, parent_is_dir) = cancellable(
                 cancel,
                 tokio::task::spawn_blocking(move || -> Result<_, Failure> {
-                    let already_valid = valid_sync(&sha1, expected_size, &dest, buffer)?;
+                    let already_valid = valid_sync(&sha1, expected_size, &dest, buffer, &stop)?;
                     let (saved_meta, parent_is_dir) = if already_valid {
                         (None, false)
                     } else {
@@ -1330,19 +1336,30 @@ async fn cancelled(cancel: &AtomicBool) {
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
 }
+/// Signals its flag on drop: held by the awaiting side of a blocking task, so a cancelled or
+/// dropped future tells the (detached) worker to stop at its next check.
+struct StopOnDrop(Arc<AtomicBool>);
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        self.0.store(true, Relaxed);
+    }
+}
 /// `valid`'s synchronous twin, for the one-blocking-task preflight in `one` (same outcomes:
 /// missing file is `false`, other open errors propagate, size then SHA-1 must match).
+/// `stop` is checked between reads: once signalled, validation fails as cancelled instead of
+/// hashing the rest of a file the caller has already given up on.
 fn valid_sync(
     sha1: &str,
     expected_size: Option<u64>,
     path: &Path,
     buffer: usize,
-) -> Result<bool, std::io::Error> {
+    stop: &AtomicBool,
+) -> Result<bool, Failure> {
     use std::io::Read as _;
     let mut file = match std::fs::File::open(path) {
         Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(e) => return Err(e),
+        Err(e) => return Err(e.into()),
     };
     let size = file.metadata()?.len();
     if expected_size.is_some_and(|expected| size != expected) {
@@ -1351,6 +1368,9 @@ fn valid_sync(
     let mut hash = Sha1::new();
     let mut buffer = vec![0; buffer];
     loop {
+        if stop.load(Relaxed) {
+            return Err(Failure::permanent(CANCELLED));
+        }
         let n = file.read(&mut buffer)?;
         if n == 0 {
             break;
