@@ -1,0 +1,2 @@
+# The path finder's neighbour scan leaves a section without hazards unread, and still sees a hazard in the next one.
+horizon-client-lib mobs::path::tests::a_section_without_hazards_still_sees_a_hazard_in_the_next_section lib daily resources

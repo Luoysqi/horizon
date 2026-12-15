@@ -2820,7 +2820,7 @@ mod tests {
     /// --lib finder_bench -- --ignored --nocapture`. A change that keeps the
     /// digest and lowers the time found the same paths faster.
     #[test]
-    #[ignore = "bench"]
+    #[ignore = "times 60 path searches per scene and prints a digest of the paths"]
     fn finder_bench() {
         for hazards in [true, false] {
             finder_bench_scene(hazards);
