@@ -2785,7 +2785,7 @@ mod bell_command_identity_tests {
     use horizon_client::{chunk::Chunk, motion::PlayerMotion};
     use horizon_core::{geometry::Vec3, position::ChunkPos};
     use std::sync::Arc;
-    fn with_game(test: impl FnOnce(&mut Game<'_>)) {
+    pub(super) fn with_game(test: impl FnOnce(&mut Game<'_>)) {
         crate::game::native_entity_refs::tests::with_game(|game| {
             game.build_registries();
             game.set_allow_commands(true);
@@ -2877,27 +2877,9 @@ mod bell_command_identity_tests {
 #[cfg(test)]
 mod shelf_setblock_tests {
     use super::*;
-    use horizon_client::{chunk::Chunk, motion::PlayerMotion};
-    use horizon_core::{geometry::Vec3, position::ChunkPos};
-    use std::sync::Arc;
 
     fn with_game(test: impl FnOnce(&mut Game<'_>)) {
-        crate::game::native_entity_refs::tests::with_game(|game| {
-            game.build_registries();
-            game.set_allow_commands(true);
-            game.world
-                .chunks
-                .insert((0, 0), Arc::new(Chunk::empty(0, 0)));
-            game.block_ticks
-                .add_empty_chunk(ChunkPos::new(0, 0))
-                .unwrap();
-            game.player = Some(PlayerMotion::new(game.motion, Vec3::new(2.5, 200.0, 2.5)).unwrap());
-            game.creative = true;
-            assert!(game.run_command("forceload add 0 0"));
-            assert!(game.run_command("tick freeze"));
-            assert!(game.run_command("fill 0 198 0 15 199 15 stone"));
-            test(game);
-        });
+        super::bell_command_identity_tests::with_game(test);
     }
 
     fn held(tag: &Tag, key: &str) -> Option<(String, i64)> {

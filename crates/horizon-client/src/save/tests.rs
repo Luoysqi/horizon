@@ -3208,6 +3208,7 @@ fn a_saved_shelf_tag_decodes_its_items_and_alignment() {
     assert_eq!(&*held.item, "minecraft:stone");
     assert_eq!(held.count, 3);
     assert!(back.align_to_bottom);
+    assert!(decode_block_entity_for_block(&saved, "minecraft:stone").is_none());
 }
 
 /// A chest's and a barrel's saved `Items` decode into their slots (a barrel
