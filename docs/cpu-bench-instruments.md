@@ -228,6 +228,35 @@ empty for this bench (it reports on stderr), and both stdout hashes match.
 Presets: `gen_light_bench {RESOURCES} --seed 1234 --radius 2 --threads 1
 --repeat 1`; `chunk_load_bench {RESOURCES} --seed 1234 --radius 2 --rounds 1
 --threads 1 --mesh-threads 1`; `model_library_bench {RESOURCES}` (full load —
-the only input it has); `pack_load_bench --scale 1`.
+the only input it has); `pack_load_bench --scale 1`. One `--profile-all` run
+on box `tbx_01m9vvtf66v92ezsx4b18rvb1d` (valgrind 3.22.0, exit codes in
+parentheses):
 
-<!-- profile-all results -->
+| rank | bench | Ir | share | top self-Ir function |
+|---:|---|---:|---:|---|
+| 1 | `pack_load_bench` (exit 0) | 164,668,400,454 | 74.1% | `sha2::sha256::compress256` (45.7B) |
+| 2 | `chunk_load_bench` (exit 139 — see note) | 32,111,675,843 | 14.4% | `core::str::converts::from_utf8` (0.64B) |
+| 3 | `gen_light_bench` (exit 139 — see note) | 22,198,830,251 | 10.0% | `core::str::converts::from_utf8` (0.62B) |
+| 4 | `model_library_bench` (exit 0) | 3,256,933,506 | 1.5% | `<serde_json::read::SliceRead>::skip_to_escape` (0.12B) |
+
+Notes on reading this table:
+
+- `pack_load_bench`'s total includes its fixture generation (PNG encoding
+  and zip deflate of generated files) and content hashing
+  (`sha2::sha256::compress256` alone is 28% of its Ir) — the bench's own
+  stage timings exclude generation, the Ir total cannot. Ranked by Ir it is
+  first by a wide margin, but that is mostly fixture work, not pack loading.
+- `gen_light_bench` and `chunk_load_bench` crashed under valgrind
+  (SIGSEGV, exit 139; "brk segment overflow" / main-stack) after collecting
+  most of their work, so their totals are partial lower bounds — do not use
+  them as complete-work measurements. Their top functions are still the
+  observed hot spots of the parts that ran: JSON parsing
+  (`serde_json`/`from_utf8`) dominates the asset-load prefix of both, ahead
+  of perlin noise (`PerlinNoise::get3_y0`, `horizon_simd` volume kernels)
+  in `chunk_load_bench`.
+- `model_library_bench` at 3.26B Ir is the only complete, small-input row:
+  full asset+item load, JSON token skipping and path component iteration
+  lead, `horizon_assets::bake::bake_face` is the top Horizon function
+  observed (38M).
+
+<!-- gen/chunk rerun results appended here if the stack/brk workaround completes them -->
