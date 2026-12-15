@@ -16,7 +16,7 @@ the identical-output oracle.
 
     # profile one build, print total Ir + top self-Ir functions:
     python3 tools/cpu_bench_callgrind.py --single -p horizon-client-lib \\
-        --example gen_light_bench --copy-resources-from .local/horizon-client/26.3 \\
+        --example gen_light_bench --copy-resources-from <lab.RESOURCES> \\
         -- {RESOURCES} --seed 1234 --radius 2 --threads 1
 
     # profile the four standard benches once, ranked by total Ir:
@@ -118,7 +118,7 @@ run_cg() {{
     label="$1"; bin="$2"; shift 2
     runargs=()
     for a in "$@"; do
-        a="${{a//\\{{RESOURCES\\}}/$HOME/.local/horizon-client/26.3}}"
+        a="${{a//\\{{RESOURCES\\}}/__REMOTE_RESOURCES__}}"
         runargs+=("$a")
     done
     log "callgrind $label"
@@ -158,7 +158,7 @@ fail() {{ echo "failed: $*" > "$RUN_DIR/status"; log "FAILED: $*"; exit 1; }}
 echo running > "$RUN_DIR/status"
 log "profile-all job start"
 """
-        return head + body
+        return (head + body).replace("__REMOTE_RESOURCES__", cbc.REMOTE_RESOURCES)
 
     # compare / single: one package+example
     args_decl = "ARGS=(" + " ".join(_q(a) for a in cfg["bench_args"]) + ")"
@@ -215,7 +215,7 @@ run_cg() {{
     side="$1"; bin="$2"
     runargs=()
     for a in "${{ARGS[@]}}"; do
-        a="${{a//\\{{RESOURCES\\}}/$HOME/.local/horizon-client/26.3}}"
+        a="${{a//\\{{RESOURCES\\}}/__REMOTE_RESOURCES__}}"
         runargs+=("$a")
     done
     log "callgrind $side"
@@ -233,7 +233,7 @@ echo done > "$RUN_DIR/status"
 log "job done"
 """
     )
-    return head + body
+    return (head + body).replace("__REMOTE_RESOURCES__", cbc.REMOTE_RESOURCES)
 
 
 # ------------------------------------------------------------------ parsing
@@ -496,7 +496,7 @@ def main(argv=None) -> int:
     needs_resources = mode == "profile-all" or any("{RESOURCES}" in a for a in args.bench_args)
     resources_from = None
     if args.copy_resources_from or needs_resources:
-        resources_from = Path(args.copy_resources_from or root / ".local" / "horizon-client" / "26.3")
+        resources_from = Path(args.copy_resources_from or cbc.lab.RESOURCES)
 
     cfg = {
         "mode": mode,
@@ -522,7 +522,7 @@ def main(argv=None) -> int:
     cbc.remote_ok(box_id, "true")
     if resources_from:
         # skip the copy when the reused box already has the resources
-        have = cbc.remote_ok(box_id, "test -f ~/.local/horizon-client/26.3/facts.json && echo HAVE || echo MISSING")
+        have = cbc.remote_ok(box_id, f"test -f {cbc.REMOTE_RESOURCES}/facts.json && echo HAVE || echo MISSING")
         if "HAVE" in have:
             print("[resources] already on box, skipping copy", flush=True)
         else:

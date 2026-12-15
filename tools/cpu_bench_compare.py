@@ -23,9 +23,9 @@ Nothing compiles locally: this script only drives ``blacksmith``/``git``/
         -- --json --repeats 3
 
     # bench that needs the prepared client resources: pass --copy-resources-from
-    # (or let it find <repo>/.local/horizon-client/26.3) and use the literal
-    # {RESOURCES} placeholder, replaced on the box with
-    # ~/.local/horizon-client/26.3.  {OUT} is replaced with a per-run JSON path
+    # (or let it find lab.RESOURCES under <repo>/.local) and use the literal
+    # {RESOURCES} placeholder, replaced on the box with the prepared-resources
+    # dir there.  {OUT} is replaced with a per-run JSON path
     # for benches taking ``--json out.json`` (e.g. chunk_load_bench).
 
     # re-analyse a downloaded results directory, no box at all:
@@ -49,7 +49,10 @@ import tarfile
 import time
 from pathlib import Path
 
-REMOTE_RESOURCES = "$HOME/.local/horizon-client/26.3"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lab  # noqa: E402  (pinned MC version + prepared-resources path; never spelled out here)
+
+REMOTE_RESOURCES = f"$HOME/.local/horizon-client/{lab.VERSION}"
 
 
 # ---------------------------------------------------------------- plumbing
@@ -193,7 +196,7 @@ def poll_job(box_id: str, run_id: str, timeout_minutes: float, interval: int = 1
 
 
 def copy_resources(box_id: str, local_path: Path) -> None:
-    """Copy prepared client resources to ~/.local/horizon-client/26.3 on the box."""
+    """Copy prepared client resources to the box's prepared-resources dir (lab.RESOURCES layout)."""
     if not local_path.is_dir():
         raise SystemExit(f"resources dir not found: {local_path}")
     tdir = Path.home() / ".blacksmith" / "testboxes" / box_id
@@ -214,7 +217,7 @@ def copy_resources(box_id: str, local_path: Path) -> None:
     parts = ssh.split()
     run_local([*parts, host, "mkdir -p ~/.local/horizon-client"], timeout=55)
     proc = subprocess.run(
-        ["rsync", "-aL", "-e", ssh, f"{local_path}/", f"{host}:.local/horizon-client/26.3/"],
+        ["rsync", "-aL", "-e", ssh, f"{local_path}/", f"{host}:.local/horizon-client/{lab.VERSION}/"],
         capture_output=True,
         text=True,
         timeout=900,
@@ -355,7 +358,7 @@ run_one() {
     bin="$RUN_DIR/bin-$side/$EXAMPLE"
     runargs=()
     for a in "${ARGS[@]}"; do
-        a="${a//\{RESOURCES\}/$HOME/.local/horizon-client/26.3}"
+        a="${a//\{RESOURCES\}/__REMOTE_RESOURCES__}"
         a="${a//\{OUT\}/$RUN_DIR/runs/$label.json}"
         runargs+=("$a")
     done
@@ -386,7 +389,7 @@ tar czf "$RUN_DIR/results.tar.gz" -C "$RUN_DIR" \
 echo done > "$RUN_DIR/status"
 log "job done"
 """
-    return head + body
+    return (head + body).replace("__REMOTE_RESOURCES__", REMOTE_RESOURCES)
 
 
 # ---------------------------------------------------------------- analysis
@@ -644,7 +647,7 @@ def main(argv=None) -> int:
     uses_resources = any("{RESOURCES}" in a for a in args.bench_args)
     resources_from = None
     if args.copy_resources_from or uses_resources:
-        resources_from = Path(args.copy_resources_from or root / ".local" / "horizon-client" / "26.3")
+        resources_from = Path(args.copy_resources_from or lab.RESOURCES)
 
     cfg = {
         "run_id": run_id,
