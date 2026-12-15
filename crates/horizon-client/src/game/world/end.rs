@@ -1675,7 +1675,11 @@ impl Game<'_> {
                         .data(horizon_world::registry::BlockStateId(v))
                         .is(horizon_world::level::classes::Class::EndGateway))
         };
-        if !self.end.gateway_sections.any(&self.world.chunks, is_gateway_state) {
+        if !self
+            .end
+            .gateway_sections
+            .any(&self.world.chunks, is_gateway_state)
+        {
             self.handle_end_gateway_portals_phase(true);
             return;
         }
@@ -1747,11 +1751,9 @@ impl Game<'_> {
             if !self.gateway_may_hold(from, to, size, size) {
                 continue;
             }
-            let Some(pos) =
-                horizon_client::end_gateway::swept_gateway(from, to, size, size, |b| {
-                    is_gateway(self, b)
-                })
-            else {
+            let Some(pos) = horizon_client::end_gateway::swept_gateway(from, to, size, size, |b| {
+                is_gateway(self, b)
+            }) else {
                 continue;
             };
             if owner == Some(Who::Player) {

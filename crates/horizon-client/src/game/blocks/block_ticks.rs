@@ -107,64 +107,64 @@ impl Game<'_> {
             (v as usize) < state_count && behaviours.senses_entities(BlockStateId(v))
         });
         if any_dripleaf {
-        for p in self.player.iter().filter(|_| !self.spectator()) {
-            standing_feet(
-                &mut scratch.standing,
-                [p.position.x, p.position.y, p.position.z],
-                p.ground.on_ground,
-                f64::from(p.dimensions.width) / 2.0,
-            );
-        }
-        for (at, on_ground) in self.lan_guest_feet() {
-            standing_feet(&mut scratch.standing, at, on_ground, 0.3);
-        }
-        {
-            use entity::{Entity as _, entity_lists_of, for_each_entity};
-            let lists = entity_lists_of!(self);
-            for_each_entity!(lists, e => {
-                // A kind that `applyEffectsFromBlocks` never reaches says so
-                // (`sweeps_blocks_inside`); the carts, swept with the players
-                // below, say so too.
-                let at = e.position();
-                if !e.is_removed()
-                    && e.is_alive()
-                    && e.sweeps_blocks_inside()
-                    && entity_ticking(at.x.floor_i32(), at.z.floor_i32())
-                {
-                    let b = e.bounds();
-                    standing_feet(
-                        &mut scratch.standing,
-                        [at.x, at.y, at.z],
-                        e.on_ground(),
-                        (b.max_position().x - b.min_position().x) / 2.0,
-                    );
-                }
-            });
-            // AbstractArrow.applyEffectsFromBlocks reaches a trident in the
-            // ground too: it is off the box sweep only because `tick_blocks`
-            // takes a trident's blocks from its path (`arrows::blocks_inside`).
-            for t in lists.tridents {
-                let at = t.position;
-                if !t.is_removed()
-                    && t.is_alive()
-                    && entity_ticking(at.x.floor_i32(), at.z.floor_i32())
-                {
-                    let b = t.bounds();
-                    standing_feet(
-                        &mut scratch.standing,
-                        [at.x, at.y, at.z],
-                        t.on_ground,
-                        (b.max_position().x - b.min_position().x) / 2.0,
-                    );
+            for p in self.player.iter().filter(|_| !self.spectator()) {
+                standing_feet(
+                    &mut scratch.standing,
+                    [p.position.x, p.position.y, p.position.z],
+                    p.ground.on_ground,
+                    f64::from(p.dimensions.width) / 2.0,
+                );
+            }
+            for (at, on_ground) in self.lan_guest_feet() {
+                standing_feet(&mut scratch.standing, at, on_ground, 0.3);
+            }
+            {
+                use entity::{Entity as _, entity_lists_of, for_each_entity};
+                let lists = entity_lists_of!(self);
+                for_each_entity!(lists, e => {
+                    // A kind that `applyEffectsFromBlocks` never reaches says so
+                    // (`sweeps_blocks_inside`); the carts, swept with the players
+                    // below, say so too.
+                    let at = e.position();
+                    if !e.is_removed()
+                        && e.is_alive()
+                        && e.sweeps_blocks_inside()
+                        && entity_ticking(at.x.floor_i32(), at.z.floor_i32())
+                    {
+                        let b = e.bounds();
+                        standing_feet(
+                            &mut scratch.standing,
+                            [at.x, at.y, at.z],
+                            e.on_ground(),
+                            (b.max_position().x - b.min_position().x) / 2.0,
+                        );
+                    }
+                });
+                // AbstractArrow.applyEffectsFromBlocks reaches a trident in the
+                // ground too: it is off the box sweep only because `tick_blocks`
+                // takes a trident's blocks from its path (`arrows::blocks_inside`).
+                for t in lists.tridents {
+                    let at = t.position;
+                    if !t.is_removed()
+                        && t.is_alive()
+                        && entity_ticking(at.x.floor_i32(), at.z.floor_i32())
+                    {
+                        let b = t.bounds();
+                        standing_feet(
+                            &mut scratch.standing,
+                            [at.x, at.y, at.z],
+                            t.on_ground,
+                            (b.max_position().x - b.min_position().x) / 2.0,
+                        );
+                    }
                 }
             }
-        }
-        for c in &self.carts {
-            let at = c.position;
-            if entity_ticking(at.x.floor_i32(), at.z.floor_i32()) {
-                standing_feet(&mut scratch.standing, [at.x, at.y, at.z], c.on_ground, 0.49);
+            for c in &self.carts {
+                let at = c.position;
+                if entity_ticking(at.x.floor_i32(), at.z.floor_i32()) {
+                    standing_feet(&mut scratch.standing, [at.x, at.y, at.z], c.on_ground, 0.49);
+                }
             }
-        }
         }
         let first_contact_drop = self.next_entity + 1;
         self.with_level(|b, level, ticks| {
@@ -188,36 +188,36 @@ impl Game<'_> {
             // touch can act, so the boxes are not walked at all.
             scratch.touched.clear();
             if any_sensing {
-            use entity::{Entity as _, for_each_entity};
-            let mut touch = |bounds: Aabb| {
-                let (lo, hi) = (bounds.min_position(), bounds.max_position());
-                for x in (lo.x + 1e-7).floor_i32()..=(hi.x - 1e-7).floor_i32() {
-                    for y in (lo.y + 1e-7).floor_i32()..=(hi.y - 1e-7).floor_i32() {
-                        for z in (lo.z + 1e-7).floor_i32()..=(hi.z - 1e-7).floor_i32() {
-                            scratch.touched.push(BlockPos::new(x, y, z));
+                use entity::{Entity as _, for_each_entity};
+                let mut touch = |bounds: Aabb| {
+                    let (lo, hi) = (bounds.min_position(), bounds.max_position());
+                    for x in (lo.x + 1e-7).floor_i32()..=(hi.x - 1e-7).floor_i32() {
+                        for y in (lo.y + 1e-7).floor_i32()..=(hi.y - 1e-7).floor_i32() {
+                            for z in (lo.z + 1e-7).floor_i32()..=(hi.z - 1e-7).floor_i32() {
+                                scratch.touched.push(BlockPos::new(x, y, z));
+                            }
                         }
                     }
+                };
+                for_each_entity!(level.entities(), entity => {
+                    if entity.triggers_blocks() && entity.sweeps_blocks_inside() {
+                        let at = entity.position();
+                        if entity_ticking(at.x.floor_i32(), at.z.floor_i32()) {
+                            touch(entity.bounds());
+                        }
+                    }
+                });
+                for crystal in level.crystals {
+                    touch(crystal.bounds());
                 }
-            };
-            for_each_entity!(level.entities(), entity => {
-                if entity.triggers_blocks() && entity.sweeps_blocks_inside() {
-                    let at = entity.position();
-                    if entity_ticking(at.x.floor_i32(), at.z.floor_i32()) {
-                        touch(entity.bounds());
+                for &(bounds, applies) in &level.trigger_hooks {
+                    if applies {
+                        touch(bounds);
                     }
                 }
-            });
-            for crystal in level.crystals {
-                touch(crystal.bounds());
-            }
-            for &(bounds, applies) in &level.trigger_hooks {
-                if applies {
+                for &bounds in &level.trigger_extras {
                     touch(bounds);
                 }
-            }
-            for &bounds in &level.trigger_extras {
-                touch(bounds);
-            }
             }
             for pos in scratch.inside.drain(..) {
                 b.entity_inside(level, ticks, pos);
@@ -690,10 +690,11 @@ fn block_may_hold(
     let mask = match *memo {
         Some((held, mask)) if held == key => mask,
         _ => {
-            let mask = chunks.get(&key).map_or(
-                horizon_client::section_mask::SectionMask::EMPTY,
-                |chunk| cache.get(key, chunk, &mut pred),
-            );
+            let mask = chunks
+                .get(&key)
+                .map_or(horizon_client::section_mask::SectionMask::EMPTY, |chunk| {
+                    cache.get(key, chunk, &mut pred)
+                });
             *memo = Some((key, mask));
             mask
         }
