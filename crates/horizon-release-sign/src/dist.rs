@@ -683,10 +683,11 @@ pub(crate) fn hinted_bases(kind: Kind, bytes: &[u8]) -> Vec<String> {
 /// `base` filled in for one fetch: `(tag, file)`, `("objects", sha256)` or `("dist", name)`, each
 /// percent-encoded so list data supplies path components, never URL syntax.
 pub fn fill(base: &str, tag: &str, file: &str) -> String {
-    // One pass over `base`, percent-encoding each placeholder's component straight into
-    // the result (safe runs copied as slices). The encoded form holds no `{`, so nothing
-    // inserted here can be re-read as a placeholder: the same string the two `replace`s
-    // (tag, then file) produced.
+    // Percent-encode each component straight into the output (safe runs copied as
+    // slices), one placeholder at a time and in the original `replace` order: tag
+    // first, then file over the tag pass's output. The second pass must rescan that
+    // output, because a tag substitution can form a new `{file}` with template
+    // braces around it (`{{tag}}` with tag `file` becomes `{file}`).
     fn push_component(out: &mut String, text: &str) {
         const HEX: &[u8; 16] = b"0123456789ABCDEF";
         let mut run: Option<usize> = None; // start of the current safe (ASCII) run
@@ -710,25 +711,18 @@ pub fn fill(base: &str, tag: &str, file: &str) -> String {
             out.push_str(&text[start..]);
         }
     }
-    let mut out = String::with_capacity(base.len() + tag.len() + file.len());
-    let mut rest = base;
-    while let Some(open) = rest.find('{') {
-        let after = &rest[open..];
-        if let Some(tail) = after.strip_prefix("{tag}") {
-            out.push_str(&rest[..open]);
-            push_component(&mut out, tag);
-            rest = tail;
-        } else if let Some(tail) = after.strip_prefix("{file}") {
-            out.push_str(&rest[..open]);
-            push_component(&mut out, file);
-            rest = tail;
-        } else {
-            out.push_str(&rest[..=open]);
-            rest = &rest[open + 1..];
+    fn replaced(text: &str, needle: &str, component: &str) -> String {
+        let mut out = String::with_capacity(text.len() + component.len());
+        let mut rest = text;
+        while let Some(at) = rest.find(needle) {
+            out.push_str(&rest[..at]);
+            push_component(&mut out, component);
+            rest = &rest[at + needle.len()..];
         }
+        out.push_str(rest);
+        out
     }
-    out.push_str(rest);
-    out
+    replaced(&replaced(base, "{tag}", tag), "{file}", file)
 }
 
 impl Releases {
@@ -903,6 +897,16 @@ mod perf_tests {
             ("plain", "t", "f", "plain"),
             ("{tag}", "café", "", "caf%C3%A9"),
             ("{tag}", "{file}", "", "%7Bfile%7D"),
+            // Placeholders formed by the tag substitution are substituted by the
+            // file pass, as with the original sequential `replace`s.
+            (
+                "https://x/{{tag}}/{tag}/{file}",
+                "file",
+                "asset",
+                "https://x/asset/file/asset",
+            ),
+            ("{{tag}le}", "fi", "asset", "asset"),
+            ("{fi{tag}}", "le", "asset", "asset"),
         ] {
             assert_eq!(fill(base, tag, file), want, "base={base:?}");
         }
