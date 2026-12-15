@@ -7,7 +7,7 @@
 //! on a log, stone or ore. Both are one goal here. The long jump activity is
 //! the frog's goal (frog.rs) with the goat's numbers.
 use super::{
-    Damage, DamageKind, Mob, MobEvent, MobWorld, TargetInfo, Who,
+    Damage, DamageKind, Mob, MobEvent, MobWorld, PlayerKey, TargetInfo, Who,
     goals::{Cx, Goal, LOOK, MOVE, goal_clone},
 };
 use horizon_core::{geometry::Vec3, random::RandomSource};
@@ -118,22 +118,24 @@ pub(super) struct WalkToLookTarget {
     pub(super) target_block: Option<[i32; 3]>,
 }
 impl WalkToLookTarget {
-    /// Whether the current look target is the selected player's eye (some
-    /// look goal aimed there recently): the behaviour walks only to what is
-    /// being looked at.
-    fn looking_at_player(m: &Mob, cx: &Cx) -> bool {
+    /// The player whose eye the current look target is, with their position:
+    /// of every player of the level, the first whose eye matches the wanted
+    /// point. The look control keeps only coordinates, so the eye match is
+    /// how the looked-at player is told apart from the rest.
+    fn looked_at_player(m: &Mob, cx: &Cx) -> Option<(PlayerKey, Vec3)> {
         // `cooldown` is the look control's recently-aimed timer (`set_look_at`
         // refreshes it): an expired look leaves stale coordinates behind, and
         // only a live one counts.
-        m.ai.look.cooldown > 0
-            && cx.w.selected_player().is_some_and(|p| {
-                let wanted = Vec3::new(
-                    m.ai.look.wanted[0],
-                    m.ai.look.wanted[1],
-                    m.ai.look.wanted[2],
-                );
+        if m.ai.look.cooldown <= 0 {
+            return None;
+        }
+        let wanted = Vec3::new(m.ai.look.wanted[0], m.ai.look.wanted[1], m.ai.look.wanted[2]);
+        cx.w
+            .level_players()
+            .find(|(_, p)| {
                 wanted.distance_squared(Vec3::new(p.eye[0], p.eye[1], p.eye[2])) <= 0.25
             })
+            .map(|(key, p)| (key, p.position))
     }
     fn block_of(at: Vec3) -> [i32; 3] {
         [
@@ -149,12 +151,12 @@ impl Goal for WalkToLookTarget {
         MOVE
     }
     fn can_use(&mut self, m: &mut Mob, cx: &mut Cx) -> bool {
-        if !Self::looking_at_player(m, cx) || !m.can_see_player(cx.w, 6.0) {
-            return false;
-        }
-        let Some(at) = cx.w.selected_player().map(|p| p.position) else {
+        let Some((key, at)) = Self::looked_at_player(m, cx) else {
             return false;
         };
+        if !cx.w.as_player(m, key, |m, w| m.can_see_player(w, 6.0)) {
+            return false;
+        }
         if m.distance_sqr(at) <= 3.0 * 3.0 {
             return false;
         }
@@ -176,9 +178,8 @@ impl Goal for WalkToLookTarget {
     }
     fn can_continue(&mut self, m: &mut Mob, cx: &mut Cx) -> bool {
         !m.ai.nav.is_done()
-            && Self::looking_at_player(m, cx)
-            && cx.w.selected_player().is_some_and(|p| {
-                let distance = m.distance_sqr(p.position);
+            && Self::looked_at_player(m, cx).is_some_and(|(_, at)| {
+                let distance = m.distance_sqr(at);
                 distance > 3.0 * 3.0 && distance <= 6.0 * 6.0
             })
     }
@@ -189,10 +190,7 @@ impl Goal for WalkToLookTarget {
     fn tick(&mut self, m: &mut Mob, cx: &mut Cx) {
         // The behaviour re-reads the look target every tick: follow the
         // player to its current block instead of the one at goal start.
-        if !Self::looking_at_player(m, cx) {
-            return;
-        }
-        let Some(at) = cx.w.selected_player().map(|p| p.position) else {
+        let Some((_, at)) = Self::looked_at_player(m, cx) else {
             return;
         };
         let block = Self::block_of(at);
