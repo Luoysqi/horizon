@@ -3042,11 +3042,15 @@ impl Game<'_> {
     }
     /// The acting player's blow killed mob `index`.
     pub(super) fn native_kill_event(&mut self, index: usize) {
+        // Resolve the acting player first, listener or not: for the host this
+        // lazily creates `level.player_uuid`, which the kill's caller reads
+        // next (e.g. thorns' `remember_mob_player_credit`, a no-op while the
+        // UUID is still `None`). Only the kind string and dispatch are skipped.
+        let player = self.native_acting_id();
         if !mod_api::__private::listened(mod_api::HookId::MobKilled) {
             return;
         }
         let (entity, kind) = (self.mobs[index].id, mob_kind(&self.mobs[index]));
-        let player = self.native_acting_id();
         self.native_mob_killed(player, entity, &kind);
     }
     /// The acting player's hit landed on mob `index`, holding `stack`.
