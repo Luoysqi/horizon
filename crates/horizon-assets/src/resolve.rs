@@ -42,8 +42,22 @@ fn slot_cost(name: &str, slot: &TextureSlot) -> usize {
 fn slots_cost(slots: &BTreeMap<String, TextureSlot>) -> usize {
     slots.iter().map(|(k, v)| slot_cost(k, v)).sum()
 }
-/// What resolving through `model` copies of it: its name (`name_len` bytes, held twice: in the
-/// chain's names and the cycle check), its parent's name, slots and `visibility` names.
+/// The slot `name` resolves to: the child's, else the leaf-most chain model's,
+/// else a fallback's. `chain` is leaf first, as [`ModelLibrary::resolve_chain`] builds it.
+fn effective_slot<'a>(
+    chain: &'a [Arc<CuboidModel>],
+    fallback: &'a BTreeMap<String, TextureSlot>,
+    child: Option<&'a BTreeMap<String, TextureSlot>>,
+    name: &str,
+) -> Option<&'a TextureSlot> {
+    child
+        .and_then(|child| child.get(name))
+        .or_else(|| chain.iter().find_map(|model| model.textures.get(name)))
+        .or_else(|| fallback.get(name))
+}
+/// What resolving through `model` copies of it: its name (`name_len` bytes, charged for the
+/// chain's names and the cycle check it replaces, so the budget is unchanged), its parent's
+/// name, slots and `visibility` names.
 fn model_cost(name_len: usize, model: &CuboidModel) -> usize {
     let names =
         |map: &BTreeMap<String, bool>| -> usize { map.keys().map(|k| ENTRY_COST + k.len()).sum() };
@@ -314,11 +328,11 @@ impl ModelLibrary {
         // The inherited and child slots are copied below too. A composite child handed in was
         // charged by its parent before its label and parent name were built.
         charge(work, slots_cost(fallback) + child.map_or(0, slots_cost))?;
-        let mut visited = BTreeSet::new();
+        // `names` holds every model already in this chain, so it is the cycle check.
         while let Some(name) = next.take() {
             let model = self.models.get(&name).unwrap_or(&self.missing);
             charge(work, model_cost(name.len(), model))?;
-            if !visited.insert(name.clone()) {
+            if names.contains(&name) {
                 return Err(error("cyclic model parent"));
             }
             chain.push(Arc::clone(model));
@@ -360,23 +374,42 @@ impl ModelLibrary {
         };
         // Resolve aliases only after applying every child override. A reference
         // inherited from a parent binds to the child's final slot definition.
-        let mut slots: BTreeMap<String, &TextureSlot> =
-            fallback.iter().map(|(k, v)| (k.clone(), v)).collect();
-        for model in chain.iter().rev() {
-            slots.extend(model.textures.iter().map(|(k, v)| (k.clone(), v)));
+        // Every slot name any source defines, sorted once: the walks below visit
+        // them in the same order the merged map did, without cloning its keys.
+        let mut slot_names: Vec<&str> = Vec::with_capacity(
+            fallback.len()
+                + chain.iter().map(|m| m.textures.len()).sum::<usize>()
+                + child.map_or(0, |child| child.len()),
+        );
+        slot_names.extend(fallback.keys().map(String::as_str));
+        for model in &chain {
+            slot_names.extend(model.textures.keys().map(String::as_str));
         }
         if let Some(child) = child {
-            slots.extend(child.iter().map(|(k, v)| (k.clone(), v)));
+            slot_names.extend(child.keys().map(String::as_str));
         }
+        slot_names.sort_unstable();
+        slot_names.dedup();
         let loader = match chain.iter().find_map(|m| m.loader.as_ref()) {
             Some(Loader::Composite {
                 children,
                 visibility,
             }) => {
-                charge(work, slots.iter().map(|(k, v)| slot_cost(k, v)).sum())?;
-                let inherited: BTreeMap<String, TextureSlot> = slots
+                charge(
+                    work,
+                    slot_names
+                        .iter()
+                        .map(|k| slot_cost(k, effective_slot(&chain, fallback, child, k).unwrap()))
+                        .sum(),
+                )?;
+                let inherited: BTreeMap<String, TextureSlot> = slot_names
                     .iter()
-                    .map(|(k, v)| (k.clone(), (*v).clone()))
+                    .map(|k| {
+                        (
+                            (*k).to_owned(),
+                            effective_slot(&chain, fallback, child, k).unwrap().clone(),
+                        )
+                    })
                     .collect();
                 // A model closer to the leaf overrides the loader's own map.
                 let mut visibility = visibility.clone();
@@ -453,9 +486,8 @@ impl ModelLibrary {
                 .map(|name| 2 * ENTRY_COST + name.len() + material.sprite.len())
                 .sum()
         };
-        for start in slots.keys() {
-            let mut current = start.as_str();
-            let mut seen = BTreeSet::new();
+        for start in &slot_names {
+            let mut current = *start;
             let mut path = Vec::new();
             let material = loop {
                 if let Some(material) = textures.get(current) {
@@ -465,10 +497,10 @@ impl ModelLibrary {
                     charge(work, walk_cost(&path, material))?;
                     break Some(Some(material.clone()));
                 }
-                if unresolved_textures.contains(current) || !seen.insert(current) {
+                if unresolved_textures.contains(current) || path.contains(&current) {
                     break None;
                 }
-                let Some(slot) = slots.get(current) else {
+                let Some(slot) = effective_slot(&chain, fallback, child, current) else {
                     break None;
                 };
                 path.push(current);
