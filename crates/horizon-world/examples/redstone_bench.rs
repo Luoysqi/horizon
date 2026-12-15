@@ -648,9 +648,9 @@ fn main() -> BenchResult<()> {
     let mut cfg = Config {
         seed: 0x5EED_1234,
         small: false,
-        cycles: 30,
+        cycles: 120,
         ticks_per_cycle: 4,
-        repeats: 3,
+        repeats: 5,
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
