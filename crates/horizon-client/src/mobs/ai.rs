@@ -3129,7 +3129,7 @@ fn sun_burn_tick(m: &mut Mob, w: &MobWorld) -> bool {
     let (br, sees_sky) = w.brightness_and_can_see_sky(x, y, z);
     // Not `br <= 0.5`: NaN brightness (an extreme `ambient_light`) must also
     // reject here, with no RNG draw, as `br > 0.5 && ...` did before.
-    if !(br > 0.5) {
+    if br.partial_cmp(&0.5) != Some(std::cmp::Ordering::Greater) {
         return false;
     }
     // The draw vanilla makes exactly when the light is bright enough. The
