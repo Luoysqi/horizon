@@ -220,7 +220,8 @@ for root, dirnames, filenames in os.walk(stage):
         seen_files[os.path.relpath(path, stage).replace(os.sep, "/")] = info.st_size
 if seen_files != sizes or seen_dirs != allowed_dirs:
     sys.exit(11)
-for name, mode, ns in reversed(dirs):
+# Deepest first, by name depth rather than header order: a restrictive ancestor mode must not lock out a child.
+for name, mode, ns in sorted(dirs, key=lambda item: item[0].count("/"), reverse=True):
     os.chmod(dest(name), mode)
     os.utime(dest(name), ns=(ns, ns))
 EOF

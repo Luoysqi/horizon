@@ -256,14 +256,14 @@ class SealedCacheTests(unittest.TestCase):
                 self.assertFalse((stage / str(linked).lstrip("/")).exists())
 
     def test_an_unpacking_that_fails_leaves_no_stage_even_with_read_only_folders(self):
-        # A file under a file fails tar halfway, after a folder without write access was made: nothing reaches the
-        # stage, and the private folder goes too.
+        # A file under a file is refused halfway (its parent is not a folder), after a folder without write access
+        # was made in the private stage: nothing reaches the stage, and the private folder goes too.
         local = self.inside(".local")
         locked, _ = self.member(local + "/locked", tarfile.DIRTYPE)
         locked.mode = 0o555
         self.forge([(locked, None), self.member(local + "/locked/y"), self.member(local + "/a"),
                     self.member(local + "/a/x")])
-        self.assert_discarded("it did not unpack")
+        self.assert_discarded("it holds a member that may not be unpacked")
         self.assertEqual([path.name for path in self.temp.iterdir() if path.name.startswith("sealed-cache.")], [])
 
     def test_padding_after_the_end_of_the_archive_is_read_and_ignored(self):
