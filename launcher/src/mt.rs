@@ -135,7 +135,7 @@ fn edge_code(language: Language) -> Option<&'static str> {
 
 fn edge_translate(language: Language, text: &str) -> Option<String> {
     let code = edge_code(language)?;
-    let url = format!("https://edge.microsoft.com/translate/translatetext?from=en&to={code}");
+    let url = format!("{}?from=en&to={code}", horizon_addresses::TRANSLATE_EDGE);
     let body = serde_json::to_string(&[text]).ok()?;
     let response = crate::backend::agent(&url)
         .post(&url)
@@ -172,17 +172,22 @@ fn google_rpc_translate(language: Language, text: &str) -> Option<String> {
     ]]]))
     .ok()?;
     let body = format!("f.req={}", encode(&f_req));
-    let url = "https://translate.google.com/_/TranslateWebserverUi/data/batchexecute\
-        ?rpcids=MkEWBc&hl=en&soc-app=1&soc-platform=1&soc-device=1&rt=c";
-    let response = crate::backend::agent(url)
-        .post(url)
+    let url = format!(
+        "{}?rpcids=MkEWBc&hl=en&soc-app=1&soc-platform=1&soc-device=1&rt=c",
+        horizon_addresses::TRANSLATE_GOOGLE_RPC
+    );
+    let response = crate::backend::agent(&url)
+        .post(&url)
         .set(
             "content-type",
             "application/x-www-form-urlencoded;charset=UTF-8",
         )
         .set("User-Agent", BROWSER_AGENT)
-        .set("origin", "https://translate.google.com")
-        .set("referer", "https://translate.google.com/")
+        .set("origin", horizon_addresses::TRANSLATE_GOOGLE)
+        .set(
+            "referer",
+            &format!("{}/", horizon_addresses::TRANSLATE_GOOGLE),
+        )
         .set("x-same-domain", "1")
         .send_string(&body)
         .ok()?;

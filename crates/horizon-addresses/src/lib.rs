@@ -60,6 +60,15 @@ pub const MODPACK_DOWNLOAD_HOSTS: &[&str] = &[
     "maven.neoforged.net",
 ];
 
+/// Machine translation of browser text shown in the launcher's language (`launcher/src/mt.rs`):
+/// Microsoft's free Edge translate endpoint, and Google Translate's web RPC front end as the
+/// fallback for the languages the Edge endpoint refuses. Both are free web endpoints that need
+/// no API key (`HORIZON_LAUNCHER_NO_MT` turns the translation off).
+pub const TRANSLATE_EDGE: &str = "https://edge.microsoft.com/translate/translatetext";
+pub const TRANSLATE_GOOGLE: &str = "https://translate.google.com";
+pub const TRANSLATE_GOOGLE_RPC: &str =
+    "https://translate.google.com/_/TranslateWebserverUi/data/batchexecute";
+
 /// The cosmetics service: cosmetics, emotes, "Show me as a Horizon player"
 /// (`HORIZON_COSMETICS_API` overrides it).
 pub const COSMETICS_API: &str = "https://cosmetics2.playhorizon.dev";
