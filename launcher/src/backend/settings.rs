@@ -413,10 +413,29 @@ impl Settings {
         // effect flag, a non-numeric `glass` -- is exactly what the tolerant
         // path salvages field by field, so a direct failure falls through to it unchanged
         // rather than losing the rest. A direct success needs no tidying: every field it
-        // accepted is one the tolerant path would have kept as it stands.
+        // accepted is one the tolerant path would have kept as it stands -- with one
+        // exception. serde reads a struct from a JSON array by position, so the direct
+        // read accepts `"effects": [false, false, false]` as three flags off, where the
+        // tolerant path drops a non-object `effects` and keeps the default (all on). The
+        // forms can only disagree when the direct read turned something off, so a probe
+        // that reads only `effects` as a `Value` runs just then (however the key is
+        // spelled) and sends the array form through the tolerant path as before; an
+        // array that reads to all-on matches the default either way.
+        fn effects_is_array(text: &str) -> bool {
+            #[derive(serde::Deserialize)]
+            struct EffectsForm {
+                effects: Option<serde_json::Value>,
+            }
+            serde_json::from_str::<EffectsForm>(text)
+                .ok()
+                .and_then(|probe| probe.effects)
+                .is_some_and(|v| v.is_array())
+        }
         if let Ok(mut settings) = serde_json::from_str::<Self>(text) {
-            look_settings::settle(&mut settings);
-            return Ok(settings);
+            if settings.effects == crate::effects::Effects::ALL || !effects_is_array(text) {
+                look_settings::settle(&mut settings);
+                return Ok(settings);
+            }
         }
         let mut value = serde_json::from_str::<serde_json::Value>(text)?;
         if let Some(fields) = value.as_object_mut() {
