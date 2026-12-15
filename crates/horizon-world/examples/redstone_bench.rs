@@ -26,11 +26,7 @@ use horizon_world::{
     registry::{BlockRegistry, BlockStateId},
 };
 use serde_json::{Value, json};
-use std::{
-    collections::HashMap,
-    error::Error,
-    time::Instant,
-};
+use std::{collections::HashMap, error::Error, time::Instant};
 
 type BenchResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -139,11 +135,7 @@ impl Ids {
             id(
                 registry,
                 "lever",
-                &[
-                    ("face", "floor"),
-                    ("facing", "north"),
-                    ("powered", powered),
-                ],
+                &[("face", "floor"), ("facing", "north"), ("powered", powered)],
             )
         };
         let repeater = |delay: &str| {
@@ -165,12 +157,7 @@ impl Ids {
             sticky_piston: id(registry, "sticky_piston", &[("facing", "east")]),
             observer_east: id(registry, "observer", &[("facing", "east")]),
             observer_west: id(registry, "observer", &[("facing", "west")]),
-            repeater: [
-                repeater("1"),
-                repeater("2"),
-                repeater("3"),
-                repeater("4"),
-            ],
+            repeater: [repeater("1"), repeater("2"), repeater("3"), repeater("4")],
             comparator_compare_west: id(
                 registry,
                 "comparator",
@@ -192,7 +179,13 @@ impl Ids {
             current: false,
         }
     }
-    fn block_input(&self, pos: BlockPos, on: BlockStateId, off: BlockStateId, current: bool) -> Input {
+    fn block_input(
+        &self,
+        pos: BlockPos,
+        on: BlockStateId,
+        off: BlockStateId,
+        current: bool,
+    ) -> Input {
         Input {
             pos,
             on,
@@ -242,7 +235,13 @@ impl World {
     }
     /// A real block placement / `setBlock`, with neighbour + shape updates.
     fn set(&mut self, b: &Behaviours, pos: BlockPos, state: BlockStateId) {
-        b.set_block(&mut self.level, &mut self.ticks, pos, state, flags::UPDATE_ALL);
+        b.set_block(
+            &mut self.level,
+            &mut self.ticks,
+            pos,
+            state,
+            flags::UPDATE_ALL,
+        );
     }
     fn floor(&mut self, ids: &Ids, x0: i32, x1: i32, z0: i32, z1: i32) {
         for x in x0..=x1 {
@@ -353,15 +352,18 @@ fn build_vertical(b: &Behaviours, ids: &Ids, _cfg: &Config, w: &mut World) {
         w.put(pos(1 + i, 63 + i, 0), ids.stone);
         w.wire(b, ids, 1 + i, 64 + i, 0);
     }
-    for x in 14..=15 {
-        w.put(pos(x, 75, 0), ids.stone);
-        w.wire(b, ids, x, 76, 0);
-    }
+    // Refresh on the top plateau and again at the foot, or the signal
+    // dies of decay long before the lamp (the run is over 15 wires).
+    w.put(pos(14, 75, 0), ids.stone);
+    w.set(b, pos(14, 76, 0), ids.repeater[0]);
+    w.put(pos(15, 75, 0), ids.stone);
+    w.wire(b, ids, 15, 76, 0);
     for i in 1..=12 {
         w.put(pos(15 + i, 75 - i, 0), ids.stone);
         w.wire(b, ids, 15 + i, 76 - i, 0);
     }
-    for x in 28..=32 {
+    w.set(b, pos(28, 64, 0), ids.repeater[1]);
+    for x in 29..=32 {
         w.wire(b, ids, x, 64, 0);
     }
     w.set(b, pos(33, 64, 0), ids.lamp);
@@ -381,12 +383,8 @@ fn build_repeater_comparator(b: &Behaviours, ids: &Ids, _cfg: &Config, w: &mut W
     // Locking diode: south of row B's first repeater (x = 9, z = 8),
     // fed from further south by a toggling power block.
     w.set(b, pos(9, 64, 9), ids.comparator_south);
-    w.inputs.push(ids.block_input(
-        pos(9, 64, 10),
-        ids.power_block,
-        ids.air,
-        false,
-    ));
+    w.inputs
+        .push(ids.block_input(pos(9, 64, 10), ids.power_block, ids.air, false));
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -431,31 +429,19 @@ fn build_piston_observer(b: &Behaviours, ids: &Ids, _cfg: &Config, w: &mut World
     // Normal piston at x = 4, stone ahead, toggled power block behind.
     w.set(b, pos(4, 64, 0), ids.piston);
     w.set(b, pos(5, 64, 0), ids.stone);
-    w.inputs.push(ids.block_input(
-        pos(3, 64, 0),
-        ids.power_block,
-        ids.air,
-        false,
-    ));
+    w.inputs
+        .push(ids.block_input(pos(3, 64, 0), ids.power_block, ids.air, false));
     // Sticky piston row at z = 4.
     w.set(b, pos(4, 64, 4), ids.sticky_piston);
     w.set(b, pos(5, 64, 4), ids.stone);
-    w.inputs.push(ids.block_input(
-        pos(3, 64, 4),
-        ids.power_block,
-        ids.air,
-        false,
-    ));
+    w.inputs
+        .push(ids.block_input(pos(3, 64, 4), ids.power_block, ids.air, false));
     // Observer clock at z = 8: faced block toggles stone/air, lamp behind.
     w.put(pos(5, 64, 8), ids.stone);
     w.set(b, pos(4, 64, 8), ids.observer_east);
     w.set(b, pos(3, 64, 8), ids.lamp);
-    w.inputs.push(ids.block_input(
-        pos(5, 64, 8),
-        ids.stone,
-        ids.air,
-        true,
-    ));
+    w.inputs
+        .push(ids.block_input(pos(5, 64, 8), ids.stone, ids.air, true));
     // Observer at x = 7 facing west watches the pushed stone land at x = 6.
     w.set(b, pos(7, 64, 0), ids.observer_west);
     w.set(b, pos(8, 64, 0), ids.lamp);
@@ -478,7 +464,7 @@ fn build_large_network(b: &Behaviours, ids: &Ids, cfg: &Config, w: &mut World) {
                 w.wire(b, ids, x, 64, z);
                 x += 1;
             }
-            let delay = ((row as usize + seg) % 4) as usize;
+            let delay = (row as usize + seg as usize) % 4;
             w.set(b, pos(x, 64, z), ids.repeater[delay]);
             x += 1;
         }
@@ -564,7 +550,13 @@ fn stats(samples: &[f64]) -> Value {
     })
 }
 
-fn run_phase(b: &Behaviours, ids: &Ids, phase: &Phase, cfg: &Config) -> BenchResult<Value> {
+fn run_phase(
+    b: &Behaviours,
+    ids: &Ids,
+    registry: &BlockRegistry,
+    phase: &Phase,
+    cfg: &Config,
+) -> BenchResult<Value> {
     let mut tick_samples = Vec::with_capacity(cfg.repeats);
     let mut toggle_samples = Vec::with_capacity(cfg.repeats);
     let mut expected_hash: Option<u64> = None;
@@ -592,6 +584,33 @@ fn run_phase(b: &Behaviours, ids: &Ids, phase: &Phase, cfg: &Config) -> BenchRes
         // Let repeater/lamp/observer ticks still in flight land, so the
         // hashed end state is the settled circuit, not a mid-flight one.
         world.settle(b, 8);
+        if std::env::var_os("REDSTONE_BENCH_DUMP").is_some() {
+            let mut cells: Vec<_> = world.level.cells.iter().collect();
+            cells.sort_by_key(|&(&p, _)| (p.x, p.y, p.z));
+            for (p, &state) in cells {
+                if p.y == 63 {
+                    continue;
+                }
+                let desc = registry.state(state);
+                match desc {
+                    Some(d) => eprintln!(
+                        "DUMP {} {},{},{} {} {:?}",
+                        phase.name, p.x, p.y, p.z, d.name, d.properties
+                    ),
+                    None => eprintln!(
+                        "DUMP {} {},{},{} state#{}",
+                        phase.name, p.x, p.y, p.z, state.0
+                    ),
+                }
+            }
+            eprintln!(
+                "DUMP {} pending_blocks={} pending_fluids={} block_events={}",
+                phase.name,
+                world.ticks.blocks.count(),
+                world.ticks.fluids.count(),
+                world.ticks.block_events.len()
+            );
+        }
         let hash = world.hash();
         match expected_hash {
             None => expected_hash = Some(hash),
@@ -605,9 +624,7 @@ fn run_phase(b: &Behaviours, ids: &Ids, phase: &Phase, cfg: &Config) -> BenchRes
             }
         }
         toggle_samples.push(toggle_ns / cfg.cycles.max(1) as f64);
-        tick_samples.push(
-            tick_ns / (cfg.cycles * cfg.ticks_per_cycle).max(1) as f64,
-        );
+        tick_samples.push(tick_ns / (cfg.cycles * cfg.ticks_per_cycle).max(1) as f64);
     }
     Ok(json!({
         "phase": phase.name,
@@ -658,7 +675,9 @@ fn main() -> BenchResult<()> {
                 println!("{}", usage());
                 return Ok(());
             }
-            other if other.starts_with("--") => return Err(format!("unknown argument: {other}").into()),
+            other if other.starts_with("--") => {
+                return Err(format!("unknown argument: {other}").into());
+            }
             other => {
                 if resources.is_some() {
                     return Err(format!("unexpected argument: {other}").into());
@@ -685,7 +704,7 @@ fn main() -> BenchResult<()> {
 
     let mut modes = Vec::new();
     for phase in PHASES {
-        modes.push(run_phase(&behaviours, &ids, phase, &cfg)?);
+        modes.push(run_phase(&behaviours, &ids, &registry, phase, &cfg)?);
     }
     if as_json {
         println!(
