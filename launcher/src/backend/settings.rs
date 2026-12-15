@@ -405,30 +405,46 @@ impl Settings {
     }
 
     fn parse_checked(text: &str) -> serde_json::Result<Self> {
+        // The common case is a file this launcher wrote: every field already the type it
+        // declares, so it reads straight into the struct in one pass. The tolerant path
+        // below used to be the only one, and it costs a whole `Value` tree (a map node and
+        // a string allocation per leaf) plus a second traversal to convert it, for every
+        // start. Anything the direct read rejects -- a bad appearance, a non-boolean
+        // effect flag, a non-numeric `glass` -- is exactly what the tolerant
+        // path salvages field by field, so a direct failure falls through to it unchanged
+        // rather than losing the rest. A direct success needs no tidying: every field it
+        // accepted is one the tolerant path would have kept as it stands.
+        if let Ok(mut settings) = serde_json::from_str::<Self>(text) {
+            look_settings::settle(&mut settings);
+            return Ok(settings);
+        }
         let mut value = serde_json::from_str::<serde_json::Value>(text)?;
         if let Some(fields) = value.as_object_mut() {
+            // Borrowed, not cloned: the checks only ask whether the value reads as the type.
+            use serde::Deserialize as _;
             // An appearance from a newer launcher is Dark, not a reason to lose every setting.
             if fields
                 .get("appearance")
-                .is_some_and(|a| serde_json::from_value::<Appearance>(a.clone()).is_err())
+                .is_some_and(|a| Appearance::deserialize(a).is_err())
             {
                 fields.remove("appearance");
             }
             if fields
                 .get("while_playing")
-                .is_some_and(|w| serde_json::from_value::<WhilePlaying>(w.clone()).is_err())
+                .is_some_and(|w| WhilePlaying::deserialize(w).is_err())
             {
                 fields.remove("while_playing");
             }
             if fields
                 .get("game_architecture")
-                .is_some_and(|a| serde_json::from_value::<GameArchitecture>(a.clone()).is_err())
+                .is_some_and(|a| GameArchitecture::deserialize(a).is_err())
             {
                 fields.remove("game_architecture");
             }
-            if fields.get("accent").is_some_and(|a| {
-                serde_json::from_value::<crate::themes::Accent>(a.clone()).is_err()
-            }) {
+            if fields
+                .get("accent")
+                .is_some_and(|a| crate::themes::Accent::deserialize(a).is_err())
+            {
                 fields.remove("accent");
             }
             // A glass or blur that isn't a number is the default, not a reason to lose the rest.
@@ -439,9 +455,10 @@ impl Settings {
             }
             look_settings::tidy(fields);
             // A language this launcher doesn't have yet follows the system's.
-            if fields.get("language").is_some_and(|l| {
-                serde_json::from_value::<Option<crate::i18n::Language>>(l.clone()).is_err()
-            }) {
+            if fields
+                .get("language")
+                .is_some_and(|l| Option::<crate::i18n::Language>::deserialize(l).is_err())
+            {
                 fields.remove("language");
             }
         }
@@ -581,6 +598,30 @@ mod tests {
         never.grandfather_native_mods(&[("maps".into(), "aaa".into())]);
         assert!(never.native_consents_migrated);
         assert!(!never.native_mod_consented("maps", "aaa"));
+    }
+
+    /// A file this launcher wrote reads straight in and settles as the tolerant path
+    /// settled it; a duplicate key, which the direct read rejects, still falls back to
+    /// that path and keeps the last value.
+    #[test]
+    fn well_formed_settings_round_trip_and_duplicates_fall_back() {
+        let mut settings = with_consents(true, &[("maps", "aaa"), ("hud", "bbb")]);
+        settings.appearance = Appearance::Light;
+        settings
+            .theme_accents
+            .insert("horizon".to_string(), crate::themes::Accent::TEAL);
+        let text = serde_json::to_string(&settings).unwrap();
+        let parsed = Settings::parse(&text);
+        assert_eq!(parsed.appearance, Appearance::Dark);
+        assert_eq!(
+            parsed.theme.as_deref(),
+            Some(crate::themes::TAIGA.id),
+            "a light appearance still settles onto Taiga"
+        );
+        assert_eq!(parsed.native_mod_consents, settings.native_mod_consents);
+        assert_eq!(parsed.theme_accents, settings.theme_accents);
+        let dup = Settings::parse(r#"{"game_args": "--first", "game_args": "--second"}"#);
+        assert_eq!(dup.game_args, "--second");
     }
 
     /// `save` renames its temporary file over `settings.json`: the renamed file, proxy

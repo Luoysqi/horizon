@@ -7,9 +7,13 @@ use serde_json::{Map, Value};
 /// Drops the look's fields that aren't what they say, each alone, before the rest is read.
 pub(super) fn tidy(fields: &mut Map<String, Value>) {
     // An accent per theme that isn't one is dropped alone; a map that isn't one, whole.
+    // `Accent::parse` on the borrowed string: the check used to clone the value and
+    // deserialize it, allocating twice per entry to learn what the parse already knows.
     match fields.get_mut("theme_accents") {
-        Some(Value::Object(accents)) => accents
-            .retain(|_, a| serde_json::from_value::<crate::themes::Accent>(a.clone()).is_ok()),
+        Some(Value::Object(accents)) => accents.retain(|_, a| {
+            a.as_str()
+                .is_some_and(|s| crate::themes::Accent::parse(s).is_some())
+        }),
         Some(_) => {
             fields.remove("theme_accents");
         }
