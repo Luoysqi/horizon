@@ -2,9 +2,11 @@
 //! `cargo run --release --manifest-path launcher/Cargo.toml --example launcher_startup_bench -- --json --repeats 7`
 //!
 //! Fixed-seed synthetic fixtures only: no network, no wall-clock inputs, no
-//! real user directories. The fixture tree is created under `LAB_BENCH_DIR`
-//! (or `./lbench-fixture-<pid>` in the working directory) and removed after
-//! the run unless `--keep-fixture` is passed; `HORIZON_HOME` and
+//! real user directories. The fixture tree is created in a run-owned
+//! `lbench-fixture-<pid>` subdirectory of `LAB_BENCH_DIR` (or of the working
+//! directory) and removed after the run unless `--keep-fixture` is passed;
+//! a directory is only ever deleted when it carries this bench's marker
+//! file, so an env-named container is never cleared. `HORIZON_HOME` and
 //! `HORIZON_LAUNCHER_HOME` are pointed inside it before any launcher code
 //! that resolves folders from the environment runs. `--small` shrinks every
 //! fixture ~10x so the binary stays usable under callgrind.
@@ -548,19 +550,26 @@ fn main() -> std::process::ExitCode {
     }
 
     let sizes = Sizes::new(small);
-    let (root, from_env) = match std::env::var_os("LAB_BENCH_DIR").filter(|v| !v.is_empty()) {
+    // `LAB_BENCH_DIR` names a container, never the fixture itself: the run
+    // owns only the `lbench-fixture-<pid>` subdirectory created inside it.
+    let (container, from_env) = match std::env::var_os("LAB_BENCH_DIR").filter(|v| !v.is_empty()) {
         Some(dir) => (PathBuf::from(dir), true),
-        None => (
-            std::env::current_dir()
-                .expect("current dir")
-                .join(format!("lbench-fixture-{}", std::process::id())),
-            false,
-        ),
+        None => (std::env::current_dir().expect("current dir"), false),
     };
+    let root = container.join(format!("lbench-fixture-{}", std::process::id()));
+    let marker = root.join(".launcher-startup-bench-fixture");
     if root.exists() {
-        std::fs::remove_dir_all(&root).expect("clear old fixture");
+        if marker.is_file() {
+            std::fs::remove_dir_all(&root).expect("clear old fixture");
+        } else {
+            panic!(
+                "refusing to delete {}: not a directory this bench created (marker missing)",
+                root.display()
+            );
+        }
     }
     std::fs::create_dir_all(&root).expect("create fixture root");
+    std::fs::write(&marker, "launcher_startup_bench fixture\n").expect("write fixture marker");
 
     // Isolation: every folder-resolving launcher call below reads these.
     std::env::set_var("HORIZON_LAUNCHER_HOME", root.join("launcher-data"));
@@ -818,7 +827,20 @@ fn main() -> std::process::ExitCode {
     }
 
     if !keep_fixture {
-        let _ = std::fs::remove_dir_all(&fixture.root);
+        // Delete only a directory this run created and marked (see `root`
+        // above); anything else is left alone with a warning.
+        if fixture
+            .root
+            .join(".launcher-startup-bench-fixture")
+            .is_file()
+        {
+            let _ = std::fs::remove_dir_all(&fixture.root);
+        } else {
+            eprintln!(
+                "launcher_startup_bench: not deleting {} (marker missing)",
+                fixture.root.display()
+            );
+        }
     }
 
     if verified {
