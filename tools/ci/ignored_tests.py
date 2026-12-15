@@ -759,7 +759,9 @@ def run(package, skip, number=None, count=None, only=None):
             env["CARGO_PROFILE_TEST_OPT_LEVEL"] = "3"
         # --no-fail-fast: a target with accepted known failures must not stop the targets after it.
         # Owner-approved stopgap; arismoko/horizon#2944 removes this when the legs run under 15 minutes.
-        client_half = package == "horizon-client" and count == 2 and number in (1, 2)
+        # A package split into hash legs (ignored_shards.LEGS) runs one part per process, so its legs get the
+        # runner's cargo cap and up to 8 test threads, as horizon-client's legs always did.
+        legged = number is not None and package in ignored_shards.LEGS
         command = ["cargo", "test", "-p", package, "--lib", *(["--bins", "--tests"] if package in INTEGRATION_TESTS else []), "--no-fail-fast"]
         workspace = "."
         if only:
@@ -770,7 +772,7 @@ def run(package, skip, number=None, count=None, only=None):
             command = ["cargo", "test", *(["--locked"] if workspace != "." else []), "-p", package,
                        *(["--features", ",".join(features)] if features else []),
                        *(["--lib"] if target == "lib" else [f"--{target.split(':')[0]}", target.split(":", 1)[1]])]
-        if client_half:
+        if legged:
             # The runner's own cap (tools/ci/cargo_jobs.py --cap) when set, else the old fixed one.
             command.append(f"--jobs={os.environ.get('CI_JOBS', '8')}")
         # What the package's tests need built first (ignored_shards.PREPARE: the command verify runs too).
@@ -810,7 +812,7 @@ def run(package, skip, number=None, count=None, only=None):
             # This marks the existing test command, not an instruction inside a binary.
             print(f"data-leg phase={phase} test-command-start utc={time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} listed={int(number is not None)} compile_list_seconds={time.monotonic() - compile_started:.3f}", flush=True)
         execution_started = time.monotonic()
-        threads = min(8 if client_half else 4, int(os.environ.get("CI_CPUS", "8")))
+        threads = min(8 if legged else 4, int(os.environ.get("CI_CPUS", "8")))
         selection = ["--ignored", "--exact", f"--test-threads={threads}", *only[1]] if only else \
             ["--include-ignored", "--exact", f"--test-threads={threads}", *skips]
         process = subprocess.run(
