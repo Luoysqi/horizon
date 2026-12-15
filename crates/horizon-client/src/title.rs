@@ -516,6 +516,9 @@ pub struct Title {
     /// `LogoRenderer.keepLogoThroughFade`: the logo stays opaque through the
     /// fade (true when `Gui.addInitialScreens` queued the onboarding screen).
     keep_logo_through_fade: bool,
+    /// Tests pin the fade's clock so exact alpha assertions stay deterministic.
+    #[cfg(test)]
+    fade_now_override: Cell<Option<std::time::Instant>>,
     search: String,
     search_focused: bool,
     /// The focused text field's cursor, selection and scroll.
@@ -983,10 +986,7 @@ impl Title {
             self.requested = None;
             self.mode = mode;
             if !matches!(self.mode, Mode::Main | Mode::Onboarding(_)) {
-                // Leaving the title (the onboarding prefix still precedes it)
-                // discards this TitleScreen: vanilla returns with a fresh,
-                // unfaded `new TitleScreen()`.
-                self.fading.set(false);
+                self.discard_title_fade();
             }
         }
     }
@@ -1026,6 +1026,53 @@ impl Title {
         self.fading.set(true);
         self.fade_in_start.set(None);
         self.keep_logo_through_fade = keep_logo_through_fade;
+    }
+
+    /// Discard the cold-start fade: leaving the title (the onboarding prefix
+    /// still precedes it) discards this TitleScreen, and vanilla returns
+    /// with a fresh, unfaded `new TitleScreen()`.
+    pub fn discard_title_fade(&mut self) {
+        self.fading.set(false);
+        self.fade_in_start.set(None);
+    }
+
+    /// Apply a mode the game accepted for this title (a gated `set_mode`
+    /// request the screen hooks let through, applied by the game itself):
+    /// leaving to a screen other than the main title or its onboarding
+    /// prefix discards the fade, as `set_mode` does when it applies at once.
+    pub fn apply_accepted_mode(&mut self, mode: Mode) {
+        let discard = !matches!(mode, Mode::Main | Mode::Onboarding(_));
+        self.mode = mode;
+        if discard {
+            self.discard_title_fade();
+        }
+    }
+
+    /// Discard the fade when `action` opens a screen the game owns (the
+    /// options pages): the title is left behind it, so the return is the
+    /// fresh, unfaded title.
+    fn discard_fade_for_external_action(&mut self, action: &Action) {
+        if matches!(
+            action,
+            Action::Options
+                | Action::Accessibility
+                | Action::Language
+                | Action::Sounds
+                | Action::Credits
+                | Action::Mods
+        ) {
+            self.discard_title_fade();
+        }
+    }
+
+    #[cfg(test)]
+    fn fade_now(&self) -> std::time::Instant {
+        self.fade_now_override.get().unwrap_or_else(std::time::Instant::now)
+    }
+
+    #[cfg(not(test))]
+    fn fade_now(&self) -> std::time::Instant {
+        std::time::Instant::now()
     }
 
     /// `TitleScreen.extractRenderState`'s fade at `now`: 1 once unfaded or
@@ -1116,6 +1163,8 @@ impl Title {
             fading: Cell::new(false),
             fade_in_start: Cell::new(None),
             keep_logo_through_fade: false,
+            #[cfg(test)]
+            fade_now_override: Cell::new(None),
             search: String::new(),
             search_focused: false,
             caret: RefCell::default(),
@@ -2866,6 +2915,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         if matches!(self.mode, Mode::Main) {
             let [bx, by, bw, bh] = self.credits_button.get();
             if (bx..bx + bw).contains(&x) && (by..by + bh).contains(&y) {
+                self.discard_title_fade();
                 return (Action::Credits, true);
             }
         }
@@ -2891,6 +2941,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         let sound = hit.is_some()
             || matches!(&self.mode, Mode::Realms(screen) if screen.reset_tile_at(x, y, (w, h)).is_some());
         let action = self.click_action(x, y, (w, h), hit);
+        self.discard_fade_for_external_action(&action);
         self.drop_button_focus_for_field(hit);
         // World list selection is silent; launching its selected entry sounds.
         let sound = sound || matches!(action, Action::Play { .. });
@@ -2960,6 +3011,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             }
             (Mode::Main, Some(8)) => {
                 // The upload screen lists the game's own worlds (`saves`).
+                self.discard_title_fade();
                 self.mode =
                     Mode::Realms(crate::realms::Screen::from_title(Some(self.saves.clone())));
                 Action::None
@@ -3625,6 +3677,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             let buttons = self.buttons(w, h);
             if let Some(b) = buttons.into_iter().find(|b| b.id == id && b.enabled) {
                 let action = self.click_action(b.x, b.y, (w, h), Some(id));
+                self.discard_fade_for_external_action(&action);
                 return (action, true);
             }
             return (Action::None, false);
@@ -4996,7 +5049,43 @@ mod classic_tests {
             selected: None,
         });
         assert!(!title.fading.get());
+        assert_eq!(title.fade_in_start.get(), None);
         assert_eq!(title.title_fade(at(5.0)), 1.0);
+
+        // A gated request the game accepted discards it the same way.
+        title.start_title_fade(false);
+        assert_eq!(title.title_fade(at(5.0)), 0.0);
+        title.apply_accepted_mode(Mode::Main);
+        assert!(title.fading.get());
+        title.apply_accepted_mode(Mode::Select {
+            worlds: Vec::new(),
+            selected: None,
+        });
+        assert!(!title.fading.get());
+        assert_eq!(title.fade_in_start.get(), None);
+
+        // The direct Realms transition (no `set_mode`) discards it too.
+        title.mode = Mode::Main;
+        title.start_title_fade(false);
+        assert_eq!(title.title_fade(at(6.0)), 0.0);
+        assert_eq!(
+            title.click_action(0.0, 0.0, (854.0, 480.0), Some(8)),
+            Action::None
+        );
+        assert!(matches!(title.mode, Mode::Realms(_)));
+        assert!(!title.fading.get());
+        assert_eq!(title.fade_in_start.get(), None);
+
+        // An externally owned settings screen (Options, here through the
+        // focused-button confirm) discards it as well.
+        title.mode = Mode::Main;
+        title.start_title_fade(false);
+        assert_eq!(title.title_fade(at(7.0)), 0.0);
+        title.focused_button = Some(3);
+        let (action, _) = title.confirm_key_size((854.0, 480.0));
+        assert_eq!(action, Action::Options);
+        assert!(!title.fading.get());
+        assert_eq!(title.fade_in_start.get(), None);
     }
 
     #[test]
@@ -5021,6 +5110,10 @@ mod classic_tests {
         );
         let mut title = Title::new(PathBuf::new(), root, "");
         title.splash = Some("Fade splash!".into());
+        // Pin the draw clock: separate real-clock reads would make the exact
+        // halfway alpha below drift with the host's scheduling.
+        let t0 = std::time::Instant::now();
+        title.fade_now_override.set(Some(t0));
         title.start_title_fade(false);
         // First draw: logo and edition transparent, splash faded out.
         let mut fresh = HudBatch::scratch([854, 480]);
@@ -5036,9 +5129,7 @@ mod classic_tests {
 
         // Halfway (1.5 s of 2 s): the logo is half-transparent white and the
         // splash (a widget) is at half alpha.
-        title.fade_in_start.set(Some(
-            std::time::Instant::now() - std::time::Duration::from_millis(1500),
-        ));
+        title.fade_now_override.set(Some(t0 + std::time::Duration::from_millis(1500)));
         let mut halfway = HudBatch::scratch([854, 480]);
         title.draw(&atlas, &mut halfway, (0.0, 0.0), false, &mut |_, _| {});
         assert_eq!(halfway.vertices[0].color, 0x7FFF_FFFF);
@@ -5053,9 +5144,7 @@ mod classic_tests {
         assert!((120..=135).contains(&splash_alpha), "{splash_alpha}");
 
         // Done (past 2 s): logo opaque again, splash at full alpha.
-        title.fade_in_start.set(Some(
-            std::time::Instant::now() - std::time::Duration::from_secs(3),
-        ));
+        title.fade_now_override.set(Some(t0 + std::time::Duration::from_secs(3)));
         let mut done = HudBatch::scratch([854, 480]);
         title.draw(&atlas, &mut done, (0.0, 0.0), false, &mut |_, _| {});
         assert_eq!(done.vertices[0].color, u32::MAX);

@@ -419,11 +419,16 @@ impl Game<'_> {
             let to = screen_view_with_id(&none, id);
             self.decide_screen(&from, &to, true)
         };
+        let accepted = matches!(decision, ScreenDecision::Open);
         if let ScreenDecision::Keep = decision {
             return;
         }
         if let Some(title) = self.title.as_mut() {
-            title.mode = mode;
+            if accepted {
+                title.apply_accepted_mode(mode);
+            } else {
+                title.mode = mode;
+            }
         }
         self.build_screen();
         self.screen_state.observed = self.observed_now();

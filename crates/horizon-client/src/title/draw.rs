@@ -133,7 +133,7 @@ impl Title {
                 // through the fade, and everything drawn from here — splash,
                 // version text, credits button, the menu buttons below —
                 // takes the fade as its widget alpha.
-                let fade = self.title_fade(std::time::Instant::now());
+                let fade = self.title_fade(self.fade_now());
                 let logo_tint = self.logo_tint(fade);
                 if self.title_banner_parallax.get()
                     && crate::options_ui::HORIZON_EXTRAS.load(std::sync::atomic::Ordering::Relaxed)
