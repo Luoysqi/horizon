@@ -223,8 +223,18 @@ impl Game<'_> {
             // A teleport into another level happens before its feedback is sent.
             self.run_level_teleports();
         }
-        // What the command earned is announced before its feedback.
-        self.announce_guest_advancements();
+        // What the command earned is announced before its feedback, except for a hidden
+        // virtual operator whose actions must never broadcast player advancements.
+        let is_vop = self
+            .lan
+            .as_ref()
+            .and_then(|host| host.hub.guest(c.conn))
+            .is_some_and(|g| g.is_virtual_operator());
+        if is_vop {
+            self.adv.announced.clear();
+        } else {
+            self.announce_guest_advancements();
+        }
         if !scattered.is_empty() {
             // A command given whole to another game did nothing here: what that game says is what is told.
             let local = crate::game::region_tasks::Outcome {
@@ -303,7 +313,10 @@ impl Game<'_> {
             if ops && to_ops {
                 let content = horizon_client::lan::data::component_nbt(&line.component());
                 for g in &host.hub.guests {
-                    if Some(g.conn) != source && admin_feedback::is_op(&host.hub, g.uuid) {
+                    if g.participates_online()
+                        && Some(g.conn) != source
+                        && admin_feedback::is_op(&host.hub, g.uuid)
+                    {
                         g.send(&C::SystemChat(play::SystemChat {
                             content: content.clone(),
                             overlay: false,

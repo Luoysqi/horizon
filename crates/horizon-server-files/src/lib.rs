@@ -19,3 +19,4 @@ pub mod profiles;
 pub mod properties;
 pub mod user_cache;
 pub mod user_lists;
+pub mod virtual_operator;
