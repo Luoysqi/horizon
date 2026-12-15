@@ -163,7 +163,7 @@ impl Game<'_> {
             return ask(stack);
         }
         if let Some((item, hurt)) = cache.as_ref()
-            && (std::sync::Arc::ptr_eq(item, &stack.item) || &**item == &*stack.item)
+            && (std::sync::Arc::ptr_eq(item, &stack.item) || item.as_str() == stack.item.as_str())
         {
             return *hurt;
         }
@@ -393,7 +393,7 @@ impl Game<'_> {
                             && in_fire_unpatched
                             && stack.data().is_none()
                             && (std::sync::Arc::ptr_eq(&in_fire_item, &stack.item)
-                                || &*in_fire_item == &*stack.item)
+                                || in_fire_item.as_str() == stack.item.as_str())
                         {
                             in_fire
                         } else {
@@ -500,7 +500,7 @@ impl Game<'_> {
                                 && in_fire_unpatched
                                 && stack.data().is_none()
                                 && (std::sync::Arc::ptr_eq(&in_fire_item, &stack.item)
-                                    || &*in_fire_item == &*stack.item)
+                                    || in_fire_item.as_str() == stack.item.as_str())
                             {
                                 in_fire
                             } else {

@@ -256,3 +256,5 @@ horizon_client::game::recipe_book::CheckAnswer::refreshes  kind=field  #22539
 horizon_client::game::native_entity_invulnerable::Game<'_>::saved_invulnerable_flag  #22673
 horizon_client::game::native_entity_invulnerable::Game<'_>::set_saved_invulnerable_flag  #22673
 horizon_client::game::native_entity_state::Body::Other::0  #22673
+horizon_client::motion::environment::cactus_contact  kind=fn  #23774
+horizon_client::entities::lava_cauldron_contacts  kind=fn  #23774
