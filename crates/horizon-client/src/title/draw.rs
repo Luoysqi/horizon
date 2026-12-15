@@ -133,7 +133,7 @@ impl Title {
                 // through the fade, and everything drawn from here — splash,
                 // version text, credits button, the menu buttons below —
                 // takes the fade as its widget alpha.
-                let fade = self.title_fade(std::time::Instant::now());
+                let fade = self.title_fade(self.fade_now());
                 let logo_tint = self.logo_tint(fade);
                 if self.title_banner_parallax.get()
                     && crate::options_ui::HORIZON_EXTRAS.load(std::sync::atomic::Ordering::Relaxed)
@@ -605,6 +605,30 @@ impl Title {
                 crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
                 phases(crate::screen_draw::RenderPhase::Background, batch);
                 self.draw_optimize(atlas, batch, w, h, &world.name);
+            }
+            Mode::ConfirmCreation { .. } => {
+                crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
+                phases(crate::screen_draw::RenderPhase::Background, batch);
+                let message = lang::get_or(
+                    "selectWorld.warning.experimental.question",
+                    "These settings are experimental and could one day stop working. Do you wish to proceed?",
+                );
+                let lines = wrapped(atlas, &message, w - 50.0);
+                self.message_lines.set(lines.len());
+                let top = confirm_top(h, lines.len());
+                centered(
+                    atlas,
+                    batch,
+                    &lang::get_or(
+                        "selectWorld.warning.experimental.title",
+                        "Warning! These settings are using experimental features",
+                    ),
+                    top,
+                    u32::MAX,
+                );
+                for (i, line) in lines.iter().enumerate() {
+                    centered(atlas, batch, line, top + 17.0 + i as f32 * 9.0, u32::MAX);
+                }
             }
             Mode::LowDiskSpace { .. } => {
                 crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
