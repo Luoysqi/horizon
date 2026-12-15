@@ -233,7 +233,7 @@ impl MobWorld<'_> {
                             if flags & data::ADJ_WATER_FLUID != 0
                                 && self.fluid_water_border(
                                     state,
-                                    self.path_type_from_loaded_state(pos, state, resolved),
+                                    self.classify_state_resolved(state, pos, resolved),
                                 )
                             {
                                 return PathType::WaterBorder;
@@ -243,7 +243,10 @@ impl MobWorld<'_> {
                         {
                             return PathType::FireInNeighbor;
                         }
-                        let own = self.path_type_from_loaded_state(pos, state, resolved);
+                        // No hooks: the type is the state's own, which the world's
+                        // per-position cache only holds because it computed it from the same
+                        // state (and drops it when the block changes).
+                        let own = self.classify_state_resolved(state, pos, resolved);
                         if let Some(adjacent) = data::vanilla_adjacent(own) {
                             return adjacent;
                         }
@@ -535,6 +538,9 @@ pub struct Finder<'a, 'w> {
     resolved: &'w [ResolvedState],
     fire_tag: FireTag<'w>,
     last_chunk: Cell<Option<CachedChunk<'w>>>,
+    /// The last section `check_neighbours` asked about: its chunk, its number, and whether none of
+    /// its block states can give a neighbour a type.
+    inert_section: Cell<Option<((i32, i32), usize, bool)>>,
     mob_on_rail: Cell<Option<bool>>,
     /// `PathFinder.distance` costs a step by its horizontal distance only:
     /// the warden's path finder (`Warden.createNavigation`).
@@ -674,6 +680,7 @@ impl<'a, 'w> Finder<'a, 'w> {
             resolved: w.data.resolved_states(w.facts),
             fire_tag: FireTag::of(w.block_tags),
             last_chunk: Cell::new(None),
+            inert_section: Cell::new(None),
             mob_on_rail: Cell::new(None),
             horizontal_step_cost: false,
             random: None,
@@ -714,9 +721,9 @@ impl<'a, 'w> Finder<'a, 'w> {
     }
     // --- world access -------------------------------------------------
     #[inline(always)]
-    fn block(&self, x: i32, y: i32, z: i32) -> BlockStateId {
+    fn chunk_at(&self, x: i32, z: i32) -> Option<&'w Chunk> {
         let key = (x >> 4, z >> 4);
-        let chunk = match self.last_chunk.get() {
+        match self.last_chunk.get() {
             Some(cached) if cached.key == key => cached.chunk,
             _ => {
                 let fetched = self.w.world.chunks.get_chunk(key.0, key.1);
@@ -726,8 +733,11 @@ impl<'a, 'w> Finder<'a, 'w> {
                 }));
                 fetched
             }
-        };
-        match chunk {
+        }
+    }
+    #[inline(always)]
+    fn block(&self, x: i32, y: i32, z: i32) -> BlockStateId {
+        match self.chunk_at(x, z) {
             Some(chunk) => chunk.block(x & 15, y, z & 15),
             None => self.w.world.air,
         }
@@ -865,10 +875,61 @@ impl<'a, 'w> Finder<'a, 'w> {
         }
     }
     fn check_neighbours(&self, x: i32, y: i32, z: i32, t: PathType) -> PathType {
+        if self.neighbourhood_is_inert(x, y, z) {
+            return t;
+        }
         self.w
             .check_neighbours_with([x, y, z], t, self.resolved, self.fire_tag, |bx, by, bz| {
                 self.block(bx, by, bz)
             })
+    }
+    /// Whether the 26 neighbours of a position are all in one section none of whose block states
+    /// can give a node a neighbour type (a hazard, a fire, water, lava): `check_neighbours_with`
+    /// then reads all of them and answers `t`, so none need be read. The section's palette is
+    /// asked once; a palette holds every state the section has, and more for states long gone.
+    /// Only without mod hooks and a custom fire tag, where a state alone decides.
+    fn neighbourhood_is_inert(&self, x: i32, y: i32, z: i32) -> bool {
+        if self.w.mob_hooks.is_some() || matches!(self.fire_tag, FireTag::Custom(_)) {
+            return false;
+        }
+        // The column of the neighbours stays in the chunk, and the three levels in one section.
+        if !(1..15).contains(&(x & 15)) || !(1..15).contains(&(z & 15)) {
+            return false;
+        }
+        let Some(chunk) = self.chunk_at(x, z) else {
+            return false;
+        };
+        let (Some((below, _)), Some((above, blocks))) = (
+            chunk.section_blocks(y.saturating_sub(1)),
+            chunk.section_blocks(y.saturating_add(1)),
+        ) else {
+            return false;
+        };
+        let key = (x >> 4, z >> 4);
+        if let Some((k, s, inert)) = self.inert_section.get()
+            && k == key
+            && s == above
+        {
+            return below == above && inert;
+        }
+        // A global palette lists every state there is; leave such a section to the reads.
+        let inert = blocks.bits() <= 8
+            && !blocks.maybe_has(|v| {
+                let state = BlockStateId(v);
+                let flags = self.resolved.get(v as usize).map_or_else(
+                    || data::adjacent_flags_for_facts(self.w.facts.get(state)),
+                    ResolvedState::adjacent_flags,
+                );
+                flags != 0
+                    || data::vanilla_adjacent(self.w.classify_state_resolved(
+                        state,
+                        [x, y, z],
+                        self.resolved,
+                    ))
+                    .is_some()
+            });
+        self.inert_section.set(Some((key, above, inert)));
+        below == above && inert
     }
     fn fly_path_type(&self, x: i32, y: i32, z: i32) -> PathType {
         let mut t = self.type_from_state(x, y, z);
@@ -2701,5 +2762,196 @@ mod tests {
             ran,
             "prepared vanilla resources are needed for this daily test"
         );
+    }
+
+    /// `Finder::check_neighbours` reads no block of a section whose palette holds no state that
+    /// types a neighbour; the water one level above the section's top is in another section and
+    /// must still give the cells under it their border.
+    #[test]
+    #[ignore = "daily"]
+    fn a_section_without_hazards_still_sees_a_hazard_in_the_next_section() {
+        let ran = crate::mobs::world::with_built_test_world(
+            &[],
+            |world, registry| {
+                world.enable_path_type_cache();
+                world
+                    .chunks
+                    .insert((0, 0), std::sync::Arc::new(Chunk::empty(0, 0)));
+                let stone = registry.default_state("minecraft:stone").unwrap();
+                let water = registry.default_state("minecraft:water").unwrap();
+                // Sections cover y 64..=79 and 80..=95: a floor in each, and water in the upper.
+                for x in 0..16 {
+                    for z in 0..16 {
+                        world.set(x, 64, z, stone).unwrap();
+                        world.set(x, 78, z, stone).unwrap();
+                    }
+                }
+                world.set(8, 80, 8, water).unwrap();
+            },
+            |w, _| {
+                let mob = test_path_mob(Vec3::new(0.5, 65.0, 0.5), 0.6, 1.8);
+                let finder = Finder::new(w, &mob, Evaluator::Walk);
+                for y in [65, 79] {
+                    for x in 1..15 {
+                        for z in 1..15 {
+                            assert_eq!(
+                                finder.walk_path_type(x, y, z),
+                                w.path_type_static(x, y, z),
+                                "({x}, {y}, {z})"
+                            );
+                        }
+                    }
+                }
+                // Independent of both paths: nothing touches the lower floor's neighbours, and the
+                // water is the next section's, beside the cell above the upper floor.
+                assert_eq!(finder.walk_path_type(3, 65, 3), PathType::Walkable);
+                assert_eq!(finder.walk_path_type(7, 79, 7), PathType::WaterBorder);
+                assert_eq!(finder.walk_path_type(5, 79, 5), PathType::Walkable);
+            },
+        );
+        assert!(
+            ran,
+            "prepared vanilla resources are needed for this daily test"
+        );
+    }
+
+    /// Microbenchmark of `Finder::find` on a fixed scatter of obstacles, with a
+    /// digest of every path it returns: `cargo test --release -p horizon-client
+    /// --lib finder_bench -- --ignored --nocapture`. A change that keeps the
+    /// digest and lowers the time found the same paths faster.
+    #[test]
+    #[ignore = "bench"]
+    fn finder_bench() {
+        for hazards in [true, false] {
+            finder_bench_scene(hazards);
+        }
+    }
+
+    fn finder_bench_scene(hazards: bool) {
+        use std::time::Instant;
+        let ran = crate::mobs::world::with_built_test_world(
+            &[],
+            |world, registry| {
+                world.enable_path_type_cache();
+                for cx in -1..=1 {
+                    for cz in -1..=1 {
+                        world
+                            .chunks
+                            .insert((cx, cz), std::sync::Arc::new(Chunk::empty(cx, cz)));
+                    }
+                }
+                let stone = registry.default_state("minecraft:stone").unwrap();
+                let water = registry.default_state("minecraft:water").unwrap();
+                let berry = registry
+                    .default_state("minecraft:sweet_berry_bush")
+                    .unwrap();
+                for x in -12..=28 {
+                    for z in -12..=28 {
+                        world.set(x, 64, z, stone).unwrap();
+                    }
+                }
+                let mut seed = 0x2545_f491_4f6c_dd1d_u64;
+                let mut next = move || {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    seed
+                };
+                for x in -12..=28 {
+                    for z in -12..=28 {
+                        let r = next() % 100;
+                        if r < 10 {
+                            world.set(x, 65, z, stone).unwrap();
+                            world.set(x, 66, z, stone).unwrap();
+                        } else if hazards && r < 13 {
+                            world.set(x, 65, z, berry).unwrap();
+                        } else if hazards && r < 18 {
+                            world.set(x, 64, z, water).unwrap();
+                        }
+                    }
+                }
+            },
+            |w, _| {
+                let chicken = test_path_mob(Vec3::new(0.5, 65.0, 0.5), 0.4, 0.7);
+                let man = test_path_mob(Vec3::new(0.5, 65.0, 0.5), 0.6, 1.8);
+                let big = test_path_mob(Vec3::new(0.5, 65.0, 0.5), 1.4, 2.7);
+                let mut swimmer = test_path_mob(Vec3::new(0.5, 64.0, 0.5), 0.6, 0.6);
+                swimmer.in_water = true;
+                let flyer = test_path_mob(Vec3::new(0.5, 70.0, 0.5), 0.6, 0.6);
+                let mut pairs = Vec::new();
+                let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+                let mut next = move || {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    seed
+                };
+                for _ in 0..12 {
+                    let a = [(next() % 41) as i32 - 12, (next() % 41) as i32 - 12];
+                    let b = [(next() % 41) as i32 - 12, (next() % 41) as i32 - 12];
+                    pairs.push((a, b));
+                }
+                let mut digest = 0xcbf2_9ce4_8422_2325_u64;
+                let mut queries = 0u32;
+                let run = |digest: &mut u64, queries: &mut u32| {
+                    for &(a, b) in &pairs {
+                        for (mob, eval, rise, max_len, visited) in [
+                            (&chicken, Evaluator::Walk, 65, 32.0, 400),
+                            (&man, Evaluator::Walk, 65, 48.0, 800),
+                            (&big, Evaluator::Walk, 65, 48.0, 800),
+                            (&swimmer, Evaluator::Swim { breach: true }, 64, 24.0, 400),
+                            (&flyer, Evaluator::Fly, 70, 32.0, 400),
+                        ] {
+                            let mut mob = mob.clone();
+                            mob.position = Vec3::new(
+                                f64::from(a[0]) + 0.5,
+                                f64::from(rise),
+                                f64::from(a[1]) + 0.5,
+                            );
+                            let path = Finder::new(w, &mob, eval).find(
+                                &[[b[0], rise, b[1]]],
+                                max_len,
+                                0,
+                                visited,
+                            );
+                            *queries += 1;
+                            let mut mix = |v: u64| {
+                                *digest = (*digest ^ v).wrapping_mul(0x0100_0000_01b3);
+                            };
+                            match path {
+                                None => mix(0xdead),
+                                Some(p) => {
+                                    mix(u64::from(p.reached));
+                                    for n in &p.nodes {
+                                        mix(n.x as u32 as u64);
+                                        mix(n.y as u32 as u64);
+                                        mix(n.z as u32 as u64);
+                                        mix(n.kind as u64);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                };
+                run(&mut digest, &mut queries); // warm up, and the digest
+                let mut per_query = Vec::new();
+                for _ in 0..15 {
+                    let (mut d, mut q) = (0u64, 0u32);
+                    let start = Instant::now();
+                    for _ in 0..10 {
+                        run(&mut d, &mut q);
+                    }
+                    per_query.push(start.elapsed().as_nanos() as f64 / f64::from(q));
+                }
+                per_query.sort_by(f64::total_cmp);
+                println!(
+                    "FINDER_BENCH hazards={hazards} digest={digest:016x} queries={queries} min_ns={:.0} median_ns={:.0} max_ns={:.0}",
+                    per_query[0],
+                    per_query[per_query.len() / 2],
+                    per_query[per_query.len() - 1]
+                );
+            },
+        );
+        assert!(ran, "prepared vanilla resources are needed for this bench");
     }
 }
