@@ -809,6 +809,15 @@ impl Game<'_> {
         blow: Option<(String, Option<u32>)>,
     ) {
         const TRIGGER: &str = "minecraft:entity_killed_player";
+        // The integrated owner already fired it in its serving turn
+        // (`record_combat`'s local drain); a LAN guest's fires only here.
+        if self
+            .guest_combat
+            .get(&conn)
+            .is_some_and(|c| c.killed_player_already_fired())
+        {
+            return;
+        }
         let now = self.world.game_time;
         let Some(id) = self
             .guest_combat

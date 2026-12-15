@@ -1,6 +1,9 @@
-# The local player's enter_block, slide_down_block and entity_killed_player criteria and the guest's enter_block: prepared resources.
+# The local player's and the integrated owner's enter_block, slide_down_block and entity_killed_player criteria and the guest's enter_block: prepared resources.
 # PACKAGE TEST TARGET daily REASON, sorted.
 horizon-client game::advancements::local_player_triggers_tests::a_guest_entering_a_block_still_grants_once lib daily resources
+horizon-client game::advancements::local_player_triggers_tests::integrated_owner_death_by_a_zombie_grants lib daily resources
+horizon-client game::advancements::local_player_triggers_tests::integrated_owner_enter_block_grants lib daily resources
+horizon-client game::advancements::local_player_triggers_tests::integrated_owner_honey_slide_grants lib daily resources
 horizon-client game::advancements::local_player_triggers_tests::local_death_by_a_zombie_grants_entity_killed_player lib daily resources
 horizon-client game::advancements::local_player_triggers_tests::local_enter_block_grants lib daily resources
 horizon-client game::advancements::local_player_triggers_tests::local_honey_slide_grants_on_the_twentieth_tick lib daily resources

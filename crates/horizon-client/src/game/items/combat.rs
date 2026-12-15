@@ -302,6 +302,12 @@ impl CombatTracker {
     }
     /// `CombatTracker.getKiller`'s credited attacker: the entity that last
     /// hurt the body, within a hundred ticks of the hurt.
+    /// Whether `entity_killed_player` already fired for this death (the
+    /// local player's drain in `record_combat`); `guest_die` then owes
+    /// the integrated owner nothing more.
+    pub(in crate::game) fn killed_player_already_fired(&self) -> bool {
+        self.killed_player_fired
+    }
     pub(super) fn kill_credit(&self, now: i64) -> Option<u32> {
         let ((id, _), at) = self.last_hurt_by.as_ref()?;
         (now - at <= 100).then_some(*id)
@@ -705,15 +711,39 @@ impl Game<'_> {
         self.combat.projectile_direct = None;
         self.combat.projectile_attacker = None;
         self.combat.fall_before = self.player.as_ref().map_or(0.0, |p| p.fall_distance);
-        // The local (in-place) player's block-contact criteria and death
-        // trigger: a guest turn's events are drained by the guest's own
-        // body (`guest_body`), which shares `drain_motion_triggers`, and a
-        // guest's death fires from `guest_die`.
-        if self.lan_acting.is_none() {
+        // The local player's block-contact criteria and death trigger: a
+        // LAN guest's turn drains theirs in its body (`guest_body`) and its
+        // death fires from `guest_die`; the integrated owner's serving turn
+        // and the in-place player drain here, exactly once per event.
+        if self.acting_is_local_player() {
             self.drain_motion_triggers(events);
             self.local_killed_player_trigger();
         }
     }
+    /// Whether `conn` is the integrated server's owner: the guest whose
+    /// uuid is the host's owner (`IntegratedServer`'s own player), as
+    /// opposed to a LAN guest.
+    pub(in crate::game) fn conn_is_integrated_owner(&self, conn: u32) -> bool {
+        let Some(host) = self.lan.as_ref() else {
+            return false;
+        };
+        let Some(owner) = host.owner.as_ref() else {
+            return false;
+        };
+        host.hub.guest(conn).is_some_and(|g| g.uuid == owner.uuid)
+    }
+
+    /// Whether the player in place is the local player: nobody acting (the
+    /// in-place host player), or the integrated owner in its serving turn.
+    /// A LAN guest's turn is not: its drains stay in `guest_body` and
+    /// `guest_die`, unchanged.
+    pub(in crate::game) fn acting_is_local_player(&self) -> bool {
+        match self.lan_acting {
+            None => true,
+            Some(conn) => self.conn_is_integrated_owner(conn),
+        }
+    }
+
     /// `Entity.awardKillScore` for the local player: when the damage this
     /// drain recorded killed them, `entity_killed_player` with the entity
     /// the combat record credits (`LivingEntity.getKillCredit`) and the

@@ -469,8 +469,12 @@ impl Game<'_> {
             });
         }
         // ServerPlayer.onInsideBlock and HoneyBlock's slide criterion, for
-        // the player who moved: the shared drain the local player uses.
-        self.as_guest(conn, |game| game.drain_motion_triggers(&events));
+        // the player who moved: the shared drain. The integrated owner's
+        // serving turn already drained them in `record_combat` (exactly
+        // once, in-turn); a LAN guest's drain is here.
+        if !self.conn_is_integrated_owner(conn) {
+            self.as_guest(conn, |game| game.drain_motion_triggers(&events));
+        }
         for event in events {
             match event {
                 MotionEvent::Health(horizon_client::health::HealthEvent::DamageBroadcast {
