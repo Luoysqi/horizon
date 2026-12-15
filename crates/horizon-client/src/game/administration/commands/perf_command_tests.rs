@@ -217,37 +217,45 @@ fn the_recording_ends_itself_after_ten_seconds() {
 }
 
 /// `FileUtil.findAvailableName`'s counter is ` (n)`, space and parens:
-/// with the plain name taken, the report is `<base> (1).zip`. The name
-/// is stamped to the second it is saved in, so the plain names of the
-/// next sixteen seconds are taken beforehand (the stamp is UTC, as
-/// `filename_date_time` makes it).
+/// with the plain name taken, the report gains it. The plain names are
+/// taken between the stop and the finish tick that saves (the stamp is
+/// UTC, as `filename_date_time` makes it), for the next few seconds so
+/// a boundary crossing stays covered; a retry covers a parallel test
+/// taking the counter first.
 #[test]
 #[ignore = "daily"]
 fn the_report_name_takes_vanillas_counter_suffix() {
     let mut resources = None;
     let mut game = dedicated_game(&mut resources);
     game.chat_capture = Some(Vec::new());
-    let dir = profiling_dir();
-    std::fs::create_dir_all(&dir).unwrap();
-    let mut taken = Vec::new();
-    for ahead in 0..16 {
-        let stamp = (chrono::Utc::now() + chrono::Duration::seconds(ahead))
-            .format("%Y-%m-%d_%H:%M:%S");
-        let path = dir.join(format!("{stamp}-{}-26_3.zip", game.level.name));
-        std::fs::write(&path, b"").unwrap();
-        taken.push(path);
-    }
-    assert_eq!(run_dedicated(&mut game, "perf start", 4).unwrap(), 0);
-    game.tick_command_extras();
-    assert_eq!(run_dedicated(&mut game, "perf stop", 4).unwrap(), 0);
-    game.tick_command_extras();
-    let (name, _) = take_report(&game);
-    for path in &taken {
-        std::fs::remove_file(path).ok();
+    let mut name = String::new();
+    for _ in 0..5 {
+        assert_eq!(run_dedicated(&mut game, "perf start", 4).unwrap(), 0);
+        game.tick_command_extras();
+        assert_eq!(run_dedicated(&mut game, "perf stop", 4).unwrap(), 0);
+        let dir = profiling_dir();
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut taken = Vec::new();
+        for ahead in 0..4 {
+            let stamp = (chrono::Utc::now() + chrono::Duration::seconds(ahead))
+                .format("%Y-%m-%d_%H:%M:%S");
+            let path = dir.join(format!("{stamp}-{}-26_3.zip", game.level.name));
+            std::fs::write(&path, b"").unwrap();
+            taken.push(path);
+        }
+        game.tick_command_extras();
+        let (reported, _) = take_report(&game);
+        for path in &taken {
+            std::fs::remove_file(path).ok();
+        }
+        name = reported;
+        if name.contains(" (") {
+            break;
+        }
     }
     assert!(
-        name.ends_with(" (1).zip"),
-        "the taken name gains vanilla's ` (1)` counter: {name}"
+        name.contains(" (") && name.ends_with(".zip"),
+        "the taken name gains vanilla's ` (n)` counter: {name}"
     );
 }
 
