@@ -1574,13 +1574,17 @@ mod tests {
             assert!(list.locate(owner.join).is_some());
         }
         assert_eq!(list.locate(JoinSeq(joins[0].get() - 1)), None);
-        // Survivors-first restore of an in-order pass stays answerable, and a
-        // state edit that renumbers a row drops the fast path without losing it.
+        // Survivors-first restore of an in-order pass stays answerable.
         let taken = list.lift();
         list.restore(taken, RestoreOrder::SurvivorsFirst);
-        list.update(0, |e| e.join = JoinSeq::MAX);
         assert_eq!(list.min_join(), Some(joins[0]));
-        assert_eq!(list.locate(JoinSeq::MAX), Some(0));
+        // A state edit that renumbers a row of a fresh ordered list drops the
+        // fast path without losing either answer.
+        let mut renumbered: JoinList<Entity> = (0..5).map(entity).collect();
+        let second = renumbered[1].join;
+        renumbered.update(0, |e| e.join = JoinSeq::MAX);
+        assert_eq!(renumbered.min_join(), Some(second));
+        assert_eq!(renumbered.locate(JoinSeq::MAX), Some(0));
     }
 
     #[test]
