@@ -76,6 +76,12 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:
+    from . import lab
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import lab
+
 ROOT = Path(__file__).resolve().parent.parent
 
 EXIT_INCONCLUSIVE = 2
@@ -1018,10 +1024,10 @@ def args_callgrind_only(results_dir):
 
 
 def default_resources_src():
-    local = ROOT / ".local" / "horizon-client" / "26.3"
+    local = lab.RESOURCES
     if local.exists():
         return str(local)
-    shared = Path("/home/bob/Documents/horizon/.local/horizon-client/26.3")
+    shared = Path("/home/bob/Documents/horizon/.local/horizon-client") / lab.VERSION
     return str(shared)
 
 
@@ -1114,12 +1120,14 @@ def cmd_run(args):
             src = args.resources_src or default_resources_src()
             if not Path(src).exists():
                 raise SystemExit(f"--with-resources: resources not found at {src}")
-            ok, out = rsync_upload(box_id, src, "~/.local/horizon-client/26.3", timeout=1800)
+            ver = lab.VERSION
+            remote_resources = f"~/.local/horizon-client/{ver}"
+            ok, out = rsync_upload(box_id, src, remote_resources, timeout=1800)
             # rsync into a non-existent target can land beside it; normalise remotely.
             rc2, _ = bs_run(
                 box_id,
                 "mkdir -p ~/.local/horizon-client && "
-                "if [ -d ~/.local/horizon-client/26.3/26.3 ]; then mv ~/.local/horizon-client/26.3/26.3 ~/26.3-tmp && rm -rf ~/.local/horizon-client/26.3 && mv ~/26.3-tmp ~/.local/horizon-client/26.3; fi; ls ~/.local/horizon-client/26.3 | head",
+                f"if [ -d ~/.local/horizon-client/{ver}/{ver} ]; then mv ~/.local/horizon-client/{ver}/{ver} ~/{ver}-tmp && rm -rf ~/.local/horizon-client/{ver} && mv ~/{ver}-tmp ~/.local/horizon-client/{ver}; fi; ls ~/.local/horizon-client/{ver} | head",
                 timeout=300,
             )
             if not ok or rc2 != 0:
@@ -1264,7 +1272,7 @@ def add_run_args(parser):
     parser.add_argument("--bench-home", help="remote bench dir (default $HOME/save-load-bench/<label>)")
     parser.add_argument("--label", help="label for bench_home and the default results dir")
     parser.add_argument("--results-dir", help="local results dir (default .local/save-load-bench/<label>)")
-    parser.add_argument("--with-resources", action="store_true", help="rsync .local/horizon-client/26.3 to the box first (only benches that need game resources)")
+    parser.add_argument("--with-resources", action="store_true", help=f"rsync .local/horizon-client/{lab.VERSION} to the box first (only benches that need game resources)")
     parser.add_argument("--resources-src", help="resources source dir when --with-resources is set")
     parser.add_argument("--skip-build", action="store_true", help="reuse binaries already in bench_home/bin on the box (with --box-id)")
     parser.add_argument("--allow-same-binary", action="store_true", help="proceed even if base/branch binary sha256 are identical (helper smoke tests only; no win can be claimed)")
