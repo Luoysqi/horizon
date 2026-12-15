@@ -30,6 +30,7 @@ pub(super) struct ItemId {
 }
 
 /// Where a name leads.
+#[derive(Clone)]
 pub(super) enum Found {
     Item(ItemId),
     /// A path outside the indexed crates (`std::…`, `serde_json::…`), as written.
@@ -47,6 +48,11 @@ pub(super) struct Index<'a> {
     depth: usize,
     /// Every source file read, for the build script to track.
     pub(super) read: std::cell::RefCell<Vec<std::path::PathBuf>>,
+    /// Successful [`Index::resolve`] answers by `(module, name)`. Modules are only
+    /// appended and their items never change, so an answer cannot go stale.
+    resolved: HashMap<(usize, String), Found>,
+    /// Successful top-level [`Index::resolve_path`] answers by `(module, path)`.
+    resolved_paths: HashMap<(usize, Vec<String>), Found>,
     /// Crates added for one consumer beside [`CRATES`] ([`Index::add_crate`]).
     extra: Vec<(&'static str, &'static str)>,
 }
@@ -84,6 +90,8 @@ impl<'a> Index<'a> {
             by_path: HashMap::new(),
             depth: 0,
             read: Default::default(),
+            resolved: HashMap::new(),
+            resolved_paths: HashMap::new(),
             extra: Vec::new(),
         }
     }
@@ -209,6 +217,9 @@ impl<'a> Index<'a> {
     /// What `name` means in `module`: an item defined there, a `use` of it, or a glob import
     /// that provides it.
     pub(super) fn resolve(&mut self, module: usize, name: &str) -> Result<Found, String> {
+        if let Some(found) = self.resolved.get(&(module, name.to_owned())) {
+            return Ok(found.clone());
+        }
         self.depth += 1;
         if self.depth > 64 {
             self.depth = 0;
@@ -221,10 +232,13 @@ impl<'a> Index<'a> {
         }
         let found = self.lookup(module, name, &mut Vec::new());
         self.depth = self.depth.saturating_sub(1);
-        found?.ok_or_else(|| {
+        let found = found?.ok_or_else(|| {
             let m = &self.modules[module];
             format!("{name} not found in {}::{}", m.krate, m.path.join("::"))
-        })
+        })?;
+        self.resolved
+            .insert((module, name.to_owned()), found.clone());
+        Ok(found)
     }
 
     fn lookup(
@@ -272,6 +286,24 @@ impl<'a> Index<'a> {
 
     /// What the path `path`, written in `module`, names.
     pub(super) fn resolve_path(&mut self, module: usize, path: &[String]) -> Result<Found, String> {
+        // Only a top-level answer is cached: nested ones may have taken the
+        // external fallback because resolution ran out of depth, below.
+        if self.depth == 0
+            && let Some(found) = self.resolved_paths.get(&(module, path.to_vec()))
+        {
+            return Ok(found.clone());
+        }
+        let found = self.resolve_path_inner(module, path);
+        if self.depth == 0
+            && let Ok(answer) = &found
+        {
+            self.resolved_paths
+                .insert((module, path.to_vec()), answer.clone());
+        }
+        found
+    }
+
+    fn resolve_path_inner(&mut self, module: usize, path: &[String]) -> Result<Found, String> {
         if path.len() == 1 {
             return self.resolve(module, &path[0]);
         }
