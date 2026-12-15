@@ -6663,11 +6663,26 @@ mod lava_cauldron_probe_tests {
             ("item inside", entity_box(0.5, 64.5, 0.5, 0.25, 0.25), 1),
         ];
         for (name, bounds, expected) in cases {
-            assert_eq!(
-                lava_cauldron_contacts(&world, &registry, bounds),
-                expected,
-                "{name}"
-            );
+            // The fused item scan's cauldron count for `bounds`: blocks in
+            // the deflated range passing the singular shape test.
+            let epsilon = f64::from(1e-5_f32);
+            let candidates = bounds.deflate(Vec3::new(epsilon, epsilon, epsilon));
+            let (lo, hi) = (candidates.min_position(), candidates.max_position());
+            let mut contacts = 0;
+            for x in lo.x.floor_i32()..=hi.x.floor_i32() {
+                for y in lo.y.floor_i32()..=hi.y.floor_i32() {
+                    for z in lo.z.floor_i32()..=hi.z.floor_i32() {
+                        if registry
+                            .state(world.block(x, y, z))
+                            .is_some_and(|s| s.name == "minecraft:lava_cauldron")
+                            && lava_cauldron_contact(bounds, x, y, z)
+                        {
+                            contacts += 1;
+                        }
+                    }
+                }
+            }
+            assert_eq!(contacts, expected, "{name}");
         }
     }
 }
