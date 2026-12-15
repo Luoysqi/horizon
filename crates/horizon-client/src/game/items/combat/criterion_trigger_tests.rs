@@ -34,7 +34,10 @@ fn tree_with(criteria: &[(&str, &str, serde_json::Value)]) -> Tree {
 }
 
 fn game_with(criteria: &[(&str, &str, serde_json::Value)]) -> Game<'static> {
-    let mut game = server_game();
+    // The borrowed-resources slot `server_game` takes, leaked so the
+    // returned game is 'static, as the fixture's own wrapper used to do.
+    let resources: &'static mut Option<Arc<crate::game::Resources>> = Box::leak(Box::new(None));
+    let mut game = server_game(resources);
     game.options.dedicated = None;
     game.build_registries();
     let mut player = PlayerMotion::new(game.motion, Vec3::new(0.5, 64.0, 0.5)).unwrap();
@@ -169,17 +172,139 @@ fn entity_hurt_player_fires_for_mob_and_environmental_hurts() {
         "a dealt-3 hit granted the dealt-4 criterion"
     );
 
-    // A fall: no causing entity, still ENTITY_HURT_PLAYER in vanilla.
-    let mut game = game_with(&[(
-        "test:fall",
-        "minecraft:entity_hurt_player",
-        serde_json::json!({"damage": {"dealt": 5.0}}),
-    )]);
+    // A fall: no causing entity, still ENTITY_HURT_PLAYER in vanilla, and
+    // direct: a sourceless `DamageSource` has direct == causing (both
+    // absent), so it satisfies `is_direct: true`, never `false`.
+    let mut game = game_with(&[
+        (
+            "test:fall",
+            "minecraft:entity_hurt_player",
+            serde_json::json!({"damage": {"dealt": 5.0}}),
+        ),
+        (
+            "test:fall_direct",
+            "minecraft:entity_hurt_player",
+            serde_json::json!({"damage": {"type": {"is_direct": true}, "dealt": 5.0}}),
+        ),
+        (
+            "test:fall_indirect",
+            "minecraft:entity_hurt_player",
+            serde_json::json!({"damage": {"type": {"is_direct": false}, "dealt": 5.0}}),
+        ),
+    ]);
     game.hurt_player_by("minecraft:fall", 5.0);
     let events = std::mem::take(&mut game.player.as_mut().unwrap().events);
     game.record_combat(&events);
     assert!(
         game.adv.progress.has("test:fall", "hit"),
         "environmental hurt fired no entity_hurt_player"
+    );
+    assert!(
+        game.adv.progress.has("test:fall_direct", "hit"),
+        "a sourceless fall is direct (direct == causing, both absent)"
+    );
+    assert!(
+        !game.adv.progress.has("test:fall_indirect", "hit"),
+        "a sourceless fall granted an is_direct: false criterion"
+    );
+}
+
+/// A sulfur cube with a block shrugs a spear hit off before the
+/// `LivingEntity.hurtServer` tail: the hurt reports success (the cube is
+/// only knocked about) but `PLAYER_HURT_ENTITY` must not fire. Without the
+/// block the same spear hit reaches the tail and fires.
+#[test]
+#[ignore = "daily"]
+fn an_immune_sulfur_cube_spear_hit_fires_no_player_hurt_entity() {
+    let at = [0.5, 64.0, 0.5];
+    let mut game = game_with(&[(
+        "test:cube",
+        "minecraft:player_hurt_entity",
+        serde_json::json!({"damage": {"dealt": 4.0}}),
+    )]);
+    mob(&mut game, 42, "minecraft:sulfur_cube", Vec3::new(1.5, 64.0, 0.5));
+    game.mobs[0].extra.set_body(Some("minecraft:magma_block".into()));
+    assert!(
+        game.hurt_by_player(0, 4.0, Damage::spear(at)),
+        "the cube shrugs the hit off, reporting success"
+    );
+    assert!(
+        !game.adv.progress.has("test:cube", "hit"),
+        "immune spear hit fired player_hurt_entity without the hurt tail"
+    );
+
+    let mut game = game_with(&[(
+        "test:cube",
+        "minecraft:player_hurt_entity",
+        serde_json::json!({"damage": {"dealt": 4.0}}),
+    )]);
+    mob(&mut game, 42, "minecraft:sulfur_cube", Vec3::new(1.5, 64.0, 0.5));
+    assert!(game.hurt_by_player(0, 4.0, Damage::spear(at)), "spear hurt refused");
+    assert!(
+        game.adv.progress.has("test:cube", "hit"),
+        "spear hit on a block-less cube fired no player_hurt_entity"
+    );
+}
+
+/// `ENTITY_HURT_PLAYER` reads the player's effects at the hurt, not when
+/// the stashed view drains: levitation applied after the hit (a shulker
+/// bullet) cannot satisfy the criterion on that hit, but levitation
+/// already present at the hurt can.
+#[test]
+#[ignore = "daily"]
+fn entity_hurt_player_reads_effects_at_the_hurt_not_the_drain() {
+    let criteria = [
+        (
+            "test:levitating",
+            "minecraft:entity_hurt_player",
+            serde_json::json!({
+                "player": {"effects": {"minecraft:levitation": {}}},
+                "damage": {"dealt": 3.0},
+            }),
+        ),
+        (
+            "test:plain",
+            "minecraft:entity_hurt_player",
+            serde_json::json!({"damage": {"dealt": 3.0}}),
+        ),
+    ];
+    // Levitation lands between the hurt and the drain: no grant for it.
+    let mut game = game_with(&criteria);
+    mob(&mut game, 42, "minecraft:zombie", Vec3::new(2.5, 64.0, 0.5));
+    assert!(game.hurt_player_from(
+        3.0,
+        Some([2.5, 64.0, 0.5]),
+        "minecraft:mob_attack",
+        Some(Some(42)),
+        false,
+    ));
+    game.give_player_effect("minecraft:levitation", 100, 0);
+    let events = std::mem::take(&mut game.player.as_mut().unwrap().events);
+    game.record_combat(&events);
+    assert!(
+        game.adv.progress.has("test:plain", "hit"),
+        "mob hit fired no entity_hurt_player"
+    );
+    assert!(
+        !game.adv.progress.has("test:levitating", "hit"),
+        "levitation applied after the hurt granted on that hurt"
+    );
+
+    // Levitation already up at the hurt: grants.
+    let mut game = game_with(&criteria);
+    mob(&mut game, 42, "minecraft:zombie", Vec3::new(2.5, 64.0, 0.5));
+    game.give_player_effect("minecraft:levitation", 100, 0);
+    assert!(game.hurt_player_from(
+        3.0,
+        Some([2.5, 64.0, 0.5]),
+        "minecraft:mob_attack",
+        Some(Some(42)),
+        false,
+    ));
+    let events = std::mem::take(&mut game.player.as_mut().unwrap().events);
+    game.record_combat(&events);
+    assert!(
+        game.adv.progress.has("test:levitating", "hit"),
+        "levitation present at the hurt fired no entity_hurt_player"
     );
 }

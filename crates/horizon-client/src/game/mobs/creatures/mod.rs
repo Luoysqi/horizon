@@ -4811,25 +4811,31 @@ impl Game<'_> {
                 .or(owner)
                 .and_then(|id| self.mob_index.get(&self.mobs, id))
                 .map(|m| self.mob_entity(m));
-            self.combat.criterion_views.push(horizon_client::advancements::DamageView {
-                kind: damage_type.to_owned(),
-                // Arrows and the like name no direct entity here; a
-                // rocket's burst names the rocket.
-                direct: if rocket {
-                    Some(horizon_client::advancements::EntityView {
-                        kind: "minecraft:firework_rocket".to_owned(),
-                        position: from.unwrap_or_default(),
-                        ..Default::default()
-                    })
-                } else {
-                    source.clone().filter(|_| !projectile)
+            self.combat.criterion_views.push((
+                horizon_client::advancements::DamageView {
+                    kind: damage_type.to_owned(),
+                    // Arrows and the like name no direct entity here; a
+                    // rocket's burst names the rocket.
+                    direct: if rocket {
+                        Some(horizon_client::advancements::EntityView {
+                            kind: "minecraft:firework_rocket".to_owned(),
+                            position: from.unwrap_or_default(),
+                            ..Default::default()
+                        })
+                    } else {
+                        source.clone().filter(|_| !projectile)
+                    },
+                    is_direct: !projectile,
+                    source,
+                    original: amount,
+                    actual: outcome.dealt,
+                    blocked: outcome.blocked > 0.0,
                 },
-                is_direct: !projectile,
-                source,
-                original: amount,
-                actual: outcome.dealt,
-                blocked: outcome.blocked > 0.0,
-            });
+                // The player's effects at the hurt, before any the hit
+                // applies afterwards (a shulker bullet's levitation): the
+                // trigger reads these, not the drain-time effects.
+                self.player_effect_views(),
+            ));
         }
         if raised {
             let source = HurtSource {

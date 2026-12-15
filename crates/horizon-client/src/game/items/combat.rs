@@ -105,11 +105,15 @@ pub(super) struct CombatTracker {
     /// `pending` for a direct entity with no causing entity: only its name.
     pending_direct: Vec<(String, Text)>,
     /// `ENTITY_HURT_PLAYER` views stashed by the hurts that know their
-    /// causing and direct entities (`hurt_player_from`, a falling block):
-    /// fired by `record_combat` when the hurt's `Criterion` event drains, so
-    /// environmental hurts reach the same trigger from the same place and
-    /// no hurt fires it twice.
-    pub(super) criterion_views: Vec<horizon_client::advancements::DamageView>,
+    /// causing and direct entities (`hurt_player_from`, a falling block),
+    /// each with the player's effects at that hurt: fired by `record_combat`
+    /// when the hurt's `Criterion` event drains, so environmental hurts
+    /// reach the same trigger from the same place and no hurt fires it
+    /// twice.
+    pub(super) criterion_views: Vec<(
+        horizon_client::advancements::DamageView,
+        Vec<horizon_client::advancements::EffectView>,
+    )>,
     /// The lengths of `pending` and `pending_direct` before the first
     /// attacker noted for the hurt being dealt now (`forget_noted`).
     noted_since: Option<(usize, usize)>,
@@ -625,12 +629,24 @@ impl Game<'_> {
                         // knew its entities stashed its view; the rest carry
                         // the attacker the combat record resolved, if any.
                         if self.player.is_some() {
-                            let view = self
+                            // A stashed view belongs to its own hurt: the
+                            // `Criterion` event carries that hurt's original,
+                            // dealt and blocked amounts, so match on them,
+                            // not the damage type alone (a dragon's breath
+                            // must not take an evoker fang's view, both
+                            // `indirect_magic` in one turn).
+                            let (view, effects) = self
                                 .combat
                                 .criterion_views
                                 .iter()
-                                .position(|v| v.kind == name)
+                                .position(|(v, _)| {
+                                    v.kind == name
+                                        && v.original == *original
+                                        && v.actual == *dealt
+                                        && v.blocked == *blocked
+                                })
                                 .map(|i| self.combat.criterion_views.remove(i))
+                                .map(|(view, effects)| (view, Some(effects)))
                                 .unwrap_or_else(|| {
                                     let source_view = attacker
                                         .and_then(|id| {
@@ -646,17 +662,25 @@ impl Game<'_> {
                                                     .map(|_| self.entity_view_of(target))
                                             })
                                         });
-                                    horizon_client::advancements::DamageView {
-                                        kind: name.clone(),
-                                        direct: source_view.clone(),
-                                        is_direct: source_view.is_some(),
-                                        source: source_view,
-                                        original: *original,
-                                        actual: *dealt,
-                                        blocked: *blocked,
-                                    }
+                                    (
+                                        horizon_client::advancements::DamageView {
+                                            kind: name.clone(),
+                                            direct: source_view.clone(),
+                                            // `DamageSource.isDirect` is
+                                            // direct == causing: the fallback
+                                            // sets both to the attacker's view,
+                                            // or neither for a sourceless hurt,
+                                            // so it is direct either way.
+                                            is_direct: true,
+                                            source: source_view,
+                                            original: *original,
+                                            actual: *dealt,
+                                            blocked: *blocked,
+                                        },
+                                        None,
+                                    )
                                 });
-                            self.trigger_entity_hurt_player(&view);
+                            self.trigger_entity_hurt_player(&view, effects.as_deref());
                         }
                     }
                     continue;

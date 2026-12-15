@@ -449,15 +449,18 @@ impl Game<'_> {
                 position: [position.x, position.y, position.z],
                 ..Default::default()
             };
-            self.combat.criterion_views.push(horizon_client::advancements::DamageView {
-                kind: kind.to_owned(),
-                direct: Some(block.clone()),
-                is_direct: true,
-                source: Some(block),
-                original: amount,
-                actual: outcome.dealt,
-                blocked: false,
-            });
+            self.combat.criterion_views.push((
+                horizon_client::advancements::DamageView {
+                    kind: kind.to_owned(),
+                    direct: Some(block.clone()),
+                    is_direct: true,
+                    source: Some(block),
+                    original: amount,
+                    actual: outcome.dealt,
+                    blocked: false,
+                },
+                self.player_effect_views(),
+            ));
         }
     }
 }
