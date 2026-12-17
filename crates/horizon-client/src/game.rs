@@ -1375,6 +1375,8 @@ struct Game<'a> {
     debug_renderers: Vec<String>,
     /// `DebugRenderer.lastDebugEntriesVersion`: none before the first view of a world.
     debug_renderers_version: Option<u64>,
+    /// Reused storage for the frame-local native debug hitbox projection.
+    debug_hitboxes: Vec<mod_api::DebugEntityHitbox>,
     /// Next undrawn mod layer in HUD `gui_layers::order`; `None` while hidden or outside its pass.
     hud_layer_next: Option<usize>,
     /// Where each HUD layer drew this frame and the last (`hud_layer_bounds`).
@@ -1941,6 +1943,7 @@ struct Game<'a> {
     /// The `[[native.loop]]` slots' state, per published loop (`published_loops.rs`).
     loop_states: published_loops::LoopStates,
     creative_screen: Creative,
+    creative_features: Arc<[String]>,
     /// `CreativeModeInventoryScreen.ignoreTextInput`: the chat key opened the
     /// search tab, so the letter it carries is not typed into the box.
     creative_ignore_text: bool,
@@ -2207,11 +2210,8 @@ struct Game<'a> {
     /// Set while a mod's `ClientHost::click_mapping` runs `key_pressed`: its number keys
     /// queue into `hotbar_presses` instead of `physical_hotbar_presses`.
     mod_hotbar_click: bool,
-    /// `Player.entityInteractionRange` and `blockInteractionRange`, refreshed
-    /// each tick from the attribute (a server's reach modifier, creative's
-    /// +2): the pick helpers' `&self` reach.
-    entity_reach: f64,
-    block_reach: f64,
+    /// Temporary override during `pick_tick_targets`' extended entity occlusion ray.
+    entity_reach_override: std::cell::Cell<Option<f64>>,
     client_targeting: std::cell::Cell<mod_api::ClientTargeting>,
     /// The part of a right click a guest's packet asks for (game/network/lan_actions/interaction.rs).
     guest_use: Option<GuestUse>,
@@ -2600,7 +2600,7 @@ impl Game<'_> {
     }
     /// `Player.blockInteractionRange`: the block pick's and mining's reach.
     fn reach(&self) -> f64 {
-        self.block_reach
+        self.block_interaction_range()
     }
     /// Outline shapes that depend on more than the block state, as one box
     /// in block space: `LightBlock` and `ScaffoldingBlock.getShape` are a full
@@ -2756,10 +2756,12 @@ impl Game<'_> {
         let (origin, dir) = self.aim()?;
         // GameRenderer.pick: the block ray runs out to the larger of the two
         // interaction ranges; filterHitResult then drops a hit past the block's.
-        self.clip_targeting_ray(origin, dir, self.block_reach.max(self.entity_reach))
+        let block_reach = self.block_interaction_range();
+        let entity_reach = self.entity_interaction_range();
+        self.clip_targeting_ray(origin, dir, block_reach.max(entity_reach))
             .filter(|hit| {
                 let distance: [f64; 3] = std::array::from_fn(|i| hit.point[i] - origin[i]);
-                distance.iter().map(|v| v * v).sum::<f64>() <= self.block_reach.powi(2)
+                distance.iter().map(|v| v * v).sum::<f64>() <= block_reach.powi(2)
             })
     }
     /// The first block outline hit within `reach` along the unit `dir`.
@@ -4403,16 +4405,11 @@ impl Game<'_> {
             // EnderChestBlock.useWithoutItem
             self.award_custom_stat("open_enderchest", 1);
             self.anger_piglins(true);
-            // EnderChestBlockEntity.startOpen: the first opener's CONTAINER_OPEN
-            // (ContainerOpenersCounter.incrementOpeners), as for chests below.
             if self.container_opener_event(key, true) {
-                self.post_block_game_event(
-                    "minecraft:container_open",
-                    [key.0, key.1, key.2],
-                    Some(horizon_client::mobs::Who::Player),
-                    None,
-                );
-                self.container_edge_sound(key, true);
+                self.container_edge(key, true, None);
+            }
+            if self.container != Some(key) {
+                return;
             }
         } else if matches!(&*name, "minecraft:beacon" | "minecraft:enchanting_table")
             && self.open_station(pos, &name, true)
@@ -4434,14 +4431,8 @@ impl Game<'_> {
             });
             self.container = Some(key);
             self.open_container_slots = Some((key, self.open_container_size()));
-            let first = self.container_opener_event(key, true);
-            if first {
-                self.post_block_game_event(
-                    "minecraft:container_open",
-                    [key.0, key.1, key.2],
-                    Some(horizon_client::mobs::Who::Player),
-                    None,
-                );
+            if self.container_opener_event(key, true) {
+                self.container_edge(key, true, None);
             }
             if let Some(stat) = storage::open_stat(&name) {
                 self.award_custom_stat(stat, 1);
@@ -4450,8 +4441,10 @@ impl Game<'_> {
             if self.guarded_by_piglins(&name) {
                 self.anger_piglins(true);
             }
-            if first {
-                self.container_edge_sound(key, true);
+            // A game-event listener can remove this container synchronously.
+            // Don't put its inventory back over the screen left by removal.
+            if self.container != Some(key) {
+                return;
             }
         } else if self.open_mod_menu(key) {
             // A mod block's container (`native_block_entity_container`).
@@ -4510,22 +4503,32 @@ impl Game<'_> {
         self.with_level(|b, level, ticks| b.set_block(level, ticks, at, cracked, 260));
         cracked
     }
-    fn break_block_as_player(&mut self, pos: [i32; 3]) -> Result<bool> {
+    /// The checks and `break_block` hook of `ServerPlayerGameMode.destroyBlock`
+    /// (`CommonHooks.fireBlockBreak`): `Ok(Some((state, exp_to_drop)))` when the break may
+    /// proceed, `Ok(None)` when a check or a `break_block` listener refused it. A real break
+    /// (`real_break`) takes a held debug stick's click and prepares part break experience; a veto
+    /// ask answers the same refusal without selecting a property on the held stack, firing
+    /// `exp_drop`, or advancing the level RNG.
+    pub(in crate::game) fn break_block_allowed(
+        &mut self,
+        pos: [i32; 3],
+        real_break: bool,
+    ) -> Result<Option<(horizon_world::registry::BlockStateId, Option<u32>)>> {
         // DebugStickItem.canDestroyBlock: a left click selects a property and
         // never destroys the block.
-        if !self.debug_stick_can_destroy(pos)? {
-            return Ok(false);
+        if !self.debug_stick_can_destroy(pos, real_break)? {
+            return Ok(None);
         }
         // ServerPlayerGameMode.destroyBlock.
         if self.block_action_restricted(pos) {
-            return Ok(false);
+            return Ok(None);
         }
         if !self
             .res
             .items()
             .can_destroy_block(self.held(), self.creative)
         {
-            return Ok(false);
+            return Ok(None);
         }
         // ServerPlayerGameMode.destroyBlock (and MultiPlayerGameMode.destroyBlock
         // on the client): a GameMasterBlock stays when the player cannot use
@@ -4534,16 +4537,26 @@ impl Game<'_> {
         if !self.can_use_game_master_blocks()
             && is_game_master_block(&self.res.facts().get(state).name)
         {
-            return Ok(false);
+            return Ok(None);
         }
         // Native mods, once the game allowed the break: a canceled one keeps
         // the block, and a guest's acknowledgement puts it back in its world.
         let mut canceled = false;
         let mut exp_to_drop = None;
-        self.native_break_block(pos, state, &mut canceled, &mut exp_to_drop);
-        if canceled {
-            return Ok(false);
+        if real_break {
+            self.native_break_block(pos, state, &mut canceled, &mut exp_to_drop);
+        } else {
+            self.native_break_block_veto(pos, state, &mut canceled);
         }
+        if canceled {
+            return Ok(None);
+        }
+        Ok(Some((state, exp_to_drop)))
+    }
+    fn break_block_as_player(&mut self, pos: [i32; 3]) -> Result<bool> {
+        let Some((state, exp_to_drop)) = self.break_block_allowed(pos, true)? else {
+            return Ok(false);
+        };
         let broken = state;
         let facts = self.res.facts().get(state).clone();
         let held = self.held().cloned();
@@ -5020,7 +5033,6 @@ impl Game<'_> {
             return Ok(());
         }
         self.abort_open_transactions();
-        self.update_interaction_ranges();
         // A logical server has no window to lead and never follows another server.
         if !self.is_logical_server() {
             // Screen and other shared-host hooks can only stage payloads; publish them now.
@@ -5325,15 +5337,8 @@ impl Game<'_> {
         if let Some(key) = self.container.take() {
             // A cart's or chest boat's items go back to it.
             self.close_cart_container(key);
-            let last = self.container_opener_event(key, false);
-            if last {
-                self.post_block_game_event(
-                    "minecraft:container_close",
-                    [key.0, key.1, key.2],
-                    Some(horizon_client::mobs::Who::Player),
-                    None,
-                );
-                self.container_edge_sound(key, false);
+            if self.container_opener_event(key, false) {
+                self.container_edge(key, false, None);
             }
             self.world.mark_dirty((key.0 >> 4, key.2 >> 4));
         }
@@ -6143,7 +6148,7 @@ impl Game<'_> {
             // so a later click this tick finds nothing, not the cached hit.
             return hit.filter(|(i, _, _)| self.mobs.get(*i).is_some_and(|m| !m.removed));
         }
-        self.mob_hit_within(self.entity_reach)
+        self.mob_hit_within(self.entity_interaction_range())
     }
     /// [`Game::mob_hit`] out to `reach` instead of the entity interaction range
     /// (`ProjectileUtil.getHitResultOnViewVector` with another range).
@@ -8738,14 +8743,8 @@ impl Game<'_> {
             sky.lightning_flash = true;
         }
         pr.lap("pr_environment");
-        // FishingHookRenderer's line, then DebugRenderer: chunk borders and
-        // hitboxes (F3+G, F3+B).
         let mut lines = self.fishing_line(alpha, size);
-        let mut g = self.debug_gizmos(alpha as f32, camera.to_array());
-        self.studio_camera_path(&mut g);
-        lines.extend(g.lines);
-        let on_top = g.on_top;
-        pr.lap("pr_debug");
+        let fishing_end = lines.len();
         let visuals = if self.title.is_none() {
             self.native_frame_visuals(alpha, &mut lines)
         } else {
@@ -8789,8 +8788,6 @@ impl Game<'_> {
                 crosshair.turn_on_top(at, turn.as_dmat4());
             }
         }
-        let debug_lines = horizon_client::gizmos::camera_relative(&lines, at, view);
-        let debug_lines_on_top = horizon_client::gizmos::camera_relative(&on_top, at, view);
         let debug_crosshair = horizon_client::gizmos::camera_relative(&crosshair.on_top, at, view);
         // LevelExtractor.extractBlockOutline: model translucency controls draw order;
         // no outline when an entity is targeted (Minecraft.hitResult an EntityHitResult).
@@ -9210,7 +9207,7 @@ impl Game<'_> {
             self.client_particle_geometry(camera, alpha, fov_degrees, &mut entities);
         }
         let mut world_geometry = self.world_geometry.take().expect("view storage");
-        self.fill_world_geometry(
+        let mut g = self.fill_world_geometry(
             title,
             camera.to_array(),
             view,
@@ -9218,6 +9215,18 @@ impl Game<'_> {
             &mut world_geometry,
             &mut entities,
         );
+        // FishingHookRenderer's line, then DebugRenderer: chunk borders and
+        // hitboxes (F3+G, F3+B), studio and mod rims in their usual order.
+        let have_rims = lines.len() != fishing_end;
+        self.studio_camera_path(&mut g);
+        let gizmo_count = g.lines.len();
+        lines.extend(g.lines);
+        if have_rims {
+            lines[fishing_end..].rotate_right(gizmo_count);
+        }
+        let debug_lines_on_top = horizon_client::gizmos::camera_relative(&g.on_top, at, view);
+        pr.lap("pr_debug");
+        let debug_lines = horizon_client::gizmos::camera_relative(&lines, at, view);
         let colored_lights = if self.title.is_none() {
             visuals.finish(self, camera)
         } else {
@@ -11361,13 +11370,14 @@ impl<'a> Game<'a> {
             horizon_client::save::LevelShape::OVERWORLD,
         ));
         let prepared = prepared.map(Ok).unwrap_or_else(|| {
-            GameCpuResources::load(
+            GameCpuResources::load_for_side(
                 &horizon_assets::resource_source::ResourceRoot::new(
                     root.clone(),
                     packs::cache_dir(),
                     pack.source.clone(),
                 ),
                 None,
+                options.execution_role.is_logical_server(),
             )
         })?;
         let world = Game::world_for_mods(res.facts().air, 0);
@@ -11568,6 +11578,7 @@ impl<'a> Game<'a> {
             world_geometry: Some(Default::default()),
             debug_renderers: Vec::new(),
             debug_renderers_version: None,
+            debug_hitboxes: Vec::new(),
             hud_layer_next: None,
             hud_layers_drawn: Default::default(),
             mod_view_distances: Default::default(),
@@ -11869,6 +11880,7 @@ impl<'a> Game<'a> {
             trial_spawner_tick_positions: Vec::new(),
             loop_states: Default::default(),
             creative_screen: prepared.creative_screen,
+            creative_features: Arc::default(),
             creative_ignore_text: false,
             control: None,
             agent_control_on: false,
@@ -12002,8 +12014,7 @@ impl<'a> Game<'a> {
             hotbar_seq: 0,
             physical_hotbar_stamps: std::array::from_fn(|_| Default::default()),
             mod_hotbar_click: false,
-            entity_reach: 3.0,
-            block_reach: 4.5,
+            entity_reach_override: std::cell::Cell::new(None),
             client_targeting: Default::default(),
             guest_use: None,
             use_failed: false,

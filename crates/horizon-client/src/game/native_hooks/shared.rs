@@ -1821,7 +1821,7 @@ impl Game<'_> {
             .as_ref()
             .is_some_and(|p| p.entity_id == attacker)
         {
-            self.owner_damage_uuid()
+            self.acting_damage_uuid()
         } else {
             self.lan
                 .as_ref()
@@ -1831,12 +1831,8 @@ impl Game<'_> {
         Attack {
             attacker,
             held,
-            projectile: None,
-            projectile_is_arrow: false,
-            direct: None,
-            position: None,
-            projectile_weapon: None,
             player_uuid,
+            ..Default::default()
         }
     }
     /// [`Self::attack_of`] for the attacker a damage source names: the player, a mob, or (none)
@@ -1845,7 +1841,7 @@ impl Game<'_> {
         match attacker {
             Some(Who::Player) => {
                 let mut attack = self.attack_of(self.player.as_ref().map_or(0, |p| p.entity_id));
-                attack.player_uuid = self.owner_damage_uuid();
+                attack.player_uuid = self.acting_damage_uuid();
                 attack
             }
             Some(Who::Mob(id)) => self.attack_of(id as i32),
@@ -2933,7 +2929,7 @@ impl Game<'_> {
     }
     /// Whether a mod canceled the block the player's `ctx` would place
     /// (`entity_place`): nothing is previewed unless a mod listens.
-    pub(super) fn player_place_canceled(&mut self, ctx: &PlaceContext) -> bool {
+    pub(super) fn player_placement_canceled(&mut self, ctx: &PlaceContext) -> bool {
         if !mod_api::__private::listened(mod_api::HookId::EntityPlace) {
             return false;
         }
@@ -3739,15 +3735,23 @@ impl Game<'_> {
             self.drop_unreturned_tick_contents(pos, taken);
         }
     }
-    /// Menu button `id` on the mod container at `pos` (`clickMenuButton`),
-    /// with the acting player's cursor stack (`carried`, read and written).
+    /// Menu button `id` on mod menu `menu` (`clickMenuButton`), with optional
+    /// block entity at `block_pos` (only for `Slots::Block`, never borrowed via
+    /// an optional `context.pos` on a blockless menu) and the acting player's
+    /// cursor stack (`carried`, read and written).
     pub(super) fn mod_menu_button(
         &mut self,
-        context: mod_api::item::menu::MenuButtonContext,
+        menu: &str,
+        block_pos: Option<Pos>,
+        context: mod_api::item::menu::MenuButtonClickContext,
         carried: &mut Option<ItemStack>,
+        valid: impl FnOnce(&Self) -> bool,
     ) {
-        let pos = (context.pos[0], context.pos[1], context.pos[2]);
-        if self.mod_menu_at(pos).is_none() {
+        let Some(pos) = block_pos else {
+            self.api_menu_button(menu, &context, None, carried, None, valid);
+            return;
+        };
+        if self.mod_menu_at(pos) != Some(menu) {
             return;
         }
         let Some(BlockEntity::Mod(m)) = self.world.block_entities.get_mut(&pos) else {
@@ -3758,7 +3762,20 @@ impl Game<'_> {
         }
         let mut taken = std::mem::take(&mut **m);
         let items = taken.items.clone();
-        self.api_menu_button(&context, &mut taken, carried);
+        let legacy = mod_api::item::menu::MenuButtonContext {
+            player: context.player,
+            player_entity_id: context.player_entity_id,
+            pos: [pos.0, pos.1, pos.2],
+            id: context.id,
+        };
+        self.api_menu_button(
+            menu,
+            &context,
+            Some(&mut taken),
+            carried,
+            Some(&legacy),
+            valid,
+        );
         self.put_back_mod_block_entity(pos, taken, &items);
     }
     fn native_screen_cursor(&self, batch: &HudBatch) -> [f32; 2] {

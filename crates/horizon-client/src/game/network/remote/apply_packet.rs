@@ -44,6 +44,9 @@ impl Game<'_> {
             C::CustomPayload(p) if p.channel == horizon_protocol::attachment_sync::CHANNEL => {
                 self.remote_attachment_sync(&p.data);
             }
+            C::CustomPayload(p) if p.channel == horizon_protocol::player_displacement::CHANNEL => {
+                self.remote_player_displacement(&p.data)?;
+            }
             // A mod menu type's block and its mod's bytes, just before the
             // menu's `OpenScreen`.
             C::CustomPayload(p) if p.channel == horizon_protocol::menu_extra::CHANNEL => {
@@ -147,6 +150,8 @@ impl Game<'_> {
                     r.carried.set(Some(0));
                     // handleLogin makes a new ClientLevel: its predictions count from 0.
                     r.sequence = 0;
+                    // handleLogin: the new LocalPlayer starts at tickCount 0.
+                    r.own_tick_count = 0;
                     r.own_invisible = false;
                     r.own_glowing = false;
                     r.own_on_fire = false;
@@ -296,9 +301,10 @@ impl Game<'_> {
                 if let Some(r) = self.remote.as_mut() {
                     r.death_message = None;
                     r.health = (20.0, 20, 5.0);
-                    // handleRespawn: the new LocalPlayer is the camera.
+                    // handleRespawn: the new LocalPlayer is the camera and starts at tickCount 0.
                     r.camera = None;
                     self.spectated_camera_last.set(None);
+                    r.own_tick_count = 0;
                 }
                 self.capture(true);
                 if let Some((old_id, uuid)) = old_player {
@@ -513,6 +519,9 @@ impl Game<'_> {
                 let replace = self.tracks_remote_entity(p.id);
                 self.spawn_entity(p.id, p.uuid, &kind, p.position, rotation);
                 if let Some(r) = self.remote.as_mut() {
+                    if let Some(tracked) = r.entities.get_mut(&p.id) {
+                        tracked.spawn_data = p.data;
+                    }
                     r.cart_lerps.remove(&p.id);
                     r.lerps.remove(&p.id);
                 }
@@ -995,6 +1004,21 @@ impl Game<'_> {
                         .and_then(|v| if let Value::Bool(b) = v { Some(*b) } else { None })
                 });
                 for (index, _, value) in &p.values {
+                    // Entity.DATA_NO_GRAVITY: Entity.isNoGravity for dropped
+                    // items (or pending items whose stack has not arrived yet).
+                    if *index == 5
+                        && let Value::Bool(no_gravity) = value
+                    {
+                        if let Some(d) = self.dropped.iter_mut().find(|d| d.id == p.id as u32) {
+                            d.no_gravity = *no_gravity;
+                        } else if let Some(pending) = self
+                            .remote
+                            .as_mut()
+                            .and_then(|r| r.pending_items.get_mut(&p.id))
+                        {
+                            pending.no_gravity = *no_gravity;
+                        }
+                    }
                     if *index == ITEM_ENTITY_ITEM
                         && let Value::Item(stack) = value
                     {
@@ -1065,6 +1089,13 @@ impl Game<'_> {
                 }
             }
             C::TakeItemEntity(p) => {
+                if !self.is_logical_server()
+                    && mod_api::__private::listened(mod_api::HookId::ClientTakeItemEntity)
+                    && let Some(collected) = self.entity(p.item as u32)
+                {
+                    let collector = self.entity(p.player as u32);
+                    self.native_client_take_item_entity(collected, collector, p.amount);
+                }
                 // ClientPacketListener.handleTakeItemEntity: the pickup sound at
                 // the orb, item or arrow, whoever collects it (the server sends
                 // none); an entity this client doesn't track sounds at this player.
@@ -1218,6 +1249,7 @@ impl Game<'_> {
                 } else {
                     self.remote_dragon_hurt(p.id);
                 }
+                self.observe_client_living_hurt(&p);
             }
             C::HurtAnimation(p) => {
                 if self.remote.as_ref().is_some_and(|r| r.entity_id == p.id) {

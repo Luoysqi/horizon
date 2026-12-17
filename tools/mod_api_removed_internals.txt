@@ -5,6 +5,11 @@
 # One line per path: the path as internals.json writes it, then the issue, as `path  #issue`. A line for some of a
 # path's entries names their kind, their cfg or both: `path  kind=field  #issue`, `path  kind=fn  cfg=unix  #issue`
 # (`cfg=` alone: the unconditional ones). Lines starting with # are comments.
+horizon_client::game::native_book_backings::Key  kind=struct  #22884
+horizon_client::game::native_book_backings::Key::dimension  #22884
+horizon_client::game::native_book_backings::Key::pos  #22884
+horizon_client::game::native_book_backings::Key::slot  #22884
+horizon_client::game::native_book_scope::MenuSnapshot::block  #22884
 horizon_client_render::audio::ModAudioChunk  #18600
 horizon_client_render::audio::ModAudioSource  #18600
 horizon_client::game::permission_service::PermissionService::query  #17822
@@ -97,6 +102,11 @@ horizon_client::game::tnt::Game<'_>::prime_tnt_event_checked  #21954
 horizon_client::entry::horizon_look  #15407
 horizon_client_render::sprites::Sprites::decode_file  kind=method  #20091
 horizon_client_render::sprites::Sprites::decode_file_data  kind=method  #20091
+horizon_client::game::Game<'_>::block_reach  kind=field  #23127
+horizon_client::game::Game<'_>::entity_reach  kind=field  #23127
+horizon_client::game::hand::Game<'_>::update_interaction_ranges  kind=method  #23127
+horizon_client::game::lan_actions::GuestSwap::block_reach  kind=field  #23127
+horizon_client::game::lan_actions::GuestSwap::entity_reach  kind=field  #23127
 horizon_client_render::mesher::mod_geometry::Renderer  kind=struct  #19713
 horizon_client::game::native_hooks::Game<'_>::screen_menu  kind=method  #20038
 horizon_client::game::Game<'_>::realm_session  #15378
@@ -306,6 +316,7 @@ horizon_client_render::audio::SoundCache  #21122
 horizon_client::game::remote_vehicles::Game<'_>::remote_set_passengers  #23109
 horizon_client::game::native_fluid_render::draw_fluid_box  #22697
 horizon_client::game::native_fluid_render::fluid_visual  #22697
+horizon_client::game::native_hooks::Game<'_>::player_place_canceled  #22614
 horizon_client::game::dragon::Dragon::hurt_part_from  cfg=  #22721
 horizon_client_render::gfx::MeshFacts<'_>::translucent  kind=field  #20493
 horizon_client::game::native_feature_types::DIMENSION_WARNED  #22398
@@ -325,11 +336,14 @@ horizon_client::game::recipe_book::CheckAnswer::refreshes  kind=field  #22539
 horizon_client::game::dedicated::Game<'_>::online_player  #16619
 horizon_client::game::Game<'_>::orb_geometry  #22815
 horizon_client::game::tnt::Game<'_>::tnt_geometry  #22815
+horizon_client::game::native_recipes::Game<'_>::mod_give  #22425
 horizon_client::game::native_entity_invulnerable::Game<'_>::saved_invulnerable_flag  #22673
 horizon_client::game::native_entity_invulnerable::Game<'_>::set_saved_invulnerable_flag  #22673
 horizon_client::game::native_entity_state::Body::Other::0  #22673
 horizon_client::game::native_components::ITEM_ENVIRONMENT_DAMAGE  kind=const  #23774
 horizon_client::game::native_merchant_refs::registry_index  #19382
+# Closing phases are tracked per dimension now (#22516): the guard truncates the closing stack instead of restoring one outer phase.
+horizon_client::game::transactions::ClosingPhase<'_,'_>::outer  kind=field  #22516
 horizon_client::game::native_hooks::NativeRecipeLayout  #22932
 horizon_client::game::native_hooks::NativeRecipeResult  #22932
 horizon_client::game::native_hooks::NativeRecipeResult::chance  #22932
