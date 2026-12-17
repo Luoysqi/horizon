@@ -221,8 +221,9 @@ thread_local! {
 enum Screen {
     Playing,
     GameModeSwitcher,
-    /// Horizon's emote wheel (`game/cosmetics/emote_wheel.rs`): over the world, not pausing.
-    EmoteWheel,
+    /// A registered overlay screen (`horizon_hooks::screens`) drawn over the world, not pausing.
+    /// Its id is the registered screen's `OverlayScreen::id`.
+    Overlay(&'static str),
     Paused,
     Options,
     Chat,
@@ -274,7 +275,7 @@ impl Screen {
         match self {
             Screen::Playing => "playing",
             Screen::GameModeSwitcher => "game_mode_switcher",
-            Screen::EmoteWheel => "emote_wheel",
+            Screen::Overlay(id) => id,
             Screen::Paused => "paused",
             Screen::Options => "options",
             Screen::Chat => "chat",
@@ -998,6 +999,12 @@ struct TickScratch {
     sensing: Vec<BlockPos>,
     rest: Vec<BlockPos>,
     later: Vec<BlockPos>,
+    /// Per-chunk section palettes holding an entity-sensing block, and a big
+    /// dripleaf: with no such block in a section, the `entity_inside` sweep
+    /// reads nothing there. Kept here (not per level) because the caches
+    /// re-read a level whose chunks or reload changed under them.
+    sensing_sections: horizon_client::portal_sections::PortalSections,
+    dripleaf_sections: horizon_client::portal_sections::PortalSections,
 }
 
 #[cfg(feature = "horizon-extras")]
@@ -1073,8 +1080,11 @@ struct Game<'a> {
     server_packs: server_packs::ServerPackState,
     /// `seenInsecureChatWarning` and its toast (game/network/insecure_chat.rs).
     insecure_chat: insecure_chat::InsecureChatWarning,
-    /// The link a chat click asks to open (`ConfirmLinkScreen`).
+    /// The link a chat click or client mod asks to open (`ConfirmLinkScreen`).
     link_prompt: Option<String>,
+    /// A link queued by `ClientHost::open_url` from a read-only hook, opened as
+    /// `link_prompt` as soon as `&mut self` is available.
+    pending_mod_link: std::cell::RefCell<Option<String>>,
     /// A command the player didn't type, waiting for their answer
     /// (game/network/remote_chat.rs).
     command_prompt: Option<remote_chat::CommandPrompt>,
@@ -1393,6 +1403,8 @@ struct Game<'a> {
     health_hud: hud_layout::HealthHud,
     /// Reusable per-frame HUD geometry batch; reset each frame to retain buffer capacity.
     hud_batch: HudBatch,
+    /// When `hud_batch` was built, and whether this frame may reuse it (game/interface/hud_throttle.rs).
+    hud_throttle: hud_throttle::HudThrottle,
     /// Reusable per-frame HUD layout draw list shared across crosshair/hotbar/health/xp passes.
     hud_draws: Vec<hud_layout::GuiDraw>,
     /// Reusable per-frame glyph scratch buffer shared across HUD text draws.
@@ -2001,6 +2013,8 @@ struct Game<'a> {
     mod_phase: mod_api::__private::PhaseOwner,
     /// Private custom-book connection and placement state.
     native_net: native_net::NativeNet,
+    /// The stock screen a mod screen replaced or covers, or `None` over the world.
+    native_replaced_screen: Option<Screen>,
     /// The mod whose own screen is open (`Screen::Mod`).
     native_mod_screen: Option<String>,
     /// The server menu `(window_id, generation)` a mod's sub-screen opened over
@@ -2104,6 +2118,9 @@ struct Game<'a> {
     debug_keys: horizon_client::debug_keys::DebugKeys,
     /// The F3 overlay's charts (F3+2, F3+3).
     debug_charts: horizon_client::debug_chart::DebugCharts,
+    /// `ClientPacketListener.debugSubscriber`: the remote debug
+    /// subscriptions' values (game/network/remote/apply_packet.rs).
+    debug_subscriber: horizon_client::debug_subscriber::DebugSubscriber,
     /// `Minecraft.debugEntries`: what the overlay and the debug renderers
     /// show (`debug-profile.json`, F3+F6).
     debug_entries: horizon_client::debug_entries::DebugEntries,
@@ -2403,6 +2420,8 @@ struct Game<'a> {
     player_model: Option<Mob>,
     block_entity_tick_key: Option<block_entity_tick_items::Key>,
     block_entity_tick_items: Option<Box<block_entity_tick_items::Scope>>,
+    /// Shapes a block entity published from inside its own tick (`block_entity_tick_shapes`).
+    block_entity_tick_shapes: Option<Box<block_entity_tick_shapes::Scope>>,
     wasm_dispatch_failures: horizon_mod_runtime::dispatch_failures::DispatchFailures,
 }
 use horizon_gameplay::dim::Dim;
@@ -2640,6 +2659,7 @@ impl Game<'_> {
         player_context: bool,
     ) -> Vec<[f64; 6]> {
         self.outline_boxes_iter(
+            world,
             world.block(pos[0], pos[1], pos[2]),
             anims,
             pos,
@@ -2661,7 +2681,11 @@ impl Game<'_> {
         let facts = self.res.facts().get(state);
         let cached = self.collision.cached_shapes();
         let shape = cached.context_outline_shape(state, self.outline_context_kind());
-        let boxes: Cow<'_, [Aabb]> = if let Some(shape) = shape {
+        // A published outline is used as built, exactly where it was published: no offset.
+        let published = self.published_shapes(state, pos);
+        let boxes: Cow<'_, [Aabb]> = if let Some(published) = published {
+            Cow::Borrowed(published.outline_shape().boxes())
+        } else if let Some(shape) = shape {
             Cow::Borrowed(shape.boxes())
         } else if let Some(b) = self.context_outline(pos, state, true, &self.be_anims) {
             Cow::Owned(vec![Aabb::new(
@@ -2677,7 +2701,7 @@ impl Game<'_> {
                     .collect(),
             )
         };
-        let offset = if facts.outline_offset {
+        let offset = if facts.outline_offset && published.is_none() {
             self.pack
                 .context
                 .tables
@@ -2751,7 +2775,7 @@ impl Game<'_> {
     fn closest_space_nudge(&self) -> [Option<f64>; 2] {
         match self.player.as_ref() {
             Some(p) if !p.spectator && self.riding.is_none() => {
-                closest_space_nudge(p, &self.world, self.res.facts())
+                closest_space_nudge(p, &self.world, self.res.facts(), self.res.collision())
             }
             _ => [None; 2],
         }
@@ -2851,7 +2875,7 @@ impl Game<'_> {
     /// a loot place is captured for every roll, so it must not build a
     /// `MobWorld` (and its mob/team view) to ask.
     pub(in crate::game) fn smokey_at(&self, pos: [i32; 3]) -> bool {
-        horizon_client::beehive::smokey_with(
+        horizon_client::beehive::smokey_with_source(
             pos,
             |x, y, z| &self.res.facts().get(self.world.block(x, y, z)).name,
             |x, y, z, key| {
@@ -2887,6 +2911,7 @@ impl Game<'_> {
                     })
                     .unwrap_or_default()
             },
+            |x, y, z| self.mod_smokey_source(x, y, z),
         )
     }
     /// Where a loot roll at `origin` happens, for a mod's own loot kinds:
@@ -8781,14 +8806,18 @@ impl Game<'_> {
         let can_build = self.may_build()
             || adventure
             || spectator_hit.is_some_and(|h| self.block_outline_allowed(&h));
-        let outline = if block_outline_drawn(
-            self.ui.hide_gui,
-            self.entity_targeted(),
-            can_build,
-            self.shows_panorama(),
-        ) {
-            spectator_hit
-                .or_else(|| self.pick())
+        let entity_targeted = self.entity_targeted();
+        let panorama = self.shows_panorama();
+        let draw_outline =
+            block_outline_drawn(self.ui.hide_gui, entity_targeted, can_build, panorama);
+        let block_hit = if draw_outline {
+            spectator_hit.or_else(|| self.pick())
+        } else {
+            None
+        };
+        let outline = if draw_outline {
+            block_hit
+                .as_ref()
                 .filter(|h| self.block_outline_allowed(h))
                 .filter(|h| {
                     let state = self.world.block(h.pos[0], h.pos[1], h.pos[2]);
@@ -8819,6 +8848,14 @@ impl Game<'_> {
                         [0.0; 3]
                     };
                     let p = h.pos.map(f64::from);
+                    if let Some(published) = self.published_shapes(state, h.pos) {
+                        return published
+                            .outline_shape()
+                            .edges()
+                            .iter()
+                            .map(|e| std::array::from_fn(|i| p[i % 3] + e[i]))
+                            .collect();
+                    }
                     if let Some(edges) = self
                         .collision
                         .cached_shapes()
@@ -9038,6 +9075,25 @@ impl Game<'_> {
             pr.lap("pr_loading");
             drop(prepare);
             return renderer.render(&loading_frame(&hud));
+        }
+        // Building the frame inputs can install a native pack on this frame.
+        if !entity_targeted
+            && !panorama
+            && self
+                .renderer
+                .as_ref()
+                .is_some_and(|r| r.native_pack_name().is_some())
+        {
+            let selected_hit = if draw_outline {
+                block_hit
+            } else {
+                spectator_hit.or_else(|| self.pick())
+            };
+            pack_inputs.selected_block = selected_hit.map(|hit| {
+                let [x, y, z] = hit.pos;
+                let state = self.world.block(x, y, z);
+                (hit.pos, Self::block_particle_layer(&self.pack, state))
+            });
         }
         if !title {
             let (built, static_sections, visible_static_sections, static_stats) =
@@ -9410,6 +9466,12 @@ impl Game<'_> {
         )>,
     ) -> HudBatch {
         let mut hud = std::mem::replace(&mut self.hud_batch, HudBatch::scratch([1, 1]));
+        // A reload overlay draws this frame only, so neither reuse nor cache its batch.
+        let transient_overlay = reload.is_some() || self.reload_overlay_draw.is_some();
+        // Past a few hundred fps the HUD is the same batch frame after frame.
+        if !transient_overlay && self.reuse_hud(&mut hud, size) {
+            return hud;
+        }
         horizon_client::spans::time("hud", || self.hud_into(size, &mut hud));
         self.flush_ime(&mut hud);
         self.native_gui_render_post(&mut hud, self.ui.hide_gui, self.focused);
@@ -9422,6 +9484,7 @@ impl Game<'_> {
         if let Some((frame, style, logo)) = reload {
             frame.draw(&mut hud, &self.gui.atlas, &style, &logo);
         }
+        self.hud_built(&hud, size, !transient_overlay);
         hud
     }
 
@@ -9909,10 +9972,10 @@ impl Game<'_> {
             {
                 self.track_drag_button(*button, *state == ElementState::Pressed);
             }
-            // The emote key let go over the wheel, a click on it.
-            if self.screen == Screen::EmoteWheel
+            // A registered overlay screen takes its trigger key let go and clicks on it.
+            if matches!(self.screen, Screen::Overlay(_))
                 && self.active_editor_overlay().is_none()
-                && self.emote_wheel_event(&event)
+                && self.overlay_event(&event)
             {
                 return Ok(());
             }
@@ -11223,6 +11286,7 @@ impl Game<'_> {
         // key callback, so a key's characters reach the screen the key left
         // open, after the key's own effects (`KeyboardHandler.charTyped`).
         self.screen_chars_typed(typed.as_deref());
+        self.apply_pending_mod_link();
         if let Err(e) = result {
             if self.export.is_some() {
                 self.abort_export(Some(e.to_string()));
@@ -11345,6 +11409,7 @@ impl<'a> Game<'a> {
             server_packs: Default::default(),
             insecure_chat: Default::default(),
             link_prompt: None,
+            pending_mod_link: std::cell::RefCell::new(None),
             command_prompt: None,
             code_of_conduct: None,
             dialogs: Default::default(),
@@ -11482,6 +11547,7 @@ impl<'a> Game<'a> {
             pack_ids: None,
             health_hud: hud_layout::HealthHud::default(),
             hud_batch: HudBatch::scratch([1, 1]),
+            hud_throttle: Default::default(),
             hud_draws: Vec::new(),
             hud_glyph_scratch: HudGlyphScratch::new(),
             started: now,
@@ -11790,6 +11856,7 @@ impl<'a> Game<'a> {
             transactions: Default::default(),
             block_entity_tick_key: None,
             block_entity_tick_items: None,
+            block_entity_tick_shapes: None,
             wasm_dispatch_failures: horizon_mod_runtime::dispatch_failures::DispatchFailures,
             contents_changing: Vec::new(),
             mod_screen: None,
@@ -11851,6 +11918,7 @@ impl<'a> Game<'a> {
             native_configs: Default::default(),
             mod_phase,
             native_net: Default::default(),
+            native_replaced_screen: None,
             native_mod_screen: None,
             native_mod_screen_menu: None,
             mod_screen_detached_menu: None,
@@ -11888,6 +11956,7 @@ impl<'a> Game<'a> {
             social: Default::default(),
             debug_keys: Default::default(),
             debug_charts: Default::default(),
+            debug_subscriber: Default::default(),
             debug_entries: horizon_client::debug_entries::DebugEntries::load(
                 &std::env::current_dir().unwrap_or_default(),
             ),

@@ -3735,6 +3735,7 @@ impl Hub {
                 | S::ChunkBatchReceived(_)
                 | S::ClientInformation(_)
                 | S::ClientTickEnd(_)
+                | S::DebugSubscriptionRequest(_)
                 | S::KeepAlive(_)
                 | S::PingRequest(_)
                 | S::Pong(_) => {
@@ -3946,6 +3947,9 @@ impl Hub {
 
     pub(super) fn remove_guest(&mut self, i: usize, reason: &str) -> Guest {
         let mut g = self.guests.remove(i);
+        // The connection's debug subscriptions die with it, as
+        // `ServerDebugSubscribers.tick` prunes a gone player's entries.
+        g.debug_subscriptions.clear();
         self.lan.shared.terrain.remove_player(g.conn);
         super::chunk_watch::unwatch_all(&mut self.chunk_watches, &mut g);
         if let Some(m) = g
@@ -6071,9 +6075,11 @@ impl Hub {
             });
         }
         // An action the game runs after this pass has a move queued behind it: the
-        // move waits for the next tick, but the arm swing the client sent right after
-        // the action is still handled with it, as vanilla handles both in this tick
-        // (the swing starts the attack strength again, #7817).
+        // move waits for the next tick, but what the client sent right after the
+        // action, before that move, is still handled with it, as vanilla handles
+        // every packet of the tick in order: the arm swing (it starts the attack
+        // strength again, #7817) and another drop (holding key.drop sends several a
+        // tick; each reads the same position and slot as the one before it, #24560).
         loop {
             if self.discard_closed_input(i) || self.holds_for_move(i) {
                 if self.pause_for_move(i, &mut credits, events) {
@@ -6084,7 +6090,14 @@ impl Hub {
             if *held
                 && !matches!(
                     self.guests[i].inbox.front(),
-                    Some(InboxItem::Packet(S::Punch(_), _) | InboxItem::Raw(_, _))
+                    Some(
+                        InboxItem::Packet(S::Punch(_), _)
+                            | InboxItem::Packet(
+                                S::PlayerAction(play::PlayerAction { action: 4 | 5, .. }),
+                                _
+                            )
+                            | InboxItem::Raw(_, _)
+                    )
                 )
             {
                 break;

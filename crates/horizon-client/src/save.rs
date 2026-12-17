@@ -1122,6 +1122,18 @@ fn decode_mod_block_entity(id: String, tag: &Tag) -> Option<crate::containers::M
     for key in ["id", "x", "y", "z"] {
         nbt.remove(&key.into());
     }
+    // The shapes it published for its block live beside its data, never in it. Only a
+    // well-formed record is taken: anything else under the key stays the mod's own.
+    let shapes_key = crate::containers::SHAPES_KEY.into();
+    let shapes = match nbt.get(&shapes_key) {
+        Some(Tag::Compound(tag)) => {
+            crate::containers::PublishedShapes::from_tag(tag).map(std::sync::Arc::new)
+        }
+        _ => None,
+    };
+    if shapes.is_some() {
+        nbt.remove(&shapes_key);
+    }
     // `Slot` is a byte: 256 slots at most.
     let items_key = "Items".into();
     let mut items = decode_items(nbt.get(&items_key), 256);
@@ -1147,14 +1159,16 @@ fn decode_mod_block_entity(id: String, tag: &Tag) -> Option<crate::containers::M
             strip_provenance(items);
         }
     }
-    Some(crate::containers::ModBlockEntity::new(
+    let mut entity = crate::containers::ModBlockEntity::new(
         id,
         crate::containers::ModBlockEntityFields {
             nbt,
             items,
             data: Vec::new(),
         },
-    ))
+    );
+    entity.set_shapes(shapes);
+    Some(entity)
 }
 /// Whether a compound key is `key_text`, compared unit-wise so a walk over a
 /// saved tag allocates no key string per entry.
@@ -3174,8 +3188,8 @@ impl std::error::Error for StorageFailed {}
 
 /// Replace the region-file storage for a dimension (`region`, `entities`, and `poi`).
 /// `SaveDir` still owns its write queue, writer thread, pending records, POI merge, and
-/// NBT data fixes. `carrier_store`, `horizon-server prune`, the world upgrader, and
-/// `intern_saved_fluids` still assume region files; PR 5 will route those paths.
+/// NBT data fixes. `carrier_store`, `horizon-server prune` and the world upgrader
+/// still assume region files; PR 5 will route those paths.
 pub trait Backend: Send + Sync {
     /// The permanent storage failure for this open world, if any.
     fn storage_failure(&self) -> Option<&str> {
@@ -3645,13 +3659,45 @@ pub struct SaveDir {
 fn intern_saved_fluids(root: &NamedTag) {
     if let Some(Tag::List(entities)) = root.tag.get("block_entities") {
         for entity in entities {
-            if let Some(Tag::List(tanks)) = entity.get("fluids") {
-                for tank in tanks {
-                    if let Some(Tag::String(id)) = tank.get("Fluid") {
-                        mod_api::__private::intern_unresolved_fluid(&id.to_string_lossy());
-                    }
-                }
+            if let Tag::Compound(nbt) = entity {
+                intern_fluid_tanks(nbt);
             }
+        }
+    }
+}
+
+/// Interns the fluid names a block entity's saved tanks hold, so an unregistered mod
+/// fluid keeps its identity instead of reading as an empty tank and being lost on the
+/// next save.
+fn intern_fluid_tanks(nbt: &Compound) {
+    if let Some(Tag::List(tanks)) = nbt.get(&JavaString::from("fluids")) {
+        for tank in tanks {
+            if let Some(Tag::String(id)) = tank.get("Fluid") {
+                mod_api::__private::intern_unresolved_fluid(&id.to_string_lossy());
+            }
+        }
+    }
+}
+
+/// [`intern_saved_fluids`] for a chunk the native backend decoded itself: its block
+/// entities never pass through the saved NBT, so their tank names are interned here.
+fn intern_chunk_fluids(chunk: &Chunk) {
+    for (_, entity) in &chunk.block_entities {
+        if let crate::containers::BlockEntity::Mod(entity) = entity {
+            intern_fluid_tanks(&entity.nbt);
+        }
+    }
+    let Some(saved) = chunk.saved.as_deref() else {
+        return;
+    };
+    for entity in &saved.block_entities {
+        if let Tag::Compound(nbt) = entity {
+            intern_fluid_tanks(nbt);
+        }
+    }
+    for (_, entity) in &saved.block_entity_sources {
+        if let Tag::Compound(nbt) = entity {
+            intern_fluid_tanks(nbt);
         }
     }
 }
@@ -4297,6 +4343,12 @@ impl SaveDir {
             crate::lan::provenance::maybe_disk_codec(!far && self.provenance_on(), || {
                 backend.load_chunk(x, z, &context)
             })?;
+        if !far
+            && self.trusted_fluid_load
+            && let Some(BackendChunk::Chunk(chunk)) = &chunk
+        {
+            intern_chunk_fluids(chunk);
+        }
         if let Some(BackendChunk::Tag(root)) = &mut chunk {
             if !far {
                 self.intern_record_fluids("region", root);
@@ -5451,15 +5503,47 @@ fn restore_level_dat(dir: &Path) {
     }
 }
 /// `PlayerDataStorage.backup`: a player file that fails to load is copied to
-/// `<uuid>_corrupted_<time>.dat` before it is written over.
+/// `<uuid>_corrupted_<time>.dat` at load, before the `.dat_old` fallback.
+///
+/// Vanilla copies with `REPLACE_EXISTING|COPY_ATTRIBUTES`. Horizon deliberately
+/// refuses an existing destination instead (`create_new`): a file already standing
+/// at the `_corrupted_<time>` name (the stamp has one-second resolution), or a
+/// planted symlink there, is left alone rather than truncated or followed out of
+/// the player-data directory. With no existing destination the copy is vanilla's.
 pub(crate) fn back_up_unreadable_player(path: &Path) {
     if path.is_file()
         && read_dat(path).is_none()
         && let Some(stem) = path.file_stem().and_then(|s| s.to_str())
     {
-        // Vanilla's `Files.copy` has no `REPLACE_EXISTING`: an existing (or
-        // planted symlink) destination refuses the copy instead of being
-        // truncated or followed out of the player-data directory.
+        // The same unreadable bytes already copied aside (by the load that
+        // preceded this save, say) are not copied again under a later second's
+        // stamp: one copy of a given broken file is enough. The comparison
+        // reads through the load's bounded reader, so a source or a candidate
+        // backup past that bound is never read whole: the scan just misses,
+        // and an oversized source still gets the streaming copy below.
+        let max = Limits::saved().max_stored_bytes();
+        if let (Ok(bytes), Some(parent)) = (read_dat_bytes(path, max), path.parent()) {
+            let prefix = format!("{stem}_corrupted_");
+            if let Ok(entries) = fs::read_dir(parent) {
+                for entry in entries.flatten() {
+                    let name = entry.file_name();
+                    if name.to_string_lossy().starts_with(&prefix)
+                        && entry.path().extension().is_some_and(|e| e == "dat")
+                        && !entry
+                            .path()
+                            .symlink_metadata()
+                            .is_ok_and(|m| m.file_type().is_symlink())
+                        && entry
+                            .path()
+                            .metadata()
+                            .is_ok_and(|m| m.len() == bytes.len() as u64)
+                        && read_dat_bytes(&entry.path(), max).is_ok_and(|seen| seen == bytes)
+                    {
+                        return;
+                    }
+                }
+            }
+        }
         let destination = path.with_file_name(format!("{stem}_corrupted_{}.dat", backup_stamp()));
         if let Ok(mut backup) = fs::OpenOptions::new()
             .write(true)
@@ -6456,14 +6540,14 @@ impl Level {
         }
     }
     pub fn read(dir: &Path) -> Option<Self> {
-        Self::read_root(dir, read_level_dat(dir)?, Default::default())
+        Self::read_root(dir, read_level_dat(dir)?, Default::default(), true)
     }
     /// Load a world using its session rule definitions.
     pub fn read_with_registry(
         dir: &Path,
         registry: std::sync::Arc<crate::gamerules::RuleRegistry>,
     ) -> Option<Self> {
-        Self::read_root(dir, read_level_dat(dir)?, registry)
+        Self::read_root(dir, read_level_dat(dir)?, registry, true)
     }
     /// Read the current world metadata without falling back to level.dat_old.
     /// `readLevelSummary`: a `Data.version` `makeLevelSummary` rejects makes the
@@ -6478,12 +6562,18 @@ impl Level {
             dir,
             horizon_world::datafix::summary(root),
             Default::default(),
+            false,
         )
     }
+    /// `backup_unreadable`: an actual load backs a player file that does not
+    /// read up aside first (vanilla `load`); a summary read (the world list)
+    /// writes nothing — the broken file stays broken, so listing must not
+    /// copy it once per visit.
     fn read_root(
         dir: &Path,
         root: Tag,
         registry: std::sync::Arc<crate::gamerules::RuleRegistry>,
+        backup_unreadable: bool,
     ) -> Option<Self> {
         if is_native_guard(&root) {
             return None;
@@ -6610,11 +6700,16 @@ impl Level {
         // own file, not another player's (`PlayerList.loadPlayerData`): `load_owner` does.
         let uuid = uuid_from_tag(data.get("singleplayer_uuid"));
         let player_dir = dir.join("players").join("data");
-        // PlayerDataStorage.load: the player's file, else its .dat_old.
+        // `PlayerDataStorage.load`: the player's file; if it does not read, copy it aside
+        // (`<uuid>_corrupted_<time>.dat`) before its `.dat_old` is tried, as the guest load does.
         let owner = uuid.and_then(|u| {
             let name = uuid_text(u);
-            read_player_dat(&player_dir.join(format!("{name}.dat")))
-                .or_else(|| read_player_dat(&player_dir.join(format!("{name}.dat_old"))))
+            let main = player_dir.join(format!("{name}.dat"));
+            let read = read_player_dat(&main);
+            if backup_unreadable && read.is_none() {
+                back_up_unreadable_player(&main);
+            }
+            read.or_else(|| read_player_dat(&player_dir.join(format!("{name}.dat_old"))))
         });
         level.singleplayer_file = owner.is_some();
         let player = owner.or_else(|| data.get("Player").cloned());
@@ -7120,6 +7215,11 @@ impl Level {
             .join("players")
             .join("data")
             .join(format!("{}.dat", uuid_text(uuid)));
+        // Safety net for a destination no load backed up (a legacy world whose
+        // `Data.Player` names this file, which `Level::read` never tried to
+        // read): copy an unreadable file aside before replacing it. A file the
+        // load already copied is not copied again (same bytes, see
+        // `back_up_unreadable_player`).
         back_up_unreadable_player(&player_file);
         write_dat(&player_file, self.player_tag())
     }
