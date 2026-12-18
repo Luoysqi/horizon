@@ -70,11 +70,11 @@ The fork is based on `horizon-rust/horizon@e4f39395` (branch commit `77aa71bd`).
 
 Windows x64 builds are attached to [Releases](https://github.com/Luoysqi/horizon/releases).
 
-1. Download `horizon-launcher-windows-x64-language-fix.zip` and extract it.
-2. Run `launch.vbs` rather than `horizon-launcher.exe` directly, so the self-update guard is active.
-3. If you launch the executable directly, set `HORIZON_LAUNCHER_NO_SELF_UPDATE=1` first.
+- **Standalone executable:** download `horizon-launcher-windows-x64-language-fix.exe`. Set `HORIZON_LAUNCHER_NO_SELF_UPDATE=1` before running it, otherwise a future official self-update may replace this fork.
+- **Packaged release (recommended):** download `horizon-launcher-windows-x64-language-fix.zip`, extract it, and run `launch.vbs`. The script sets `HORIZON_LAUNCHER_NO_SELF_UPDATE=1` automatically.
+- **Script for the standalone executable:** `launch.vbs` is also attached separately. Place it next to the executable and run it to start the fork with the self-update guard enabled.
 
-SHA-256 for `horizon-launcher.exe` (96,592,896 bytes):
+SHA-256 for `horizon-launcher-windows-x64-language-fix.exe` (96,592,896 bytes):
 
 ```text
 3A860CD9A0844E444E3703DC3359090C087B3CCCB62DB8197DF3E66E6BD12CA5
