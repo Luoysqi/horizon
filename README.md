@@ -30,19 +30,18 @@
 - Browser catalog descriptions are machine-translated, cached, and refreshed on language switch. Disable with `HORIZON_LAUNCHER_NO_MT=1`.
 - Reusable-control labels and browser support notes are localized.
 - Version 0.2.110; based on `horizon-rust/horizon@e4f39395` (`77aa71bd`). Gameplay unchanged.
+- Self-update is disabled in the executable; official updates cannot replace this fork.
 
 <h2 align="center">Download</h2>
 
-Windows x64 builds are attached to [Releases](https://github.com/Luoysqi/horizon/releases). Requires your own Minecraft: Java Edition 26.3.
+Windows x64 executable, attached to [Releases](https://github.com/Luoysqi/horizon/releases). Requires your own Minecraft: Java Edition 26.3.
 
-- `horizon-launcher-windows-x64-language-fix.exe` — standalone executable. Set `HORIZON_LAUNCHER_NO_SELF_UPDATE=1` before running.
-- `horizon-launcher-windows-x64-language-fix.zip` — extract and run `launch.vbs` (recommended; disables self-update automatically).
-- `launch.vbs` — place next to the executable and run it to start with self-update disabled.
+- `horizon-launcher-windows-x64-language-fix.exe`
 
-SHA-256 (`horizon-launcher-windows-x64-language-fix.exe`):
+SHA-256:
 
 ```text
-3A860CD9A0844E444E3703DC3359090C087B3CCCB62DB8197DF3E66E6BD12CA5
+09DF579BDDE383C60266C01398CDE1C4D711B993AE65C2965F71A78AE09B755D
 ```
 
 <h2 align="center">Before and after (Japanese)</h2>
