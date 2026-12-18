@@ -37,6 +37,35 @@
 
 The fork is based on `horizon-rust/horizon@e4f39395` (branch commit `77aa71bd`). Gameplay code and upstream features are unchanged.
 
+<h2 align="center">Before and after (Japanese)</h2>
+
+<p align="center">
+  <sub>Left: upstream build. Right: this fork. The catalog translator assumes English source text, so a third-party description originally written in another language may remain in that language.</sub>
+</p>
+
+<table align="center">
+  <tr>
+    <th align="center">Before</th>
+    <th align="center">After</th>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/language-fix/settings-appearance-before.png" alt="Settings Appearance before: English theme descriptions and sidebar labels"></td>
+    <td width="50%"><img src="docs/media/language-fix/settings-appearance-after.png" alt="Settings Appearance after: Japanese theme descriptions and sidebar labels"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/language-fix/data-privacy-before.png" alt="Data and privacy before: English headings and descriptions"></td>
+    <td width="50%"><img src="docs/media/language-fix/data-privacy-after.png" alt="Data and privacy after: Japanese headings and descriptions"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/language-fix/new-instance-before.png" alt="New vanilla instance before: English action cards"></td>
+    <td width="50%"><img src="docs/media/language-fix/new-instance-after.png" alt="New vanilla instance after: Japanese action cards"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/language-fix/mod-browser-before.png" alt="Mod browser before: English project descriptions"></td>
+    <td width="50%"><img src="docs/media/language-fix/mod-browser-after.png" alt="Mod browser after: Japanese project descriptions"></td>
+  </tr>
+</table>
+
 <h2 align="center">Download</h2>
 
 Windows x64 builds are attached to [Releases](https://github.com/Luoysqi/horizon/releases).
